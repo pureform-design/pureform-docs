@@ -4,6 +4,11 @@ import { githubActions } from "@hatsu-js/presets";
 const CORE_NPM_PACKAGES = [
     { name: "@pureform-docs/core", dir: "packages/core" },
     { name: "@pureform-docs/vite", dir: "packages/vite" },
+    { name: "@pureform-docs/search-orama", dir: "packages/search-orama" },
+    {
+        name: "@pureform-docs/search-minisearch",
+        dir: "packages/search-minisearch",
+    },
     // @anchor:new-core-npm-package
 ] as const;
 
@@ -62,6 +67,8 @@ export default defineConfig(githubActions(), {
                     include: [
                         "packages/core/**",
                         "packages/vite/**",
+                        "packages/search-orama/**",
+                        "packages/search-minisearch/**",
                         // @anchor:new-core-trigger
                     ],
                 },
@@ -70,6 +77,14 @@ export default defineConfig(githubActions(), {
                     { path: "package.json", kind: "manifest" },
                     { path: "packages/core/package.json", kind: "manifest" },
                     { path: "packages/vite/package.json", kind: "manifest" },
+                    {
+                        path: "packages/search-orama/package.json",
+                        kind: "manifest",
+                    },
+                    {
+                        path: "packages/search-minisearch/package.json",
+                        kind: "manifest",
+                    },
                     // @anchor:new-core-manifest
                     {
                         path: "bun.lock",

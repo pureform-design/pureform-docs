@@ -1,0 +1,45 @@
+{
+    "name": "@pureform-docs/search-orama",
+    "version": "0.0.0",
+    "description": "Orama SearchEngine adapter for pureform-docs",
+    "homepage": "https://github.com/pureform-design/pureform-docs#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform-docs/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform-docs.git",
+        "directory": "packages/search-orama"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs",
+            "require": "./dist/index.mjs"
+        }
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:^"
+    },
+    "devDependencies": {
+        "@orama/orama": "catalog:",
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@orama/orama": "^3.0.0"
+    }
+}

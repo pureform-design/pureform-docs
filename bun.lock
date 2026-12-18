@@ -53,6 +53,44 @@
         "oxlint": "catalog:",
       },
     },
+    "packages/search-minisearch": {
+      "name": "@pureform-docs/search-minisearch",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pureform-docs/core": "workspace:^",
+      },
+      "devDependencies": {
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "minisearch": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "minisearch": "^7.0.0",
+      },
+    },
+    "packages/search-orama": {
+      "name": "@pureform-docs/search-orama",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pureform-docs/core": "workspace:^",
+      },
+      "devDependencies": {
+        "@orama/orama": "catalog:",
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@orama/orama": "^3.0.0",
+      },
+    },
     "packages/tsconfig": {
       "name": "@pureform-docs/tsconfig",
       "version": "0.0.0",
@@ -117,6 +155,7 @@
     "@hatsu-js/config": "^0.8.0",
     "@hatsu-js/presets": "^0.8.0",
     "@omni-oss/log": "^0.1.1",
+    "@orama/orama": "^3.1.18",
     "@pureform-mdx/core": "0.1.0-rc.2",
     "@pureform-mdx/react": "0.1.0-rc.2",
     "@pureform-mdx/solid": "0.1.0-rc.2",
@@ -148,6 +187,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "eslint-plugin-solid": "^0.20.1",
     "jsdom": "^31.3.0",
+    "minisearch": "^7.2.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
@@ -236,6 +276,8 @@
     "@mdx-js/rollup": ["@mdx-js/rollup@3.1.1", "", { "dependencies": { "@mdx-js/mdx": "^3.0.0", "@rollup/pluginutils": "^5.0.0", "source-map": "^0.7.0", "vfile": "^6.0.0" }, "peerDependencies": { "rollup": ">=2" } }, "sha512-v8satFmBB+DqDzYohnm1u2JOvxx6Hl3pUvqzJvfs2Zk/ngZ1aRUhsWpXvwPkNeGN9c2NCm/38H29ZqXQUjf8dw=="],
 
     "@omni-oss/system-interface": ["@omni-oss/system-interface@0.2.0", "", { "dependencies": { "memfs": "^4.57.2" } }, "sha512-sfuBjDyGY8/VX/lQZKkj9bXk6C/8Uo+ixiviM08/Kg5ng7x3Sms9uUQvmLqSM4WW3VnweYaWj/a7g/WV0/DJ7A=="],
+
+    "@orama/orama": ["@orama/orama@3.1.18", "", {}, "sha512-a61ljmRVVyG5MC/698C8/FfFDw5a8LOIvyOLW5fztgUXqUpc1jOfQzOitSCbge657OgXXThmY3Tk8fpiDb4UcA=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
@@ -332,6 +374,10 @@
     "@pureform-docs/oxfmt-config": ["@pureform-docs/oxfmt-config@workspace:packages/oxfmt-config"],
 
     "@pureform-docs/oxlint-config": ["@pureform-docs/oxlint-config@workspace:packages/oxlint-config"],
+
+    "@pureform-docs/search-minisearch": ["@pureform-docs/search-minisearch@workspace:packages/search-minisearch"],
+
+    "@pureform-docs/search-orama": ["@pureform-docs/search-orama@workspace:packages/search-orama"],
 
     "@pureform-docs/tsconfig": ["@pureform-docs/tsconfig@workspace:packages/tsconfig"],
 
@@ -794,6 +840,8 @@
     "micromark-util-symbol": ["micromark-util-symbol@2.0.1", "", {}, "sha512-vs5t8Apaud9N28kgCrRUdEed4UJ+wWNvicHLPxCa9ENlYuAY31M0ETy5y1vA33YoNPDFTghEbnh6efaE8h4x0Q=="],
 
     "micromark-util-types": ["micromark-util-types@2.0.3", "", {}, "sha512-oxB2Ik03hI0gv+VNn9tnh1t1YEe9MDPptViAEgfdf3YQHsn0pzGTgCdlSCJXcwhqm8phaEuM7zeEu3QQzVBrPg=="],
+
+    "minisearch": ["minisearch@7.2.0", "", {}, "sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg=="],
 
     "mlly": ["mlly@1.8.2", "", { "dependencies": { "acorn": "^8.16.0", "pathe": "^2.0.3", "pkg-types": "^1.3.1", "ufo": "^1.6.3" } }, "sha512-d+ObxMQFmbt10sretNDytwt85VrbkhhUA/JBGm1MPaWJ65Cl4wOgLaB1NYvJSZ0Ef03MMEU/0xpPMXUIQ29UfA=="],
 
