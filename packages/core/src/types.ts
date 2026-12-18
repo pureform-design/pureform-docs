@@ -1,0 +1,253 @@
+import type { TocEntry } from "@pureform-mdx/core";
+
+export interface MetaJson {
+    readonly title?: string | undefined;
+    readonly description?: string | undefined;
+    readonly icon?: string | undefined;
+    readonly root?: boolean | undefined;
+    readonly defaultOpen?: boolean | undefined;
+    readonly collapsible?: boolean | undefined;
+    /**
+     * Ordering entries (Fumadocs-compatible):
+     * - `"getting-started"` — page or subfolder slug
+     * - `"..."` — remaining unspecified items (sorted alphabetically)
+     * - `"!hidden-page"` — exclude item
+     * - `"---Section Title---"` — visual separator
+     * - `"[Label](https://example.com)"` — external link item
+     */
+    readonly pages?: readonly string[] | undefined;
+}
+
+export type PageTreeNode = PageTreeItem | PageTreeFolder | PageTreeSeparator;
+
+export interface PageTreeItem {
+    readonly type: "page";
+    readonly name: string;
+    readonly url: string;
+    readonly description?: string | undefined;
+    readonly icon?: string | undefined;
+    readonly external?: boolean | undefined;
+}
+
+export interface PageTreeFolder {
+    readonly type: "folder";
+    readonly name: string;
+    readonly description?: string | undefined;
+    readonly icon?: string | undefined;
+    readonly root?: boolean | undefined;
+    readonly defaultOpen?: boolean | undefined;
+    readonly collapsible?: boolean | undefined;
+    readonly index?: PageTreeItem | undefined;
+    readonly children: readonly PageTreeNode[];
+}
+
+export interface PageTreeSeparator {
+    readonly type: "separator";
+    readonly name?: string | undefined;
+    readonly icon?: string | undefined;
+}
+
+export interface PageTreeRoot {
+    readonly name: string;
+    readonly children: readonly PageTreeNode[];
+}
+
+export interface I18nConfig {
+    readonly languages: readonly string[];
+    readonly defaultLanguage: string;
+    /**
+     * How the default language appears in URLs:
+     * - `"default-locale"` (default): omit prefix for default language (`/docs/intro`, `/ja/docs/intro`)
+     * - `"always"`: always include locale prefix (`/en/docs/intro`, `/ja/docs/intro`)
+     * - `"never"`: do not include locale in URL
+     */
+    readonly hideLocale?: "default-locale" | "always" | "never" | undefined;
+    /**
+     * When a page is missing in a non-default locale, fall back to the default locale page.
+     * Defaults to `true`.
+     */
+    readonly fallbackLanguage?: string | false | undefined;
+}
+
+export interface DocsFrontmatter {
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly icon?: string | undefined;
+    readonly full?: boolean | undefined;
+    readonly [key: string]: unknown;
+}
+
+export interface DocsRawPage<TModule = unknown> {
+    /** Relative path from docs root, e.g. `"guides/getting-started.mdx"` or `"en/index.mdx"`. */
+    readonly filePath: string;
+    /** Frontmatter parsed from the MDX file (title is optional; falls back to humanized filename). */
+    readonly frontmatter?: Readonly<Record<string, unknown>> | undefined;
+    readonly toc?: readonly TocEntry[] | undefined;
+    readonly load: () => Promise<TModule>;
+    readonly markdown?: string | undefined;
+}
+
+export interface DocsRawMeta {
+    /** Relative path from docs root, e.g. `"meta.json"` or `"guides/meta.json"`. */
+    readonly filePath: string;
+    /** Parsed JSON object or raw JSON string. */
+    readonly data: unknown;
+}
+
+export interface DocsPage<TModule = unknown> {
+    readonly slugs: readonly string[];
+    readonly url: string;
+    readonly locale?: string | undefined;
+    readonly filePath: string;
+    readonly data: DocsFrontmatter;
+    readonly toc: readonly TocEntry[];
+    readonly load: () => Promise<TModule>;
+    readonly markdown?: string | undefined;
+}
+
+export interface DocsSourceInput<TModule = unknown> {
+    readonly baseUrl?: string | undefined;
+    readonly title?: string | undefined;
+    readonly i18n?: I18nConfig | undefined;
+    readonly pages: readonly DocsRawPage<TModule>[];
+    readonly metas?: readonly DocsRawMeta[] | undefined;
+}
+
+export interface DocsSource<TModule = unknown> {
+    readonly baseUrl: string;
+    readonly i18n?: I18nConfig | undefined;
+    getPage(
+        slugs?: readonly string[],
+        locale?: string,
+    ): DocsPage<TModule> | undefined;
+    getPages(locale?: string): readonly DocsPage<TModule>[];
+    getPageTree(locale?: string): PageTreeRoot;
+    getLanguages(): readonly string[];
+    generateParams(): readonly {
+        readonly slug: readonly string[];
+        readonly lang?: string | undefined;
+    }[];
+}
+
+export interface BreadcrumbItem {
+    readonly name: string;
+    readonly url?: string | undefined;
+}
+
+export interface SidebarTab {
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly icon?: string | undefined;
+    readonly url: string;
+    readonly urls: ReadonlySet<string>;
+    readonly tree: PageTreeRoot;
+}
+
+export interface SearchHeading {
+    readonly id: string;
+    readonly content: string;
+}
+
+export interface SearchDocument {
+    readonly id: string;
+    readonly url: string;
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly locale?: string | undefined;
+    readonly tag?: string | undefined;
+    readonly headings: readonly SearchHeading[];
+    readonly content: string;
+}
+
+export interface SearchQuery {
+    readonly query: string;
+    readonly locale?: string | undefined;
+    readonly tag?: string | undefined;
+    readonly limit?: number | undefined;
+}
+
+export interface SearchHit {
+    readonly id: string;
+    readonly url: string;
+    readonly type: "page" | "heading" | "text";
+    readonly title: string;
+    readonly content: string;
+    readonly score: number;
+    readonly breadcrumbs?: readonly string[] | undefined;
+}
+
+export interface SearchEngine<TSerialized = unknown> {
+    readonly name: string;
+    index(documents: readonly SearchDocument[]): Promise<void> | void;
+    search(
+        query: SearchQuery,
+    ): Promise<readonly SearchHit[]> | readonly SearchHit[];
+    serialize(): Promise<TSerialized> | TSerialized;
+    deserialize(data: TSerialized): Promise<void> | void;
+}
+
+export interface SearchClient {
+    search(query: SearchQuery): Promise<readonly SearchHit[]>;
+}
+
+export interface DocsLinkProps {
+    readonly href: string;
+    readonly class?: string | undefined;
+    readonly className?: string | undefined;
+    readonly external?: boolean | undefined;
+    readonly prefetch?: boolean | undefined;
+    readonly "aria-current"?:
+        | "page"
+        | "step"
+        | "location"
+        | "date"
+        | "time"
+        | boolean
+        | undefined;
+    readonly onClick?: ((event: MouseEvent) => void) | undefined;
+    readonly children?: unknown;
+}
+
+export interface FrameworkAdapter<TLink = unknown> {
+    readonly name: string;
+    readonly usePathname: () => () => string;
+    readonly useNavigate: () => (href: string) => void;
+    readonly Link: TLink;
+}
+
+export interface LlmsOptions {
+    readonly title?: string | undefined;
+    readonly description?: string | undefined;
+    readonly siteUrl?: string | undefined;
+    readonly locale?: string | undefined;
+    /** Suffix appended to page URLs for raw markdown links (default: `".md"`). */
+    readonly markdownExtension?: string | undefined;
+}
+
+export interface DocsConfig {
+    readonly dir: string;
+    readonly baseUrl?: string | undefined;
+    readonly title?: string | undefined;
+    readonly i18n?: I18nConfig | undefined;
+    readonly llms?: boolean | LlmsOptions | undefined;
+}
+
+export class DocsSourceError extends Error {
+    readonly code:
+        | "INVALID_META_JSON"
+        | "INVALID_FRONTMATTER"
+        | "DUPLICATE_SLUG"
+        | "INVALID_I18N_CONFIG";
+    readonly filePath?: string | undefined;
+
+    constructor(
+        code: DocsSourceError["code"],
+        message: string,
+        filePath?: string,
+    ) {
+        super(filePath ? `${message} (${filePath})` : message);
+        this.name = "DocsSourceError";
+        this.code = code;
+        this.filePath = filePath;
+    }
+}

@@ -2,6 +2,7 @@ import { defineConfig } from "@hatsu-js/config";
 import { githubActions } from "@hatsu-js/presets";
 
 const CORE_NPM_PACKAGES = [
+    { name: "@pureform-docs/core", dir: "packages/core" },
     // @anchor:new-core-npm-package
 ] as const;
 
@@ -58,12 +59,14 @@ export default defineConfig(githubActions(), {
                 trigger: {
                     from: "paths",
                     include: [
+                        "packages/core/**",
                         // @anchor:new-core-trigger
                     ],
                 },
                 tag: "v{{version}}",
                 files: [
                     { path: "package.json", kind: "manifest" },
+                    { path: "packages/core/package.json", kind: "manifest" },
                     // @anchor:new-core-manifest
                     {
                         path: "bun.lock",
