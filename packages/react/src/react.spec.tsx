@@ -1,0 +1,172 @@
+import {
+    createBuiltinSearchEngine,
+    createStaticSearchClient,
+    type PageTreeRoot,
+} from "@pureform-docs/core";
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+    createMemoryAdapter,
+    DocsLayout,
+    DocsPage,
+    DocsProvider,
+} from "./index.js";
+
+const sampleTree: PageTreeRoot = {
+    name: "Docs",
+    children: [
+        { type: "page", name: "Introduction", url: "/docs" },
+        { type: "separator", name: "Guides" },
+        {
+            type: "folder",
+            name: "Guides",
+            defaultOpen: true,
+            children: [
+                {
+                    type: "page",
+                    name: "Getting Started",
+                    url: "/docs/guides/getting-started",
+                },
+                {
+                    type: "page",
+                    name: "Routing",
+                    url: "/docs/guides/routing",
+                },
+            ],
+        },
+    ],
+};
+
+function createTestSearchClient() {
+    const engine = createBuiltinSearchEngine();
+    void engine.index([
+        {
+            id: "/docs",
+            url: "/docs",
+            title: "Introduction",
+            content: "Welcome to pureform-docs",
+            headings: [],
+        },
+        {
+            id: "/docs/guides/routing",
+            url: "/docs/guides/routing",
+            title: "Routing Guide",
+            content: "Router-agnostic framework adapters",
+            headings: [{ id: "adapters", content: "Adapters" }],
+        },
+    ]);
+    return createStaticSearchClient(() => engine.serialize(), engine);
+}
+
+describe("@pureform-docs/react", () => {
+    afterEach(() => {
+        cleanup();
+    });
+
+    it("renders DocsLayout + DocsPage with sidebar, breadcrumbs, TOC, and pagination", () => {
+        const adapter = createMemoryAdapter("/docs/guides/getting-started");
+
+        render(
+            <DocsProvider
+                adapter={adapter}
+                tree={sampleTree}
+                searchClient={createTestSearchClient()}
+            >
+                <DocsLayout title="Pureform Docs">
+                    <DocsPage
+                        title="Getting Started"
+                        description="Quick start guide"
+                        toc={[
+                            { id: "install", title: "Installation", depth: 2 },
+                            { id: "usage", title: "Usage", depth: 2 },
+                        ]}
+                    >
+                        <p>Hello docs</p>
+                    </DocsPage>
+                </DocsLayout>
+            </DocsProvider>,
+        );
+
+        expect(screen.getByText("Pureform Docs")).toBeTruthy();
+        expect(screen.getByText("Quick start guide")).toBeTruthy();
+        expect(screen.getByText("Installation")).toBeTruthy();
+        expect(screen.getByText("← Previous")).toBeTruthy();
+        expect(screen.getByText("Next →")).toBeTruthy();
+    });
+
+    it("navigates via Link using the FrameworkAdapter", () => {
+        const adapter = createMemoryAdapter("/docs");
+
+        render(
+            <DocsProvider adapter={adapter} tree={sampleTree}>
+                <DocsLayout title="Pureform Docs">
+                    <DocsPage title="Introduction">
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsLayout>
+            </DocsProvider>,
+        );
+
+        const routingLink = screen.getByRole("link", { name: "Routing" });
+        fireEvent.click(routingLink);
+        expect(adapter.getPathname()).toBe("/docs/guides/routing");
+    });
+
+    it("opens search dialog, queries client, and navigates on selection", async () => {
+        const adapter = createMemoryAdapter("/docs");
+
+        render(
+            <DocsProvider
+                adapter={adapter}
+                tree={sampleTree}
+                searchClient={createTestSearchClient()}
+            >
+                <DocsLayout title="Pureform Docs">
+                    <DocsPage title="Introduction">
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsLayout>
+            </DocsProvider>,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Open search" }));
+        const input = await screen.findByPlaceholderText(
+            "Search documentation...",
+        );
+        fireEvent.change(input, { target: { value: "Routing" } });
+
+        const resultButton = await screen.findByRole("button", {
+            name: /Routing Guide/i,
+        });
+        fireEvent.click(resultButton);
+
+        await waitFor(() => {
+            expect(adapter.getPathname()).toBe("/docs/guides/routing");
+        });
+    });
+
+    it("collapses and expands folders in the sidebar", () => {
+        const adapter = createMemoryAdapter("/docs");
+
+        render(
+            <DocsProvider adapter={adapter} tree={sampleTree}>
+                <DocsLayout title="Pureform Docs">
+                    <DocsPage title="Introduction">
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsLayout>
+            </DocsProvider>,
+        );
+
+        const toggle = screen.getByRole("button", { name: "Collapse Guides" });
+        fireEvent.click(toggle);
+        expect(screen.queryByRole("link", { name: "Routing" })).toBeNull();
+    });
+});

@@ -1,0 +1,62 @@
+{
+    "name": "@pureform-docs/react",
+    "version": "0.1.0",
+    "description": "React 19 documentation UI kit and router-agnostic adapters for pureform-docs",
+    "homepage": "https://github.com/pureform-design/pureform-docs#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform-docs/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform-docs.git",
+        "directory": "packages/react"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs"
+        }
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:^"
+    },
+    "devDependencies": {
+        "@pureform-docs/oxlint-config": "workspace:^",
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "@pureform-mdx/react": "catalog:",
+        "@pureform/react": "catalog:",
+        "@pureform/styling": "catalog:",
+        "@pureform/styling-web": "catalog:",
+        "@testing-library/dom": "catalog:",
+        "@testing-library/jest-dom": "catalog:",
+        "@testing-library/react": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "jsdom": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@pureform-mdx/react": "^0.1.0-rc.2",
+        "@pureform/react": "^0.1.0-rc.1",
+        "@pureform/styling": "^0.1.0-rc.1",
+        "@pureform/styling-web": "^0.1.0-rc.1",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0"
+    }
+}

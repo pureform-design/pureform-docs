@@ -1,0 +1,103 @@
+"use client";
+
+import type {
+    I18nConfig,
+    PageTreeRoot,
+    SearchClient,
+    SearchQuery,
+} from "@pureform-docs/core";
+import { MDXProvider } from "@pureform-mdx/react";
+import {
+    createContext,
+    useContext,
+    useMemo,
+    useState,
+    type ComponentProps,
+    type ReactNode,
+} from "react";
+
+import type { ReactFrameworkAdapter } from "./adapters.js";
+
+export type IconResolver = (iconName: string) => ReactNode;
+
+export interface DocsContextValue {
+    readonly adapter: ReactFrameworkAdapter;
+    readonly tree: PageTreeRoot;
+    readonly searchClient?: SearchClient | undefined;
+    readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
+    readonly i18n?: I18nConfig | undefined;
+    readonly locale?: string | undefined;
+    readonly iconResolver?: IconResolver | undefined;
+    readonly searchOpen: boolean;
+    readonly setSearchOpen: (open: boolean) => void;
+    readonly sidebarOpen: boolean;
+    readonly setSidebarOpen: (open: boolean) => void;
+}
+
+const DocsContext = createContext<DocsContextValue | undefined>(undefined);
+
+export function useDocsContext(): DocsContextValue {
+    const ctx = useContext(DocsContext);
+    if (!ctx) {
+        throw new Error(
+            "useDocsContext() must be called inside <DocsProvider>.",
+        );
+    }
+    return ctx;
+}
+
+export interface DocsProviderProps {
+    readonly adapter: ReactFrameworkAdapter;
+    readonly tree: PageTreeRoot;
+    readonly searchClient?: SearchClient | undefined;
+    readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
+    readonly i18n?: I18nConfig | undefined;
+    readonly locale?: string | undefined;
+    readonly iconResolver?: IconResolver | undefined;
+    readonly mdxComponents?: ComponentProps<typeof MDXProvider>["components"];
+    readonly children?: ReactNode;
+}
+
+/**
+ * Root documentation context provider. Wraps children in `@pureform-mdx/react`'s
+ * `<MDXProvider>` and exposes router adapter, page tree, search client, and UI state.
+ */
+export function DocsProvider(props: DocsProviderProps): ReactNode {
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    const value = useMemo<DocsContextValue>(
+        () => ({
+            adapter: props.adapter,
+            tree: props.tree,
+            searchClient: props.searchClient,
+            searchOptions: props.searchOptions,
+            i18n: props.i18n,
+            locale: props.locale,
+            iconResolver: props.iconResolver,
+            searchOpen,
+            setSearchOpen,
+            sidebarOpen,
+            setSidebarOpen,
+        }),
+        [
+            props.adapter,
+            props.tree,
+            props.searchClient,
+            props.searchOptions,
+            props.i18n,
+            props.locale,
+            props.iconResolver,
+            searchOpen,
+            sidebarOpen,
+        ],
+    );
+
+    return (
+        <DocsContext.Provider value={value}>
+            <MDXProvider components={props.mdxComponents}>
+                {props.children}
+            </MDXProvider>
+        </DocsContext.Provider>
+    );
+}
