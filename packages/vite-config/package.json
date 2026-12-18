@@ -1,0 +1,33 @@
+{
+    "name": "@pureform-docs/vite-config",
+    "version": "0.0.0",
+    "private": true,
+    "homepage": "https://github.com/pureform-design/pureform#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform.git",
+        "directory": "packages/vite-config"
+    },
+    "files": [
+        "src"
+    ],
+    "type": "module",
+    "exports": {
+        "./*": {
+            "import": "./src/*.ts",
+            "require": "./src/*.ts"
+        }
+    },
+    "devDependencies": {
+        "@pureform-docs/tsconfig": "workspace:^",
+        "unplugin-dts": "catalog:"
+    },
+    "peerDependencies": {
+        "rolldown": "catalog:",
+        "vite": "catalog:"
+    }
+}

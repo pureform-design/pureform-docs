@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          cache-key-prefix: check
+          cache-restore-key-prefixes: |
+            build
+            test
+
+      - name: Fetch Hatsu
+        uses: ./.github/actions/hatsu-fetch
+
+      - name: Check Hatsu config lock and synced configs
+        run: node "$RUNNER_TEMP/hatsu.mjs" config check
+
+      - name: Check generated workflows
+        run: node "$RUNNER_TEMP/hatsu.mjs" ci check
+
+      - name: Check (format, lint, types)
+        run: omni -i run -f=failed check
+
+      - name: Prune stale caches
+        run: omni -i cache prune -sy -o="7d"
+
+  build:
+    name: Build
+    needs: [check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          cache-key-prefix: build
+          cache-restore-key-prefixes: |
+            check
+            test
+
+      - name: Plan build outputs
+        id: plan
+        run: |
+          omni -i run -f=failed -d --result=result.json build
+          bun --bun x @omni-oss/create-jobs result.json --output=jobs.json
+          echo "jobs=$(jq -c '.build.typescript' jobs.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: omni -i run -f=failed build
+
+      - name: Package build outputs
+        uses: ./.github/actions/package-jobs-artifacts
+        with:
+          jobs: ${{ steps.plan.outputs.jobs }}
+          name: build
+
+      - name: Prune stale caches
+        run: omni -i cache prune -sy -o="7d"
+
+  test:
+    name: Test
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          cache-key-prefix: test
+          cache-restore-key-prefixes: |
+            build
+            check
+
+      - name: Test
+        run: omni -i run -f=failed test
+
+      - name: Prune stale caches
+        run: omni -i cache prune -sy -o="7d"
+
+  # Collapses all CI jobs (`check`, `build`, `test`) into one required status check.
+  # Pair with `verify` from `.github/workflows/commits.yaml` in branch protection / rulesets so
+  # PR titles and commit messages are also gated.
+  ci-gatekeeper:
+    name: CI Passed
+    needs: [check, build, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate upstream job results
+        uses: actions/github-script@v8
+        env:
+          RESULTS_JSON: |
+            {
+              "check": "${{ needs.check.result }}",
+              "build": "${{ needs.build.result }}",
+              "test": "${{ needs.test.result }}"
+            }
+        with:
+          script: |
+            const results = JSON.parse(process.env.RESULTS_JSON);
+            const failed = Object.entries(results)
+              .filter(([, r]) => r === 'failure' || r === 'cancelled')
+              .map(([name, r]) => `${name}: ${r}`);
+            for (const [name, r] of Object.entries(results)) core.info(`${name}: ${r}`);
+            if (failed.length) core.setFailed(`Upstream jobs did not pass:\n${failed.join('\n')}`);
