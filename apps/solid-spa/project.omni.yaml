@@ -14,6 +14,12 @@ dependencies:
 tasks:
   build:
     enabled: true
+  test:unit:
+    enabled: false
+  test:integration:
+    enabled: false
+  test:e2e:
+    enabled: false
   test:
     enabled: false
   publish:

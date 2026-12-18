@@ -112,4 +112,4 @@ Each step delivers a working, verifiable outcome and is safe to stop after.
 - [x] Step 6: `@pureform-docs/solid-start`
 - [x] Step 7: `@pureform-docs/tanstack-start`, `@pureform-docs/tanstack-start-react`, `@pureform-docs/tanstack-start-solid`
 - [x] Step 8: `apps/docs` (based on `solidjs/templates/solid-v2/fullstack-tanstack`)
-- [ ] Step 9: Integration, Hatsu sync & docs distillation
+- [x] Step 9: Integration, Hatsu sync & docs distillation

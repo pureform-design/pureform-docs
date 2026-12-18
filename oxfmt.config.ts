@@ -6,7 +6,7 @@ export default defineConfig({
     ignorePatterns: [
         "./**/__generated__/**/*",
         "./**/gen/**/*",
-        "./**/routeTree.gen.ts",
+        "**/routeTree.gen.ts",
         "./**/styled-system/**/*",
         "**/.pureform/**",
         "./**/.cache/**/*",
