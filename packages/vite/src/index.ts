@@ -1,0 +1,16 @@
+export { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
+export {
+    discoverDocsFiles,
+    extractTocFromMarkdown,
+    type DiscoveredDocs,
+    type DiscoveredMeta,
+    type DiscoveredPage,
+} from "./discover.js";
+export {
+    pureformDocs,
+    VIRTUAL_LLMS_ID,
+    VIRTUAL_SEARCH_ID,
+    VIRTUAL_SOURCE_ID,
+    type PureformDocsSearchOptions,
+    type PureformDocsViteOptions,
+} from "./plugin.js";

@@ -3,6 +3,7 @@ import { githubActions } from "@hatsu-js/presets";
 
 const CORE_NPM_PACKAGES = [
     { name: "@pureform-docs/core", dir: "packages/core" },
+    { name: "@pureform-docs/vite", dir: "packages/vite" },
     // @anchor:new-core-npm-package
 ] as const;
 
@@ -60,6 +61,7 @@ export default defineConfig(githubActions(), {
                     from: "paths",
                     include: [
                         "packages/core/**",
+                        "packages/vite/**",
                         // @anchor:new-core-trigger
                     ],
                 },
@@ -67,6 +69,7 @@ export default defineConfig(githubActions(), {
                 files: [
                     { path: "package.json", kind: "manifest" },
                     { path: "packages/core/package.json", kind: "manifest" },
+                    { path: "packages/vite/package.json", kind: "manifest" },
                     // @anchor:new-core-manifest
                     {
                         path: "bun.lock",

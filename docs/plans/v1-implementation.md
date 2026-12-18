@@ -105,7 +105,7 @@ Each step delivers a working, verifiable outcome and is safe to stop after.
 - [x] Workspace bootstrapped (`omni`, projections, config packages, Hatsu, CI)
 - [x] Design doc written ([docs/design/architecture.md](../design/architecture.md))
 - [x] Step 1: `@pureform-docs/core`
-- [ ] Step 2: `@pureform-docs/vite`
+- [x] Step 2: `@pureform-docs/vite`
 - [ ] Step 3: `@pureform-docs/search-orama` & `@pureform-docs/search-minisearch`
 - [ ] Step 4: `@pureform-docs/solid` + `apps/solid-spa`
 - [ ] Step 5: `@pureform-docs/react`

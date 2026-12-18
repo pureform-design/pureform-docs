@@ -1,0 +1,217 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import type { Plugin, ResolvedConfig } from "vite";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+    discoverDocsFiles,
+    extractTocFromMarkdown,
+    pureformDocs,
+    VIRTUAL_LLMS_ID,
+    VIRTUAL_SEARCH_ID,
+    VIRTUAL_SOURCE_ID,
+} from "./index.js";
+
+const tempDirs: string[] = [];
+
+function createFixtureDir(): string {
+    const root = mkdtempSync(join(tmpdir(), "pureform-docs-vite-"));
+    tempDirs.push(root);
+
+    const docsDir = join(root, "content", "docs");
+    const guidesDir = join(docsDir, "guides");
+    mkdirSync(guidesDir, { recursive: true });
+
+    writeFileSync(
+        join(docsDir, "index.mdx"),
+        `---
+title: Introduction
+description: Welcome to pureform-docs
+---
+
+# Introduction
+
+## Overview
+
+Welcome to **pureform-docs**.
+
+\`\`\`md
+## Not a heading
+\`\`\`
+
+## Features
+`,
+    );
+
+    writeFileSync(
+        join(docsDir, "meta.json"),
+        JSON.stringify({
+            title: "Pureform Docs",
+            pages: [
+                "index",
+                "---Guides---",
+                "guides",
+                "[GitHub](https://github.com/pureform-design/pureform-docs)",
+            ],
+        }),
+    );
+
+    writeFileSync(
+        join(guidesDir, "meta.json"),
+        JSON.stringify({
+            title: "Guides",
+            root: true,
+            pages: ["getting-started", "...", "!draft-notes"],
+        }),
+    );
+
+    writeFileSync(
+        join(guidesDir, "getting-started.mdx"),
+        `---
+title: Getting Started
+description: Quick start guide
+---
+
+## Installation
+
+Run bun install.
+`,
+    );
+
+    writeFileSync(
+        join(guidesDir, "routing.mdx"),
+        `---
+title: Routing
+description: Configure routing adapters
+---
+
+## Router Adapters
+
+Solid Start and TanStack Start.
+`,
+    );
+
+    writeFileSync(
+        join(guidesDir, "draft-notes.mdx"),
+        `---
+title: Draft Notes
+---
+
+Draft only.
+`,
+    );
+
+    return root;
+}
+
+afterEach(() => {
+    while (tempDirs.length > 0) {
+        const dir = tempDirs.pop();
+        if (dir) rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+describe("@pureform-docs/vite", () => {
+    it("discovers mdx files, frontmatter, TOC (ignoring code fences), and meta.json", () => {
+        const root = createFixtureDir();
+        const discovered = discoverDocsFiles(join(root, "content", "docs"));
+
+        expect(discovered.pages).toHaveLength(4);
+        expect(discovered.metas).toHaveLength(2);
+
+        const intro = discovered.pages.find((p) => p.filePath === "index.mdx");
+        expect(intro?.frontmatter.title).toBe("Introduction");
+        expect(intro?.toc).toEqual([
+            { id: "overview", title: "Overview", depth: 2 },
+            { id: "features", title: "Features", depth: 2 },
+        ]);
+    });
+
+    it("extractTocFromMarkdown deduplicates repeated heading slugs", () => {
+        const toc = extractTocFromMarkdown("## Setup\n\n## Setup\n\n### Deep");
+        expect(toc).toEqual([
+            { id: "setup", title: "Setup", depth: 2 },
+            { id: "setup-1", title: "Setup", depth: 2 },
+            { id: "deep", title: "Deep", depth: 3 },
+        ]);
+    });
+
+    it("resolves virtual modules and emits llms + static search assets", async () => {
+        const root = createFixtureDir();
+        const plugins = pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            mdx: false,
+        });
+        const plugin = plugins[0] as Plugin;
+
+        const configResolved = plugin.configResolved as (
+            config: ResolvedConfig,
+        ) => Promise<void>;
+        await configResolved({ root } as ResolvedConfig);
+
+        const resolveId = plugin.resolveId as (id: string) => string | null;
+        const load = plugin.load as (id: string) => Promise<string | null>;
+
+        const sourceId = resolveId(VIRTUAL_SOURCE_ID);
+        expect(sourceId).toBe(`\0${VIRTUAL_SOURCE_ID}`);
+        const sourceCode = await load(sourceId!);
+        expect(sourceCode).toContain("createDocsSource");
+        expect(sourceCode).toContain("guides/routing.mdx");
+
+        const searchId = resolveId(VIRTUAL_SEARCH_ID);
+        const searchCode = await load(searchId!);
+        expect(searchCode).toContain("serializedIndex");
+        expect(searchCode).toContain("Routing");
+
+        const llmsId = resolveId(VIRTUAL_LLMS_ID);
+        const llmsCode = await load(llmsId!);
+        expect(llmsCode).toContain("llmsTxt");
+        expect(llmsCode).toContain("/docs/guides/routing.md");
+
+        const emitted: { fileName: string; source: string }[] = [];
+        const generateBundle = plugin.generateBundle as (this: {
+            emitFile: (file: {
+                type: "asset";
+                fileName: string;
+                source: string;
+            }) => void;
+        }) => Promise<void>;
+
+        await generateBundle.call({
+            emitFile(file) {
+                emitted.push({ fileName: file.fileName, source: file.source });
+            },
+        });
+
+        const fileNames = emitted.map((f) => f.fileName);
+        expect(fileNames).toContain("llms.txt");
+        expect(fileNames).toContain("llms-full.txt");
+        expect(fileNames).toContain("pureform-docs-search.json");
+        expect(fileNames).toContain("docs/guides/routing.md");
+    });
+
+    it("auto-discovers Fumadocs-style docs.config.mjs when dir is omitted", async () => {
+        const root = createFixtureDir();
+        writeFileSync(
+            join(root, "docs.config.mjs"),
+            `export default { dir: "content/docs", baseUrl: "/reference", title: "Ref" };\n`,
+        );
+
+        const plugins = pureformDocs({ mdx: false });
+        const plugin = plugins[0] as Plugin;
+        const configResolved = plugin.configResolved as (
+            config: ResolvedConfig,
+        ) => Promise<void>;
+        await configResolved({ root } as ResolvedConfig);
+
+        const resolveId = plugin.resolveId as (id: string) => string | null;
+        const load = plugin.load as (id: string) => Promise<string | null>;
+
+        const sourceCode = await load(resolveId(VIRTUAL_SOURCE_ID)!);
+        expect(sourceCode).toContain('baseUrl: "/reference"');
+        expect(sourceCode).toContain('title: "Ref"');
+    });
+});
