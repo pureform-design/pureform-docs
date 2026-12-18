@@ -1,6 +1,5 @@
 "use client";
 
-import { useMdxTokens } from "@pureform-mdx/react";
 import { useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -14,7 +13,6 @@ export interface ThemeToggleProps {
  * Light/dark theme toggle button. Works controlled (`mode` + `onToggle`) or uncontrolled.
  */
 export function ThemeToggle(props: ThemeToggleProps): ReactNode {
-    const tokens = useMdxTokens();
     const [internal, setInternal] = useState<"light" | "dark">("light");
     const current = props.mode ?? internal;
 
@@ -25,7 +23,7 @@ export function ThemeToggle(props: ThemeToggleProps): ReactNode {
         } else {
             setInternal(next);
             if (typeof document !== "undefined") {
-                document.documentElement.dataset.theme = next;
+                document.documentElement.dataset.colorScheme = next;
             }
         }
     };
@@ -33,17 +31,9 @@ export function ThemeToggle(props: ThemeToggleProps): ReactNode {
     return (
         <button
             type="button"
+            className="pf-docs-control"
             onClick={toggle}
             aria-label={`Switch to ${current === "dark" ? "light" : "dark"} theme`}
-            style={{
-                background: "transparent",
-                border: `1px solid ${tokens.outlineVariant}`,
-                borderRadius: "0.375rem",
-                color: tokens.onSurface,
-                padding: "0.375rem 0.625rem",
-                fontSize: "0.8125rem",
-                cursor: "pointer",
-            }}
         >
             {current === "dark" ? "Light" : "Dark"}
         </button>
@@ -59,7 +49,6 @@ export interface LocaleSelectProps {
  */
 export function LocaleSelect(props: LocaleSelectProps): ReactNode {
     const ctx = useDocsContext();
-    const tokens = useMdxTokens();
     const navigate = ctx.adapter.useNavigate();
     const i18n = ctx.i18n;
 
@@ -67,6 +56,7 @@ export function LocaleSelect(props: LocaleSelectProps): ReactNode {
 
     return (
         <select
+            className="pf-docs-control"
             aria-label="Select documentation language"
             value={ctx.locale ?? i18n.defaultLanguage}
             onChange={(e) => {
@@ -76,14 +66,6 @@ export function LocaleSelect(props: LocaleSelectProps): ReactNode {
                 } else {
                     navigate(`/${next}`);
                 }
-            }}
-            style={{
-                background: tokens.surface,
-                color: tokens.onSurface,
-                border: `1px solid ${tokens.outlineVariant}`,
-                borderRadius: "0.375rem",
-                padding: "0.375rem 0.5rem",
-                fontSize: "0.8125rem",
             }}
         >
             {i18n.languages.map((lang) => (

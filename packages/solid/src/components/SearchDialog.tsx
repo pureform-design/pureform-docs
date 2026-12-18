@@ -1,5 +1,4 @@
 import type { SearchHit } from "@pureform-docs/core";
-import { useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
@@ -11,7 +10,6 @@ export interface SearchDialogProps {
 
 export function SearchDialog(props: SearchDialogProps): JSX.Element {
     const ctx = useDocsContext();
-    const tokens = useMdxTokens();
     const navigate = ctx.adapter.useNavigate();
 
     const [query, setQuery] = createSignal("");
@@ -66,34 +64,17 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Search documentation"
+                class="pf-docs-search-backdrop"
                 onClick={(event) => {
                     if (event.target === event.currentTarget) {
                         ctx.setSearchOpen(false);
                     }
                 }}
-                style={{
-                    position: "fixed",
-                    inset: 0,
-                    "z-index": 50,
-                    display: "flex",
-                    "align-items": "flex-start",
-                    "justify-content": "center",
-                    "padding-top": "12vh",
-                    "background-color": "rgba(0, 0, 0, 0.45)",
-                }}
             >
-                <div
-                    style={{
-                        width: "min(36rem, 92vw)",
-                        "border-radius": "0.75rem",
-                        border: `1px solid ${tokens().outlineVariant}`,
-                        "background-color": tokens().surface,
-                        color: tokens().onSurface,
-                        overflow: "hidden",
-                    }}
-                >
+                <div class="pf-docs-search-panel">
                     <input
                         type="search"
+                        class="pf-docs-search-input"
                         value={query()}
                         placeholder={props.placeholder ?? "Search docs…"}
                         aria-label="Search documentation"
@@ -121,38 +102,13 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                 }
                             }
                         }}
-                        style={{
-                            width: "100%",
-                            padding: "0.875rem 1rem",
-                            border: "none",
-                            "border-bottom": `1px solid ${tokens().outlineVariant}`,
-                            "background-color": "transparent",
-                            color: tokens().onSurface,
-                            "font-size": "0.9375rem",
-                            outline: "none",
-                        }}
                     />
 
-                    <ul
-                        role="listbox"
-                        style={{
-                            "list-style": "none",
-                            margin: 0,
-                            padding: "0.5rem",
-                            "max-height": "22rem",
-                            "overflow-y": "auto",
-                        }}
-                    >
+                    <ul role="listbox" class="pf-docs-search-results">
                         <For
                             each={hits()}
                             fallback={
-                                <li
-                                    style={{
-                                        padding: "0.75rem",
-                                        "font-size": "0.875rem",
-                                        color: tokens().onSurfaceVariant,
-                                    }}
-                                >
+                                <li class="pf-docs-search-empty">
                                     {query().trim()
                                         ? "No results found."
                                         : "Type to search documentation."}
@@ -170,32 +126,18 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                 >
                                     <button
                                         type="button"
+                                        class="pf-docs-search-item"
+                                        data-active={
+                                            idx() === activeIndex()
+                                                ? "true"
+                                                : undefined
+                                        }
                                         onClick={() => selectHit(hit)}
-                                        style={{
-                                            width: "100%",
-                                            "text-align": "left",
-                                            padding: "0.625rem 0.75rem",
-                                            "border-radius": "0.5rem",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            "background-color":
-                                                idx() === activeIndex()
-                                                    ? tokens()
-                                                          .surfaceContainerHigh
-                                                    : "transparent",
-                                            color: tokens().onSurface,
-                                        }}
                                     >
-                                        <div style={{ "font-weight": "600" }}>
+                                        <div class="pf-docs-search-item-title">
                                             {hit.title}
                                         </div>
-                                        <div
-                                            style={{
-                                                "font-size": "0.8125rem",
-                                                color: tokens()
-                                                    .onSurfaceVariant,
-                                            }}
-                                        >
+                                        <div class="pf-docs-search-item-snippet">
                                             {hit.content}
                                         </div>
                                     </button>

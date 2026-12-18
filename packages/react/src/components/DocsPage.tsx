@@ -1,7 +1,6 @@
 "use client";
 
 import type { TocEntry } from "@pureform-docs/core";
-import { useMdxTokens } from "@pureform-mdx/react";
 import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "./Breadcrumbs.js";
@@ -23,50 +22,19 @@ export interface DocsPageProps {
  * pagination footer, and optional right-rail Table of Contents.
  */
 export function DocsPage(props: DocsPageProps): ReactNode {
-    const tokens = useMdxTokens();
-
     return (
-        <div
-            style={{
-                display: "flex",
-                alignItems: "flex-start",
-                width: "100%",
-            }}
-        >
-            <article
-                style={{
-                    flex: 1,
-                    minWidth: 0,
-                    maxWidth: props.full ? "none" : "48rem",
-                    margin: "0 auto",
-                    padding: "2rem 2.5rem",
-                }}
-            >
+        <div className="pf-docs-page">
+            <article className="pf-docs-article">
                 <Breadcrumbs />
-                <header style={{ marginBottom: "1.5rem" }}>
-                    <h1
-                        style={{
-                            margin: 0,
-                            fontSize: "2rem",
-                            fontWeight: 700,
-                            color: tokens.onSurface,
-                        }}
-                    >
-                        {props.title}
-                    </h1>
+                <header className="pf-docs-page-header">
+                    <h1 className="pf-docs-page-title">{props.title}</h1>
                     {props.description ? (
-                        <p
-                            style={{
-                                marginTop: "0.5rem",
-                                fontSize: "1.0625rem",
-                                color: tokens.onSurfaceVariant,
-                            }}
-                        >
+                        <p className="pf-docs-page-description">
                             {props.description}
                         </p>
                     ) : null}
                 </header>
-                <div>{props.children}</div>
+                <div className="pf-docs-prose">{props.children}</div>
                 <DocsFooter
                     editOnGithubUrl={props.editOnGithubUrl}
                     lastModified={props.lastModified}

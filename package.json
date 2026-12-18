@@ -73,9 +73,12 @@
         "@pureform/binding-core": "0.1.0-rc.2",
         "@pureform/binding-web": "0.1.0-rc.2",
         "@pureform/bundler": "0.1.0-rc.2",
+        "@pureform/cli": "0.1.0-rc.2",
         "@pureform/core": "0.1.0-rc.2",
         "@pureform/css-adapter": "0.1.0-rc.2",
+        "@pureform/js-effects": "0.1.0-rc.2",
         "@pureform/material": "0.1.0-rc.2",
+        "@pureform/panda-adapter": "0.1.0-rc.2",
         "@pureform/preset": "0.1.0-rc.2",
         "@pureform/react": "0.1.0-rc.2",
         "@pureform/solid": "0.1.0-rc.2",
@@ -93,6 +96,11 @@
         "@tanstack/solid-start": "^2.0.0-rc.12",
         "@tanstack/react-router": "^1.171.0",
         "@tanstack/react-start": "^1.170.1",
-        "@tanstack/router-plugin": "^1.170.1"
+        "@tanstack/router-plugin": "^1.170.1",
+        "@pandacss/dev": "^2.7.0",
+        "@pandacss/vite": "^2.7.0",
+        "@pandacss/preset-base": "^2.7.0",
+        "@pandacss/preset-panda": "^2.7.0",
+        "@pandacss/preset-typography": "^2.7.0"
     }
 }

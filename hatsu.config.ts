@@ -76,6 +76,7 @@ export default defineConfig(githubActions(), {
                         "packages/tanstack-start/**",
                         "packages/tanstack-start-react/**",
                         "packages/tanstack-start-solid/**",
+                        "packages/preset-panda/**",
                         // @anchor:new-core-trigger
                     ],
                 },
@@ -108,6 +109,10 @@ export default defineConfig(githubActions(), {
                     },
                     {
                         path: "packages/tanstack-start-solid/package.json",
+                        kind: "manifest",
+                    },
+                    {
+                        path: "packages/preset-panda/package.json",
                         kind: "manifest",
                     },
                     // @anchor:new-core-manifest

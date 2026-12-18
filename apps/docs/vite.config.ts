@@ -1,10 +1,15 @@
+import pandacss from "@pandacss/vite";
 import { pureformDocs } from "@pureform-docs/vite";
+import pureform from "@pureform/bundler/vite";
 import solid from "@solidjs/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { defineConfig } from "vite";
 
+import { codegen } from "./pureform.codegen.ts";
+
 export default defineConfig({
     plugins: [
+        pureform(codegen),
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
@@ -21,6 +26,9 @@ export default defineConfig({
             target: "solid",
             autoCodeSplitting: true,
         }),
+        pandacss({
+            transform: true,
+        }),
         solid({
             extensions: [".mdx", ".md"],
             start: {
@@ -31,6 +39,9 @@ export default defineConfig({
             ssr: true,
         }),
     ],
+    resolve: {
+        tsconfigPaths: true,
+    },
     server: {
         port: 3000,
     },

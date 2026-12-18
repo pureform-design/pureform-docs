@@ -7,6 +7,7 @@ extends:
 dependencies:
   append:
     - "@pureform-docs/core"
+    - "@pureform-docs/preset-panda"
     - "@pureform-docs/solid"
     - "@pureform-docs/solid-start"
     - "@pureform-docs/tanstack-start"
@@ -14,8 +15,32 @@ dependencies:
     - "@pureform-docs/tsconfig"
 
 tasks:
+  generate:
+    description: Generate PureForm Panda adapter files
+    command: node node_modules/@pureform/cli/dist/pureform.mjs generate
+    cache:
+      key:
+        defaults: true
+        files:
+          - "pureform.config.ts"
+          - "pureform.codegen.ts"
+  prepare:
+    description: Generate Panda CSS styled-system
+    command: bun x panda codegen
+    dependencies:
+      - generate
+    cache:
+      key:
+        defaults: true
+        files:
+          - "panda.config.ts"
+          - "pureform.config.ts"
+          - "pureform.codegen.ts"
   build:
     enabled: true
+    dependencies:
+      append:
+        - prepare
   test:unit:
     enabled: false
   test:integration:

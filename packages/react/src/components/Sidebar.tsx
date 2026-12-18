@@ -1,7 +1,6 @@
 "use client";
 
 import { getSidebarTabs, isActiveUrl } from "@pureform-docs/core";
-import { useMdxTokens } from "@pureform-mdx/react";
 import { useMemo, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -17,37 +16,18 @@ export interface SidebarProps {
  */
 export function Sidebar(props: SidebarProps): ReactNode {
     const ctx = useDocsContext();
-    const tokens = useMdxTokens();
     const pathname = ctx.adapter.usePathname()();
     const tabs = useMemo(() => getSidebarTabs(ctx.tree), [ctx.tree]);
     const Link = ctx.adapter.Link;
 
     return (
-        <aside
-            aria-label="Documentation sidebar"
-            style={{
-                width: "16rem",
-                flexShrink: 0,
-                borderRight: `1px solid ${tokens.outlineVariant}`,
-                background: tokens.surfaceContainerLow,
-                padding: "1rem 0.75rem",
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.75rem",
-            }}
-        >
+        <aside aria-label="Documentation sidebar" className="pf-docs-sidebar">
             {props.header ?? null}
             {tabs.length > 0 ? (
                 <div
                     role="tablist"
                     aria-label="Documentation sections"
-                    style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "0.375rem",
-                        paddingBottom: "0.5rem",
-                        borderBottom: `1px solid ${tokens.outlineVariant}`,
-                    }}
+                    className="pf-docs-sidebar-tabs"
                 >
                     {tabs.map((tab) => {
                         const active = isActiveUrl(pathname, tab.url, true);
@@ -55,19 +35,8 @@ export function Sidebar(props: SidebarProps): ReactNode {
                             <Link
                                 key={tab.url}
                                 href={tab.url}
-                                style={{
-                                    padding: "0.25rem 0.5rem",
-                                    borderRadius: "0.375rem",
-                                    fontSize: "0.8125rem",
-                                    fontWeight: active ? 600 : 500,
-                                    color: active
-                                        ? tokens.primary
-                                        : tokens.onSurfaceVariant,
-                                    background: active
-                                        ? tokens.surfaceContainerHigh
-                                        : "transparent",
-                                    textDecoration: "none",
-                                }}
+                                className="pf-docs-sidebar-tab"
+                                aria-current={active ? "location" : undefined}
                             >
                                 {tab.title}
                             </Link>

@@ -9,6 +9,7 @@ dist
 .env.*.local
 
 .pureform
+styled-system
 .agents/agent-choices.local.md
 
 # @@omni-managed:begin (managed by `omni ignore sync`; do not edit by hand)

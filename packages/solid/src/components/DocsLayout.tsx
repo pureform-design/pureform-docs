@@ -1,4 +1,3 @@
-import { useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 
@@ -16,74 +15,25 @@ export interface DocsLayoutProps {
 
 export function DocsLayout(props: DocsLayoutProps): JSX.Element {
     const ctx = useDocsContext();
-    const tokens = useMdxTokens();
     const Link = ctx.adapter.Link;
 
     return (
-        <div
-            style={{
-                "min-height": "100vh",
-                display: "flex",
-                "flex-direction": "column",
-                "background-color": tokens().surface,
-                color: tokens().onSurface,
-            }}
-        >
-            <header
-                style={{
-                    position: "sticky",
-                    top: 0,
-                    "z-index": 20,
-                    height: "3.5rem",
-                    display: "flex",
-                    "align-items": "center",
-                    "justify-content": "space-between",
-                    padding: "0 1.25rem",
-                    "border-bottom": `1px solid ${tokens().outlineVariant}`,
-                    "background-color": tokens().surface,
-                }}
-            >
-                <div
-                    style={{
-                        display: "flex",
-                        "align-items": "center",
-                        gap: "0.75rem",
-                    }}
-                >
+        <div class="pf-docs-layout">
+            <header class="pf-docs-header">
+                <div class="pf-docs-header-brand">
                     <Link href={props.homeUrl ?? "/docs"}>
-                        <span
-                            style={{
-                                "font-weight": "700",
-                                "font-size": "1rem",
-                                color: tokens().onSurface,
-                            }}
-                        >
+                        <span class="pf-docs-header-title">
                             {props.title ?? ctx.tree().name}
                         </span>
                     </Link>
                 </div>
 
-                <div
-                    style={{
-                        display: "flex",
-                        "align-items": "center",
-                        gap: "0.5rem",
-                    }}
-                >
+                <div class="pf-docs-header-actions">
                     <Show when={ctx.searchClient()}>
                         <button
                             type="button"
+                            class="pf-docs-search-trigger"
                             onClick={() => ctx.setSearchOpen(true)}
-                            style={{
-                                padding: "0.375rem 0.75rem",
-                                "border-radius": "0.375rem",
-                                border: `1px solid ${tokens().outlineVariant}`,
-                                "background-color":
-                                    tokens().surfaceContainerLow,
-                                color: tokens().onSurfaceVariant,
-                                "font-size": "0.8125rem",
-                                cursor: "pointer",
-                            }}
                         >
                             Search ⌘K
                         </button>
@@ -94,11 +44,9 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                 </div>
             </header>
 
-            <div style={{ display: "flex", flex: 1 }}>
+            <div class="pf-docs-body">
                 <Sidebar />
-                <main style={{ flex: 1, "min-width": 0 }}>
-                    {props.children}
-                </main>
+                <main class="pf-docs-main">{props.children}</main>
             </div>
 
             <SearchDialog />

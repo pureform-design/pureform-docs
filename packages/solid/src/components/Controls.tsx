@@ -1,4 +1,3 @@
-import { useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
@@ -9,7 +8,6 @@ export interface ThemeToggleProps {
 }
 
 export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
-    const tokens = useMdxTokens();
     const key = props.storageKey ?? "pureform-docs-theme";
     const [scheme, setScheme] = createSignal<"light" | "dark">("light");
 
@@ -41,17 +39,9 @@ export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
     return (
         <button
             type="button"
+            class="pf-docs-control"
             aria-label={`Switch to ${scheme() === "dark" ? "light" : "dark"} theme`}
             onClick={toggle}
-            style={{
-                padding: "0.375rem 0.625rem",
-                "border-radius": "0.375rem",
-                border: `1px solid ${tokens().outlineVariant}`,
-                "background-color": tokens().surfaceContainerLow,
-                color: tokens().onSurface,
-                "font-size": "0.8125rem",
-                cursor: "pointer",
-            }}
         >
             {scheme() === "dark" ? "Light" : "Dark"}
         </button>
@@ -60,24 +50,16 @@ export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
 
 export function LocaleSelect(): JSX.Element {
     const ctx = useDocsContext();
-    const tokens = useMdxTokens();
 
     return (
         <Show when={ctx.languages().length > 1}>
             <select
+                class="pf-docs-control"
                 aria-label="Select language"
                 value={ctx.locale() ?? ctx.languages()[0]}
                 onChange={(event) =>
                     ctx.onLocaleChange(event.currentTarget.value)
                 }
-                style={{
-                    padding: "0.375rem 0.5rem",
-                    "border-radius": "0.375rem",
-                    border: `1px solid ${tokens().outlineVariant}`,
-                    "background-color": tokens().surfaceContainerLow,
-                    color: tokens().onSurface,
-                    "font-size": "0.8125rem",
-                }}
             >
                 <For each={ctx.languages()}>
                     {(lang) => <option value={lang}>{lang}</option>}

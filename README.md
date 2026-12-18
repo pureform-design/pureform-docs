@@ -14,6 +14,7 @@ Designed around framework-agnostic core primitives (content collections, page tr
 | Package                               | Purpose                                                                                                                                              |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@pureform-docs/core`                 | Framework-agnostic source loader, page tree, nav helpers, schemas, built-in search, i18n, and `llms.txt` generators                                  |
+| `@pureform-docs/preset-panda`         | Panda CSS preset (`docsPreset()`) styling `.pf-docs-*` components with PureForm Material tokens                                                      |
 | `@pureform-docs/vite`                 | Vite plugin wrapping `@pureform-mdx/vite` with virtual modules (`source`, `search`, `llms`) and static build emission                                |
 | `@pureform-docs/search-orama`         | Optional Orama search engine adapter                                                                                                                 |
 | `@pureform-docs/search-minisearch`    | Optional MiniSearch search engine adapter                                                                                                            |

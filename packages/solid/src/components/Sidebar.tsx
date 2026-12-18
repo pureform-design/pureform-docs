@@ -1,5 +1,4 @@
 import { getSidebarTabs, normalizeUrl } from "@pureform-docs/core";
-import { useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 
@@ -12,7 +11,6 @@ export interface SidebarProps {
 
 export function Sidebar(props: SidebarProps): JSX.Element {
     const ctx = useDocsContext();
-    const tokens = useMdxTokens();
     const pathname = ctx.adapter.usePathname();
     const Link = ctx.adapter.Link;
 
@@ -33,27 +31,17 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     return (
         <aside
             aria-label="Documentation navigation"
-            class={props.class}
-            style={{
-                width: "16rem",
-                "flex-shrink": 0,
-                padding: "1rem 0.75rem",
-                "border-right": `1px solid ${tokens().outlineVariant}`,
-                "background-color": tokens().surfaceContainerLow,
-            }}
+            class={
+                props.class
+                    ? `pf-docs-sidebar ${props.class}`
+                    : "pf-docs-sidebar"
+            }
         >
             <Show when={tabs().length > 1}>
                 <div
                     role="tablist"
                     aria-label="Documentation sections"
-                    style={{
-                        display: "flex",
-                        "flex-wrap": "wrap",
-                        gap: "0.375rem",
-                        "margin-bottom": "0.75rem",
-                        "padding-bottom": "0.75rem",
-                        "border-bottom": `1px solid ${tokens().outlineVariant}`,
-                    }}
+                    class="pf-docs-sidebar-tabs"
                 >
                     <For each={tabs()}>
                         {(tab) => {
@@ -62,31 +50,12 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                             return (
                                 <Link
                                     href={tab.url}
+                                    class="pf-docs-sidebar-tab"
                                     aria-current={
                                         isSelected() ? "location" : undefined
                                     }
                                 >
-                                    <span
-                                        style={{
-                                            display: "inline-flex",
-                                            "align-items": "center",
-                                            gap: "0.375rem",
-                                            padding: "0.25rem 0.5rem",
-                                            "border-radius": "0.375rem",
-                                            "font-size": "0.8125rem",
-                                            "font-weight": isSelected()
-                                                ? "600"
-                                                : "400",
-                                            color: isSelected()
-                                                ? tokens().primary
-                                                : tokens().onSurfaceVariant,
-                                            "background-color": isSelected()
-                                                ? tokens().surfaceContainerHigh
-                                                : "transparent",
-                                        }}
-                                    >
-                                        {tab.title}
-                                    </span>
+                                    {tab.title}
                                 </Link>
                             );
                         }}

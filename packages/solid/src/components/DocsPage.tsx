@@ -1,5 +1,4 @@
 import type { TocEntry } from "@pureform-docs/core";
-import { useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 
@@ -17,44 +16,19 @@ export interface DocsPageProps {
 }
 
 export function DocsPage(props: DocsPageProps): JSX.Element {
-    const tokens = useMdxTokens();
-
     return (
-        <div
-            style={{
-                display: "flex",
-                gap: "2rem",
-                "max-width": "72rem",
-                margin: "0 auto",
-                padding: "2rem 1.5rem",
-            }}
-        >
-            <article style={{ flex: 1, "min-width": 0 }}>
+        <div class="pf-docs-page">
+            <article class="pf-docs-article">
                 <Breadcrumbs url={props.url} />
-                <header style={{ "margin-bottom": "1.5rem" }}>
-                    <h1
-                        style={{
-                            margin: 0,
-                            "font-size": "2rem",
-                            "line-height": 1.2,
-                            color: tokens().onSurface,
-                        }}
-                    >
-                        {props.title}
-                    </h1>
+                <header class="pf-docs-page-header">
+                    <h1 class="pf-docs-page-title">{props.title}</h1>
                     <Show when={props.description}>
-                        <p
-                            style={{
-                                "margin-top": "0.5rem",
-                                "font-size": "1.0625rem",
-                                color: tokens().onSurfaceVariant,
-                            }}
-                        >
+                        <p class="pf-docs-page-description">
                             {props.description}
                         </p>
                     </Show>
                 </header>
-                <div>{props.children}</div>
+                <div class="pf-docs-prose">{props.children}</div>
                 <DocsFooter url={props.url} />
             </article>
 

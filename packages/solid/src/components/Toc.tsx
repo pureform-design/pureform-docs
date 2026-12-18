@@ -1,5 +1,4 @@
 import type { TocEntry } from "@pureform-docs/core";
-import { useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
@@ -9,7 +8,6 @@ export interface TocProps {
 }
 
 export function Toc(props: TocProps): JSX.Element {
-    const tokens = useMdxTokens();
     const [activeId, setActiveId] = createSignal<string | undefined>(
         props.items[0]?.id,
     );
@@ -48,57 +46,29 @@ export function Toc(props: TocProps): JSX.Element {
 
     return (
         <Show when={props.items.length > 0}>
-            <aside
-                aria-label="Table of contents"
-                style={{
-                    width: "14rem",
-                    "flex-shrink": 0,
-                    padding: "1rem 0.75rem",
-                    "font-size": "0.8125rem",
-                }}
-            >
-                <div
-                    style={{
-                        "font-weight": "600",
-                        "margin-bottom": "0.5rem",
-                        color: tokens().onSurface,
-                    }}
-                >
+            <aside aria-label="Table of contents" class="pf-docs-toc">
+                <div class="pf-docs-toc-title">
                     {props.title ?? "On this page"}
                 </div>
-                <ul
-                    style={{
-                        "list-style": "none",
-                        margin: 0,
-                        padding: 0,
-                        display: "flex",
-                        "flex-direction": "column",
-                        gap: "0.375rem",
-                    }}
-                >
+                <ul class="pf-docs-toc-list">
                     <For each={props.items}>
                         {(item) => {
                             const isActive = () => activeId() === item.id;
                             return (
                                 <li
                                     style={{
-                                        "padding-left": `${Math.max(0, item.depth - 2) * 0.75}rem`,
+                                        "padding-left": `${Math.max(0, item.depth - 2) * 0.75 + 0.75}rem`,
                                     }}
                                 >
                                     <a
                                         href={`#${item.id}`}
+                                        class="pf-docs-toc-link"
+                                        data-active={
+                                            isActive() ? "true" : undefined
+                                        }
                                         aria-current={
                                             isActive() ? "location" : undefined
                                         }
-                                        style={{
-                                            color: isActive()
-                                                ? tokens().primary
-                                                : tokens().onSurfaceVariant,
-                                            "font-weight": isActive()
-                                                ? "600"
-                                                : "400",
-                                            "text-decoration": "none",
-                                        }}
                                     >
                                         {item.title}
                                     </a>
