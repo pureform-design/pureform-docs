@@ -1,0 +1,19 @@
+---
+title: Introduction
+description: Overview of PureForm Docs — a framework-agnostic MDX documentation framework.
+---
+
+# Welcome to PureForm Docs
+
+PureForm Docs is a modular, Fumadocs-inspired documentation framework built on top of `@pureform/*` and `@pureform-mdx/*`.
+
+## Core Architecture
+
+PureForm Docs separates content indexing, Vite bundling, search engines, UI kits, and router/start adapters into clean, composable packages:
+
+- **`@pureform-docs/core`** — Framework-agnostic source loader, page tree builder, navigation helpers, frontmatter/meta schemas, built-in search engine, i18n, and `llms.txt` generators.
+- **`@pureform-docs/vite`** — Vite plugin combining `@pureform-mdx/vite` with virtual modules (`virtual:pureform-docs/source`, `virtual:pureform-docs/search`, `virtual:pureform-docs/llms`) and build-time static artifacts.
+- **`@pureform-docs/search-orama` & `@pureform-docs/search-minisearch`** — Optional search engine adapters conforming to the core `SearchEngine` contract.
+- **`@pureform-docs/solid` & `@pureform-docs/react`** — Full documentation UI kits (`DocsProvider`, `DocsLayout`, `DocsPage`, `Sidebar`, `PageTree`, `Toc`, `Breadcrumbs`, `SearchDialog`, `DocsFooter`) parameterized over a tiny `FrameworkAdapter`.
+- **`@pureform-docs/solid-start`** — Router-agnostic Solid 2 Start integration with optional subpaths for `@tanstack/solid-router` and `@solidjs/router`.
+- **`@pureform-docs/tanstack-start`, `@pureform-docs/tanstack-start-react`, `@pureform-docs/tanstack-start-solid`** — Shared TanStack Start route loaders, head builders, and server handlers, re-exported by framework-specific entry packages.

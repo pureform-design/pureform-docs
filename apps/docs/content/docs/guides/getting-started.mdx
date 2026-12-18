@@ -1,0 +1,38 @@
+---
+title: Getting Started
+description: Install PureForm Docs and configure the Vite plugin in minutes.
+---
+
+# Getting Started
+
+Install `@pureform-docs/core`, `@pureform-docs/vite`, and your target UI kit (`@pureform-docs/solid` or `@pureform-docs/react`).
+
+## Configure Vite
+
+Register `pureformDocs()` before your framework plugin. For Solid 2, pass `extensions: [".mdx", ".md"]` to `@solidjs/vite-plugin` so compiled MDX JSX is transformed by Solid:
+
+```ts
+import { pureformDocs } from "@pureform-docs/vite";
+import solid from "@solidjs/vite-plugin";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+    plugins: [
+        pureformDocs({
+            contentDir: "content/docs",
+            baseUrl: "/docs",
+            jsxImportSource: "@solidjs/web",
+        }),
+        solid({ extensions: [".mdx", ".md"] }),
+    ],
+});
+```
+
+## TypeScript Virtual Module Types
+
+Add a triple-slash reference in `src/vite-env.d.ts`:
+
+```ts
+/// <reference types="vite/client" />
+/// <reference types="@pureform-docs/vite/virtual" />
+```

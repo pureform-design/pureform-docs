@@ -1,0 +1,13 @@
+---
+title: TanStack Start
+description: Using PureForm Docs with TanStack Start for React 19 and Solid 2.
+---
+
+# TanStack Start
+
+Shared framework-agnostic helpers live in `@pureform-docs/tanstack-start` and are re-exported by both `@pureform-docs/tanstack-start-react` and `@pureform-docs/tanstack-start-solid`:
+
+- `parseSplatSlug(splat)` — normalizes TanStack Router's `_splat` param into slug segments.
+- `createDocsLoader(source, options)` — loads a docs page with neighbours and breadcrumbs.
+- `createDocsHead(page, options)` — builds TanStack Router `head()` metadata.
+- `createDocsSearchRouteHandlers`, `createDocsLlmsRouteHandlers`, `createDocsMarkdownRouteHandlers` — ready-to-mount server route handlers.

@@ -22,13 +22,15 @@ export function parseSplatSlug(splat?: string): readonly string[] {
         .filter((segment) => segment.length > 0);
 }
 
+export type SerializableDocsPage = Omit<DocsPage<unknown>, "load">;
+
 export interface DocsLoaderOptions<TModule = unknown> {
     readonly onNotFound?: (slugs: readonly string[]) => never;
     readonly formatTitle?: (page: DocsPage<TModule>) => string;
 }
 
-export interface DocsLoaderResult<TModule = unknown> {
-    readonly page: DocsPage<TModule>;
+export interface DocsLoaderResult {
+    readonly page: SerializableDocsPage;
     readonly slugs: readonly string[];
     readonly url: string;
     readonly neighbours: {
@@ -54,7 +56,7 @@ export function createDocsLoader<TModule = unknown>(
     options: DocsLoaderOptions<TModule> = {},
 ): (ctx: {
     readonly params: { readonly _splat?: string };
-}) => DocsLoaderResult<TModule> {
+}) => DocsLoaderResult {
     return ({ params }) => {
         const slugs = parseSplatSlug(params._splat);
         const page = source.getPage(slugs);
@@ -66,9 +68,10 @@ export function createDocsLoader<TModule = unknown>(
         }
 
         const pageTree = source.getPageTree(page.locale);
+        const { load: _load, ...serializablePage } = page;
 
         return {
-            page,
+            page: serializablePage,
             slugs,
             url: page.url,
             neighbours: findNeighbour(pageTree, page.url),
@@ -88,11 +91,11 @@ export type TanStackMetaEntry =
     | { readonly property: string; readonly content: string };
 
 export interface TanStackHeadResult {
-    readonly meta: readonly TanStackMetaEntry[];
+    meta: TanStackMetaEntry[];
 }
 
-export function createDocsHead<TModule = unknown>(
-    page: DocsPage<TModule> | undefined,
+export function createDocsHead(
+    page: SerializableDocsPage | undefined,
     options: DocsHeadOptions = {},
 ): TanStackHeadResult {
     if (!page) {
