@@ -1,0 +1,256 @@
+import type {
+    DocsPage as CoreDocsPage,
+    DocsSource,
+    LlmsOptions,
+    SearchEngine,
+} from "@pureform-docs/core";
+import {
+    createLlmsHandler,
+    createMarkdownPageHandler,
+    createServerSearchHandler,
+    normalizeUrl,
+} from "@pureform-docs/core";
+import type {
+    SolidDocsLink,
+    SolidFrameworkAdapter,
+} from "@pureform-docs/solid";
+import type { JSX } from "@solidjs/web";
+
+export interface CustomSolidRouterOptions {
+    /** Display name for diagnostics/debugging. */
+    readonly name?: string;
+    /** Reactive hook returning an accessor for the current pathname. */
+    readonly usePathname: () => () => string;
+    /** Hook returning a navigation function for client-side transitions. */
+    readonly useNavigate: () => (url: string) => void;
+    /**
+     * Optional custom Link component. When omitted, a standard `<a>` element
+     * wired to `useNavigate()` for internal links is generated automatically.
+     */
+    readonly Link?: SolidDocsLink;
+}
+
+/**
+ * Router-agnostic Solid Start adapter factory.
+ *
+ * Plug in any router (custom signals router, Wouter, hash router, etc.) by
+ * providing `usePathname`, `useNavigate`, and optionally `Link`.
+ */
+export function createSolidStartAdapter(
+    options: CustomSolidRouterOptions,
+): SolidFrameworkAdapter {
+    const DefaultLink: SolidDocsLink = (props): JSX.Element => {
+        const navigate = options.useNavigate();
+
+        const isExternal = () =>
+            props.external ||
+            props.href.startsWith("http://") ||
+            props.href.startsWith("https://") ||
+            props.href.startsWith("mailto:");
+
+        const ariaCurrent = () => {
+            const value = props["aria-current"];
+            if (value === true) return "true" as const;
+            if (value === false) return "false" as const;
+            return value;
+        };
+
+        return (
+            <a
+                href={props.href}
+                class={props.class}
+                aria-current={ariaCurrent()}
+                target={isExternal() ? "_blank" : undefined}
+                rel={isExternal() ? "noopener noreferrer" : undefined}
+                onClick={(event) => {
+                    if (typeof props.onClick === "function") {
+                        props.onClick(event);
+                    }
+                    if (
+                        event.defaultPrevented ||
+                        isExternal() ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey ||
+                        event.button !== 0
+                    ) {
+                        return;
+                    }
+                    event.preventDefault();
+                    navigate(props.href);
+                }}
+            >
+                {props.children}
+            </a>
+        );
+    };
+
+    return {
+        name: options.name ?? "solid-start-custom",
+        usePathname: options.usePathname,
+        useNavigate: options.useNavigate,
+        Link: options.Link ?? DefaultLink,
+    };
+}
+
+export interface DocsMiddlewareOptions {
+    readonly source: DocsSource;
+    readonly searchEngine?: SearchEngine;
+    readonly searchPath?: string;
+    readonly llmsOptions?: LlmsOptions;
+}
+
+/**
+ * Web-standard middleware compatible with `@solidjs/vite-plugin` Start mode
+ * (`StartMiddleware`) and any Fetch-based server runtime.
+ *
+ * Serves:
+ * - `GET <searchPath>` (default `/api/search`) via `createServerSearchHandler`
+ * - `GET /llms.txt`, `GET /llms-full.txt`, and `GET <page>.md` via `createLlmsHandler`
+ *
+ * Calls `next()` (or returns `undefined`) for all other requests.
+ */
+export function createDocsMiddleware(options: DocsMiddlewareOptions) {
+    const searchPath = normalizeUrl(options.searchPath ?? "/api/search");
+    const searchHandler = options.searchEngine
+        ? createServerSearchHandler(options.searchEngine)
+        : undefined;
+    const llmsHandler = createLlmsHandler(options.source, options.llmsOptions);
+    const markdownPageHandler = createMarkdownPageHandler(options.source);
+
+    return async (
+        event: { readonly request: Request },
+        next?: () => Promise<Response> | Response,
+    ): Promise<Response | undefined> => {
+        const url = new URL(event.request.url);
+        const pathname = normalizeUrl(url.pathname);
+
+        if (searchHandler && pathname === searchPath) {
+            return searchHandler(event.request);
+        }
+
+        if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
+            return llmsHandler(event.request);
+        }
+
+        if (pathname.endsWith(".md")) {
+            const response = markdownPageHandler(event.request);
+            if (response.status !== 404) {
+                return response;
+            }
+        }
+
+        return next ? next() : undefined;
+    };
+}
+
+export interface ResolvedDocsRequest {
+    readonly pathname: string;
+    readonly slugs: readonly string[];
+    readonly locale?: string;
+    readonly page: CoreDocsPage | undefined;
+}
+
+/**
+ * Router-agnostic request/URL resolver for Solid Start loaders and SSR entries.
+ */
+export function resolveDocsRequest(
+    source: DocsSource,
+    requestOrUrl: Request | URL | string,
+    locale?: string,
+): ResolvedDocsRequest {
+    const rawUrl =
+        typeof requestOrUrl === "string"
+            ? requestOrUrl
+            : requestOrUrl instanceof URL
+              ? requestOrUrl.pathname
+              : new URL(requestOrUrl.url).pathname;
+
+    const pathname = normalizeUrl(rawUrl);
+    const base = normalizeUrl(source.baseUrl);
+    let relative = pathname;
+    if (base !== "/" && pathname.startsWith(base)) {
+        relative = pathname.slice(base.length);
+    }
+
+    const slugs = relative.split("/").filter(Boolean);
+    const page = source.getPage(slugs, locale);
+
+    return {
+        pathname,
+        slugs,
+        ...(locale !== undefined ? { locale } : {}),
+        page,
+    };
+}
+
+export interface DocsHeadTag {
+    readonly tag: "title" | "meta";
+    readonly content?: string;
+    readonly attrs?: Readonly<Record<string, string>>;
+}
+
+export interface DocsHeadOptions {
+    readonly siteTitle?: string;
+    readonly titleSeparator?: string;
+}
+
+/**
+ * Builds framework-agnostic SSR head tags for a resolved docs page.
+ */
+export function createDocsHeadTags(
+    page: CoreDocsPage | undefined,
+    options?: DocsHeadOptions,
+): readonly DocsHeadTag[] {
+    const siteTitle = options?.siteTitle;
+    const sep = options?.titleSeparator ?? " — ";
+    const pageTitle = page?.data.title ?? "Not Found";
+    const fullTitle = siteTitle ? `${pageTitle}${sep}${siteTitle}` : pageTitle;
+
+    const tags: DocsHeadTag[] = [
+        { tag: "title", content: fullTitle },
+        {
+            tag: "meta",
+            attrs: { property: "og:title", content: fullTitle },
+        },
+    ];
+
+    if (page?.data.description) {
+        tags.push(
+            {
+                tag: "meta",
+                attrs: { name: "description", content: page.data.description },
+            },
+            {
+                tag: "meta",
+                attrs: {
+                    property: "og:description",
+                    content: page.data.description,
+                },
+            },
+        );
+    }
+
+    return tags;
+}
+
+export {
+    Breadcrumbs,
+    createBrowserAdapter,
+    createHashAdapter,
+    createMemoryAdapter,
+    DocsFooter,
+    DocsLayout,
+    DocsPage,
+    DocsProvider,
+    LocaleSelect,
+    PageTree,
+    SearchDialog,
+    Sidebar,
+    ThemeToggle,
+    Toc,
+    useDocsContext,
+    type SolidDocsLink,
+    type SolidFrameworkAdapter,
+} from "@pureform-docs/solid";

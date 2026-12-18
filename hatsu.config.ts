@@ -72,6 +72,7 @@ export default defineConfig(githubActions(), {
                         "packages/search-minisearch/**",
                         "packages/solid/**",
               "packages/react/**",
+              "packages/solid-start/**",
                         // @anchor:new-core-trigger
                     ],
                 },
@@ -90,6 +91,7 @@ export default defineConfig(githubActions(), {
                     },
                     { path: "packages/solid/package.json", kind: "manifest" },
           { path: "packages/react/package.json", kind: "manifest" },
+          { path: "packages/solid-start/package.json", kind: "manifest" },
                     // @anchor:new-core-manifest
                     {
                         path: "bun.lock",

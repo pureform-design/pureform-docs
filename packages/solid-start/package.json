@@ -1,0 +1,82 @@
+{
+    "name": "@pureform-docs/solid-start",
+    "version": "0.1.0",
+    "description": "Router-agnostic Solid 2 Start mode integration for pureform-docs with TanStack Router and Solid Router subpaths",
+    "homepage": "https://github.com/pureform-design/pureform-docs#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform-docs/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform-docs.git",
+        "directory": "packages/solid-start"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "solid": "./dist/index.jsx",
+            "import": "./dist/index.jsx"
+        },
+        "./tanstack-router": {
+            "types": "./dist/tanstack-router.d.ts",
+            "solid": "./dist/tanstack-router.jsx",
+            "import": "./dist/tanstack-router.jsx"
+        },
+        "./solid-router": {
+            "types": "./dist/solid-router.d.ts",
+            "solid": "./dist/solid-router.jsx",
+            "import": "./dist/solid-router.jsx"
+        }
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/solid": "workspace:^"
+    },
+    "devDependencies": {
+        "@pureform-docs/oxlint-config": "workspace:^",
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "@pureform-mdx/solid": "catalog:",
+        "@pureform/solid": "catalog:",
+        "@pureform/styling": "catalog:",
+        "@pureform/styling-web": "catalog:",
+        "@solidjs/router": "catalog:",
+        "@solidjs/testing-library": "catalog:",
+        "@solidjs/vite-plugin": "catalog:",
+        "@solidjs/web": "catalog:",
+        "@tanstack/solid-router": "catalog:",
+        "jsdom": "catalog:",
+        "solid-js": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@solidjs/router": "^2.0.0",
+        "@solidjs/vite-plugin": "^3.0.0",
+        "@solidjs/web": "^2.0.0",
+        "@tanstack/solid-router": "^2.0.0-rc.1",
+        "solid-js": "^2.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@solidjs/router": {
+            "optional": true
+        },
+        "@solidjs/vite-plugin": {
+            "optional": true
+        },
+        "@tanstack/solid-router": {
+            "optional": true
+        }
+    }
+}

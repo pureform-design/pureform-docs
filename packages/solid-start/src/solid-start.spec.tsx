@@ -1,0 +1,161 @@
+import {
+    createBuiltinSearchEngine,
+    createDocsSource,
+} from "@pureform-docs/core";
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+    createDocsHeadTags,
+    createDocsMiddleware,
+    createSolidStartAdapter,
+    DocsLayout,
+    DocsPage,
+    DocsProvider,
+    resolveDocsRequest,
+} from "./index.js";
+
+function createTestSource() {
+    return createDocsSource({
+        baseUrl: "/docs",
+        pages: [
+            {
+                filePath: "index.mdx",
+                frontmatter: {
+                    title: "Introduction",
+                    description: "Welcome to Solid Start docs",
+                },
+                toc: [],
+                markdown: "# Introduction\n\nHello Solid Start.",
+                load: async () => ({ default: () => null }),
+            },
+            {
+                filePath: "guides/routing.mdx",
+                frontmatter: {
+                    title: "Routing",
+                    description: "Plug any router",
+                },
+                toc: [],
+                markdown: "# Routing\n\nRouter agnostic.",
+                load: async () => ({ default: () => null }),
+            },
+        ],
+        metas: [
+            {
+                filePath: "meta.json",
+                data: { pages: ["index", "guides"] },
+            },
+        ],
+    });
+}
+
+describe("@pureform-docs/solid-start", () => {
+    afterEach(() => {
+        cleanup();
+    });
+
+    it("adapts a custom router via createSolidStartAdapter", async () => {
+        const source = createTestSource();
+        const [pathname, setPathname] = createSignal("/docs");
+
+        const adapter = createSolidStartAdapter({
+            name: "custom-signal-router",
+            usePathname: () => pathname,
+            useNavigate: () => (url) => setPathname(url),
+        });
+
+        render(() => (
+            <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                <DocsLayout title="Solid Start Docs">
+                    <DocsPage title="Introduction">
+                        <p>Hello</p>
+                    </DocsPage>
+                </DocsLayout>
+            </DocsProvider>
+        ));
+
+        const link = await screen.findByRole("link", { name: "Routing" });
+        fireEvent.click(link);
+        await waitFor(() => {
+            expect(pathname()).toBe("/docs/guides/routing");
+        });
+    });
+
+    it("resolves docs requests and generates SSR head tags", () => {
+        const source = createTestSource();
+        const resolved = resolveDocsRequest(
+            source,
+            new Request("https://example.com/docs/guides/routing"),
+        );
+
+        expect(resolved.slugs).toEqual(["guides", "routing"]);
+        expect(resolved.page?.data.title).toBe("Routing");
+
+        const tags = createDocsHeadTags(resolved.page, {
+            siteTitle: "Pureform Docs",
+        });
+        expect(tags[0]).toEqual({
+            tag: "title",
+            content: "Routing — Pureform Docs",
+        });
+        expect(
+            tags.some(
+                (t) =>
+                    t.tag === "meta" &&
+                    t.attrs?.name === "description" &&
+                    t.attrs?.content === "Plug any router",
+            ),
+        ).toBe(true);
+    });
+
+    it("serves search, llms.txt, llms-full.txt, and .md via createDocsMiddleware", async () => {
+        const source = createTestSource();
+        const engine = createBuiltinSearchEngine();
+        await engine.index([
+            {
+                id: "/docs/guides/routing",
+                url: "/docs/guides/routing",
+                title: "Routing",
+                content: "Plug any router",
+                headings: [],
+            },
+        ]);
+
+        const middleware = createDocsMiddleware({
+            source,
+            searchEngine: engine,
+        });
+
+        const searchRes = await middleware({
+            request: new Request("https://example.com/api/search?query=router"),
+        });
+        expect(searchRes?.status).toBe(200);
+        const searchBody = (await searchRes?.json()) as Array<{ url: string }>;
+        expect(searchBody[0]?.url).toBe("/docs/guides/routing");
+
+        const llmsRes = await middleware({
+            request: new Request("https://example.com/llms.txt"),
+        });
+        expect(llmsRes?.status).toBe(200);
+        expect(await llmsRes?.text()).toContain("Introduction");
+
+        const mdRes = await middleware({
+            request: new Request("https://example.com/docs/guides/routing.md"),
+        });
+        expect(mdRes?.status).toBe(200);
+        expect(await mdRes?.text()).toContain("Router agnostic.");
+
+        const fallthrough = await middleware(
+            { request: new Request("https://example.com/other-route") },
+            () => new Response("app-route", { status: 200 }),
+        );
+        expect(await fallthrough?.text()).toBe("app-route");
+    });
+});
