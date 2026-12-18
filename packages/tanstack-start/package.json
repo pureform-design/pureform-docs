@@ -1,0 +1,26 @@
+{
+    "name": "@pureform-docs/tanstack-start",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Framework-agnostic TanStack Start helpers for @pureform-docs",
+    "license": "MIT",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs",
+            "require": "./dist/index.mjs"
+        }
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:*"
+    },
+    "devDependencies": {
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    }
+}

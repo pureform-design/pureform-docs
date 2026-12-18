@@ -1,0 +1,44 @@
+{
+    "name": "@pureform-docs/tanstack-start-solid",
+    "version": "0.0.0",
+    "private": true,
+    "description": "TanStack Start (Solid 2) adapter for @pureform-docs",
+    "license": "MIT",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.jsx"
+        }
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:*",
+        "@pureform-docs/solid": "workspace:*",
+        "@pureform-docs/tanstack-start": "workspace:*"
+    },
+    "devDependencies": {
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "@solidjs/vite-plugin": "catalog:",
+        "@solidjs/web": "catalog:",
+        "@tanstack/solid-router": "catalog:",
+        "@tanstack/solid-start": "catalog:",
+        "jsdom": "catalog:",
+        "solid-js": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@solidjs/web": "catalog:",
+        "@tanstack/solid-router": "catalog:",
+        "@tanstack/solid-start": "catalog:",
+        "solid-js": "catalog:"
+    },
+    "peerDependenciesMeta": {
+        "@tanstack/solid-start": {
+            "optional": true
+        }
+    }
+}

@@ -73,6 +73,9 @@ export default defineConfig(githubActions(), {
                         "packages/solid/**",
               "packages/react/**",
               "packages/solid-start/**",
+              "packages/tanstack-start/**",
+              "packages/tanstack-start-react/**",
+              "packages/tanstack-start-solid/**",
                         // @anchor:new-core-trigger
                     ],
                 },
@@ -92,6 +95,9 @@ export default defineConfig(githubActions(), {
                     { path: "packages/solid/package.json", kind: "manifest" },
           { path: "packages/react/package.json", kind: "manifest" },
           { path: "packages/solid-start/package.json", kind: "manifest" },
+          { path: "packages/tanstack-start/package.json", kind: "manifest" },
+          { path: "packages/tanstack-start-react/package.json", kind: "manifest" },
+          { path: "packages/tanstack-start-solid/package.json", kind: "manifest" },
                     // @anchor:new-core-manifest
                     {
                         path: "bun.lock",

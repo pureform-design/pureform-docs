@@ -1,0 +1,10 @@
+{
+    "extends": [
+        "@pureform-docs/tsconfig/with-paths.json",
+        "./tsconfig.project.json"
+    ],
+    "compilerOptions": {
+        "jsx": "react-jsx",
+        "jsxImportSource": "react"
+    }
+}
