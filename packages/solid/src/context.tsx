@@ -1,0 +1,91 @@
+import type { PageTreeRoot, SearchClient } from "@pureform-docs/core";
+import {
+    createMdxComponents,
+    docsComponents,
+    MDXProvider,
+    type MDXComponents,
+} from "@pureform-mdx/solid";
+import type { JSX } from "@solidjs/web";
+import {
+    createContext,
+    createSignal,
+    useContext,
+    type Accessor,
+} from "solid-js";
+
+import {
+    createBrowserAdapter,
+    type SolidFrameworkAdapter,
+} from "./adapters.js";
+
+export type IconResolver = (name: string) => JSX.Element;
+
+export interface DocsContextValue {
+    readonly adapter: SolidFrameworkAdapter;
+    readonly tree: Accessor<PageTreeRoot>;
+    readonly searchClient: Accessor<SearchClient | undefined>;
+    readonly iconResolver: Accessor<IconResolver | undefined>;
+    readonly locale: Accessor<string | undefined>;
+    readonly languages: Accessor<readonly string[]>;
+    readonly onLocaleChange: (locale: string) => void;
+    readonly searchOpen: Accessor<boolean>;
+    readonly setSearchOpen: (open: boolean) => void;
+    readonly sidebarOpen: Accessor<boolean>;
+    readonly setSidebarOpen: (open: boolean) => void;
+}
+
+const DocsContext = createContext<DocsContextValue | undefined>(undefined);
+
+export function useDocsContext(): DocsContextValue {
+    const ctx = useContext(DocsContext);
+    if (!ctx) {
+        throw new Error(
+            "[@pureform-docs/solid] useDocsContext() must be called inside <DocsProvider>.",
+        );
+    }
+    return ctx;
+}
+
+export interface DocsProviderProps {
+    readonly adapter?: SolidFrameworkAdapter | undefined;
+    readonly tree: PageTreeRoot;
+    readonly searchClient?: SearchClient | undefined;
+    readonly iconResolver?: IconResolver | undefined;
+    readonly locale?: string | undefined;
+    readonly languages?: readonly string[] | undefined;
+    readonly onLocaleChange?: ((locale: string) => void) | undefined;
+    readonly mdxComponents?: MDXComponents | undefined;
+    readonly children?: JSX.Element;
+}
+
+export function DocsProvider(props: DocsProviderProps): JSX.Element {
+    const adapter = props.adapter ?? createBrowserAdapter();
+    const [searchOpen, setSearchOpen] = createSignal(false);
+    const [sidebarOpen, setSidebarOpen] = createSignal(false);
+
+    const value: DocsContextValue = {
+        adapter,
+        tree: () => props.tree,
+        searchClient: () => props.searchClient,
+        iconResolver: () => props.iconResolver,
+        locale: () => props.locale,
+        languages: () => props.languages ?? [],
+        onLocaleChange: (next) => props.onLocaleChange?.(next),
+        searchOpen,
+        setSearchOpen,
+        sidebarOpen,
+        setSidebarOpen,
+    };
+
+    const components: MDXComponents = {
+        ...createMdxComponents(),
+        ...docsComponents,
+        ...props.mdxComponents,
+    };
+
+    return (
+        <DocsContext value={value}>
+            <MDXProvider components={components}>{props.children}</MDXProvider>
+        </DocsContext>
+    );
+}

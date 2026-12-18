@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/omni-oss/json-schemas/refs/heads/main/project.json
+name: "@pureform-docs/solid-spa"
+
+extends:
+  - "@workspace/omni/presets/ts-vite-app.omni.yaml"
+
+dependencies:
+  append:
+    - "@pureform-docs/core"
+    - "@pureform-docs/solid"
+    - "@pureform-docs/vite"
+    - "@pureform-docs/tsconfig"
+
+tasks:
+  build:
+    enabled: true
+  test:
+    enabled: false
+  publish:
+    enabled: false
+
+meta:
+  publish: false

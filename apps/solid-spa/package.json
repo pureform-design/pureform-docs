@@ -1,0 +1,27 @@
+{
+    "name": "@pureform-docs/solid-spa",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build"
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/solid": "workspace:^",
+        "@pureform-mdx/solid": "catalog:",
+        "@pureform/solid": "catalog:",
+        "@pureform/styling": "catalog:",
+        "@pureform/styling-web": "catalog:",
+        "@solidjs/web": "catalog:",
+        "solid-js": "catalog:"
+    },
+    "devDependencies": {
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite": "workspace:^",
+        "@solidjs/vite-plugin": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "extends": "@pureform-docs/tsconfig/base.json",
+    "compilerOptions": {
+        "jsx": "preserve",
+        "jsxImportSource": "@solidjs/web",
+        "noEmit": true
+    },
+    "include": ["src", "vite.config.ts"]
+}

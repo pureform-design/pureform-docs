@@ -9,6 +9,7 @@ const CORE_NPM_PACKAGES = [
         name: "@pureform-docs/search-minisearch",
         dir: "packages/search-minisearch",
     },
+    { name: "@pureform-docs/solid", dir: "packages/solid" },
     // @anchor:new-core-npm-package
 ] as const;
 
@@ -69,6 +70,7 @@ export default defineConfig(githubActions(), {
                         "packages/vite/**",
                         "packages/search-orama/**",
                         "packages/search-minisearch/**",
+                        "packages/solid/**",
                         // @anchor:new-core-trigger
                     ],
                 },
@@ -85,6 +87,7 @@ export default defineConfig(githubActions(), {
                         path: "packages/search-minisearch/package.json",
                         kind: "manifest",
                     },
+                    { path: "packages/solid/package.json", kind: "manifest" },
                     // @anchor:new-core-manifest
                     {
                         path: "bun.lock",

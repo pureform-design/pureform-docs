@@ -1,3 +1,4 @@
+export type { TocEntry } from "@pureform-mdx/core";
 export { defineDocsConfig } from "./config.js";
 export {
     buildPageUrl,
