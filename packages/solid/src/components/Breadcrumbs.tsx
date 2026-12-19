@@ -1,5 +1,7 @@
 import { findBreadcrumbs } from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/solid";
 import type { JSX } from "@solidjs/web";
+import { ChevronRight } from "lucide";
 import { createMemo, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
@@ -37,7 +39,7 @@ export function Breadcrumbs(props: BreadcrumbsProps): JSX.Element {
                                     aria-hidden="true"
                                     class={slots().separator}
                                 >
-                                    /
+                                    <LucideIcon icon={ChevronRight} size={14} />
                                 </span>
                             </Show>
                             <Show

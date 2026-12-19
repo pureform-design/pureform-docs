@@ -1,4 +1,6 @@
 import type { TocEntry } from "@pureform-docs/core";
+import { Separator } from "@pureform/solid/separator";
+import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 
@@ -33,11 +35,24 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
             <article class={slots().article}>
                 <Breadcrumbs url={props.url} />
                 <header class={slots().header}>
-                    <h1 class={slots().title}>{props.title}</h1>
+                    <Text
+                        as="h1"
+                        textStyle="headlineLarge"
+                        class={slots().title}
+                    >
+                        {props.title}
+                    </Text>
                     <Show when={props.description}>
-                        <p class={slots().description}>{props.description}</p>
+                        <Text
+                            as="p"
+                            textStyle="bodyLarge"
+                            class={slots().description}
+                        >
+                            {props.description}
+                        </Text>
                     </Show>
                 </header>
+                <Separator />
                 <div class={slots().prose}>{props.children}</div>
                 <DocsFooter url={props.url} />
             </article>

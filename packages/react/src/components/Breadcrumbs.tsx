@@ -1,6 +1,8 @@
 "use client";
 
 import { findBreadcrumbs } from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/react";
+import { ChevronRight } from "lucide";
 import { useMemo, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -41,7 +43,7 @@ export function Breadcrumbs(): ReactNode {
                 >
                     {idx > 0 ? (
                         <span aria-hidden="true" className={slots.separator}>
-                            /
+                            <LucideIcon icon={ChevronRight} size={14} />
                         </span>
                     ) : null}
                     {crumb.url && idx < crumbs.length - 1 ? (

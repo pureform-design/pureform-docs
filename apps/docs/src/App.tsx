@@ -1,11 +1,28 @@
+import { PureformProvider } from "@pureform/solid";
 import { RouterProvider } from "@tanstack/solid-router";
 
+import { registry } from "../.pureform";
 import { createAppRouter } from "./router";
 
 import "./App.css";
 
-const router = createAppRouter();
+export interface AppProps {
+    router?: ReturnType<typeof createAppRouter>;
+}
 
-export default function App() {
-    return <RouterProvider router={router} />;
+// Created outside `hydrate()` on the client so router initialization does not
+// consume hydration IDs (on the server, `setup.tsx` creates per-request instances).
+const clientRouter =
+    typeof window !== "undefined" ? createAppRouter() : undefined;
+
+export default function App(props: AppProps) {
+    const router = props.router ?? clientRouter;
+    if (!router) {
+        throw new Error("App requires a router instance on the server.");
+    }
+    return (
+        <PureformProvider registry={registry}>
+            <RouterProvider router={router} />
+        </PureformProvider>
+    );
 }

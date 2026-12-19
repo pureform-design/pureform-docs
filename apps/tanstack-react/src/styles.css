@@ -1,0 +1,17 @@
+html,
+body {
+    min-height: 100dvh;
+    overflow-x: clip;
+}
+
+pre,
+table {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+img,
+video {
+    max-width: 100%;
+    height: auto;
+}

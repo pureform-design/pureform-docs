@@ -2,7 +2,7 @@
     "name": "@pureform-docs/docs-app",
     "version": "0.0.0",
     "private": true,
-    "description": "PureForm Docs documentation site built on Solid 2 Start + TanStack Router",
+    "description": "Pureform Docs documentation site built on Solid 2 Start + TanStack Router",
     "license": "MIT",
     "type": "module",
     "scripts": {

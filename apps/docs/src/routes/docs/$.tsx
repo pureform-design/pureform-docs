@@ -33,7 +33,7 @@ export const Route = createFileRoute("/docs/$")({
     },
     head: ({ loaderData }) =>
         createDocsHead(loaderData?.page, {
-            siteTitle: "PureForm Docs",
+            siteTitle: "Pureform Docs",
         }),
     component: DocsCatchAllPage,
 });
@@ -63,7 +63,7 @@ function DocsCatchAllPage() {
     );
 
     return (
-        <DocsLayout title="PureForm Docs">
+        <DocsLayout title="Pureform Docs">
             <Show when={data()}>
                 {(loaded) => (
                     <DocsPage

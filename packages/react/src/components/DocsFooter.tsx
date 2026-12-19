@@ -1,6 +1,10 @@
 "use client";
 
 import { findNeighbour } from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/react";
+import { Card } from "@pureform/react/card";
+import { Text } from "@pureform/react/text";
+import { ArrowLeft, ArrowRight } from "lucide";
 import { useMemo, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -58,18 +62,48 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
             <nav aria-label="Page pagination" className={slots.root}>
                 {neighbours.previous ? (
                     <Link href={neighbours.previous.url} className={slots.card}>
-                        <span className={slots.label}>← Previous</span>
-                        <span className={slots.title}>
-                            {neighbours.previous.name}
-                        </span>
+                        <Card.Root variant="outlined">
+                            <Card.Content>
+                                <Text
+                                    as="span"
+                                    textStyle="labelSmall"
+                                    className={slots.label}
+                                >
+                                    Previous
+                                </Text>
+                                <Text
+                                    as="span"
+                                    textStyle="titleSmall"
+                                    className={slots.title}
+                                >
+                                    <LucideIcon icon={ArrowLeft} size={16} />
+                                    {neighbours.previous.name}
+                                </Text>
+                            </Card.Content>
+                        </Card.Root>
                     </Link>
                 ) : null}
                 {neighbours.next ? (
                     <Link href={neighbours.next.url} className={slots.cardNext}>
-                        <span className={slots.label}>Next →</span>
-                        <span className={slots.title}>
-                            {neighbours.next.name}
-                        </span>
+                        <Card.Root variant="outlined">
+                            <Card.Content>
+                                <Text
+                                    as="span"
+                                    textStyle="labelSmall"
+                                    className={slots.label}
+                                >
+                                    Next
+                                </Text>
+                                <Text
+                                    as="span"
+                                    textStyle="titleSmall"
+                                    className={slots.title}
+                                >
+                                    {neighbours.next.name}
+                                    <LucideIcon icon={ArrowRight} size={16} />
+                                </Text>
+                            </Card.Content>
+                        </Card.Root>
                     </Link>
                 ) : null}
             </nav>

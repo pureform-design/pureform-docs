@@ -64,17 +64,23 @@
       "version": "0.0.0",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/preset": "workspace:^",
         "@pureform-docs/solid": "workspace:^",
         "@pureform-mdx/solid": "catalog:",
+        "@pureform/core": "catalog:",
+        "@pureform/css-adapter": "catalog:",
+        "@pureform/preset": "catalog:",
         "@pureform/solid": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
+        "@pureform/theme": "catalog:",
         "@solidjs/web": "catalog:",
         "solid-js": "catalog:",
       },
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite": "workspace:^",
+        "@pureform/bundler": "catalog:",
         "@solidjs/vite-plugin": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
@@ -85,13 +91,18 @@
       "version": "0.0.0",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/preset": "workspace:^",
         "@pureform-docs/react": "workspace:^",
         "@pureform-docs/tanstack-start": "workspace:^",
         "@pureform-docs/tanstack-start-react": "workspace:^",
         "@pureform-mdx/react": "catalog:",
+        "@pureform/core": "catalog:",
+        "@pureform/css-adapter": "catalog:",
+        "@pureform/preset": "catalog:",
         "@pureform/react": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
+        "@pureform/theme": "catalog:",
         "@tanstack/react-router": "catalog:",
         "@tanstack/react-start": "catalog:",
         "react": "catalog:",
@@ -100,6 +111,7 @@
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite": "workspace:^",
+        "@pureform/bundler": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@vitejs/plugin-react": "catalog:",
@@ -112,13 +124,18 @@
       "version": "0.0.0",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/preset": "workspace:^",
         "@pureform-docs/solid": "workspace:^",
         "@pureform-docs/tanstack-start": "workspace:^",
         "@pureform-docs/tanstack-start-solid": "workspace:^",
         "@pureform-mdx/solid": "catalog:",
+        "@pureform/core": "catalog:",
+        "@pureform/css-adapter": "catalog:",
+        "@pureform/preset": "catalog:",
         "@pureform/solid": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
+        "@pureform/theme": "catalog:",
         "@solidjs/web": "catalog:",
         "@tanstack/solid-router": "catalog:",
         "@tanstack/solid-start": "catalog:",
@@ -127,6 +144,7 @@
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite": "workspace:^",
+        "@pureform/bundler": "catalog:",
         "@solidjs/vite-plugin": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
@@ -192,6 +210,8 @@
       "version": "0.1.0",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
+        "@pureform/icons-lucide": "catalog:",
+        "lucide": "catalog:",
       },
       "devDependencies": {
         "@pureform-docs/oxlint-config": "workspace:^",
@@ -267,6 +287,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
+        "@pureform/icons-lucide": "catalog:",
+        "lucide": "catalog:",
       },
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
@@ -497,6 +519,7 @@
     "@pureform/cli": "0.1.0-rc.3",
     "@pureform/core": "0.1.0-rc.3",
     "@pureform/css-adapter": "0.1.0-rc.3",
+    "@pureform/icons-lucide": "0.1.0-rc.3",
     "@pureform/js-effects": "0.1.0-rc.3",
     "@pureform/material": "0.1.0-rc.3",
     "@pureform/panda-adapter": "0.1.0-rc.3",
@@ -526,6 +549,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "eslint-plugin-solid": "^0.20.1",
     "jsdom": "^31.3.0",
+    "lucide": "^0.562.0",
     "minisearch": "^7.2.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
@@ -957,6 +981,8 @@
     "@pureform/css-lowering": ["@pureform/css-lowering@0.1.0-rc.3", "", { "dependencies": { "@pureform/core": "^0.1.0-rc.3", "@pureform/web-contracts": "^0.1.0-rc.3" } }, "sha512-O7KZ3nepsjl95cCEDo9IChVdfrNmSy7BMygPb2c49VhTGs4jf1++OfTLEIPWgow59IYE7p0y7vQUrypAcm1UsA=="],
 
     "@pureform/generate": ["@pureform/generate@0.1.0-rc.3", "", { "dependencies": { "@pureform/core": "^0.1.0-rc.3", "jiti": "^2.7.0", "oxc-parser": "^0.163.0" } }, "sha512-5BOw7CHJxzbsRRzQPXb5aCvEJ6Ib7/2sgvtAhCZUn+WSxtwrC2YKvDbxzMNCk2CwCJF79xV6Zm9ZhaT0VGen2A=="],
+
+    "@pureform/icons-lucide": ["@pureform/icons-lucide@0.1.0-rc.3", "", { "peerDependencies": { "@pureform/react": "^0.1.0-rc.2", "@pureform/react-native": "^0.1.0-rc.2", "@pureform/solid": "^0.1.0-rc.2", "@solidjs/web": "^2.0.0", "react": "^19.0.0", "react-native": "^0.89.0", "solid-js": "^2.0.0" }, "optionalPeers": ["@pureform/react", "@pureform/react-native", "@pureform/solid", "@solidjs/web", "react", "react-native", "solid-js"] }, "sha512-sXQJdLn7Q2xf2PXT7yB/M/K6t+XJKgDh1LLzZLS0F1sReKfEZRey5QKtI4vFOSV0zb6+866BDRffFxH2cZ0+wg=="],
 
     "@pureform/js-effects": ["@pureform/js-effects@0.1.0-rc.3", "", {}, "sha512-5DJ3YCUNNHbvEKBNnOpDfFLs9qH9pSqrr7ZEvwQzR/csUQ/JrjA5hmWgv1OP3vFbgQN7nyKWB9AEqPvFfWa7Ng=="],
 
@@ -1627,6 +1653,8 @@
     "longest-streak": ["longest-streak@3.1.0", "", {}, "sha512-9Ri+o0JYgehTaVBBDoMqIl8GXtbWg711O3srftcHhZ0dqnETqLaoIK0x17fUw9rFSlK/0NlsKe0Ahhyl5pXE2g=="],
 
     "lru-cache": ["lru-cache@11.6.0", "", {}, "sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ=="],
+
+    "lucide": ["lucide@0.562.0", "", {}, "sha512-k1Fb8ZMnRQovWRlea7Jr0b9UKA29IM7/cu79+mJrhVohvA2YC/Ti3Sk+G+h/SIu3IlrKT4RAbWMHUBBQd1O6XA=="],
 
     "lz-string": ["lz-string@1.5.0", "", { "bin": { "lz-string": "bin/bin.js" } }, "sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ=="],
 

@@ -16,7 +16,7 @@ export interface SidebarProps {
     readonly class?: string | undefined;
 }
 
-export function Sidebar(props: SidebarProps): JSX.Element {
+export function SidebarNav(): JSX.Element {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
     const pathname = ctx.adapter.usePathname();
@@ -37,12 +37,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
     });
 
     return (
-        <aside
-            aria-label="Documentation navigation"
-            class={
-                props.class ? `${slots().root} ${props.class}` : slots().root
-            }
-        >
+        <>
             <Show when={tabs().length > 1}>
                 <div
                     role="tablist"
@@ -72,6 +67,21 @@ export function Sidebar(props: SidebarProps): JSX.Element {
             <nav>
                 <PageTree nodes={activeNodes()} />
             </nav>
+        </>
+    );
+}
+
+export function Sidebar(props: SidebarProps): JSX.Element {
+    const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
+
+    return (
+        <aside
+            aria-label="Documentation navigation"
+            class={
+                props.class ? `${slots().root} ${props.class}` : slots().root
+            }
+        >
+            <SidebarNav />
         </aside>
     );
 }

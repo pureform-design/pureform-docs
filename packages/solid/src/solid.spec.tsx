@@ -26,6 +26,52 @@ import {
 
 const noopLoad = async () => ({ default: () => null });
 
+if (
+    typeof Element !== "undefined" &&
+    typeof Element.prototype.animate !== "function"
+) {
+    Element.prototype.animate = (() => ({
+        cancel() {},
+        finished: Promise.resolve(),
+    })) as unknown as typeof Element.prototype.animate;
+}
+if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class ResizeObserver {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
+}
+
+const stubSlots = () =>
+    new Proxy(
+        {},
+        {
+            get: (_target, key) =>
+                typeof key === "symbol" ? undefined : { class: "" },
+        },
+    );
+
+function createTestRegistry(
+    extra: Record<string, () => Record<string, { class: string }>> = {},
+) {
+    return createWebRegistry({
+        appBar: stubSlots,
+        button: stubSlots,
+        card: stubSlots,
+        dialog: stubSlots,
+        iconButton: stubSlots,
+        menu: stubSlots,
+        nativeSelect: stubSlots,
+        scrim: stubSlots,
+        searchBar: stubSlots,
+        separator: stubSlots,
+        sideSheet: stubSlots,
+        text: stubSlots,
+        ...extra,
+    });
+}
+
 function makeFixture() {
     const source = createDocsSource({
         baseUrl: "/docs",
@@ -86,21 +132,23 @@ describe("@pureform-docs/solid", () => {
         const page = source.getPage(["guides", "routing"])!;
 
         render(() => (
-            <DocsProvider
-                adapter={adapter}
-                tree={source.getPageTree()}
-                searchClient={searchClient}
-            >
-                <DocsLayout title="Pureform Docs">
-                    <DocsPage
-                        title={page.data.title}
-                        description={page.data.description}
-                        toc={page.toc}
-                    >
-                        <p>Page body content</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    searchClient={searchClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage
+                            title={page.data.title}
+                            description={page.data.description}
+                            toc={page.toc}
+                        >
+                            <p>Page body content</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
         ));
 
         expect(screen.getByText("Pureform Docs")).toBeTruthy();
@@ -115,17 +163,19 @@ describe("@pureform-docs/solid", () => {
         const adapter = createMemoryAdapter("/docs");
 
         render(() => (
-            <DocsProvider
-                adapter={adapter}
-                tree={source.getPageTree()}
-                searchClient={searchClient}
-            >
-                <DocsLayout title="Pureform Docs">
-                    <DocsPage title="Introduction">
-                        <p>Intro</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    searchClient={searchClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
         ));
 
         fireEvent.click(screen.getByText("Search ⌘K"));
@@ -145,13 +195,14 @@ describe("@pureform-docs/solid", () => {
     it("applies custom component classes from PureformProvider registry", () => {
         const { source } = makeFixture();
         const adapter = createMemoryAdapter("/docs");
-        const registry = createWebRegistry({
+        const registry = createTestRegistry({
             docsLayout: () => ({
                 root: { class: "pf-custom-layout" },
                 header: { class: "pf-custom-header" },
                 headerBrand: { class: "" },
                 headerTitle: { class: "" },
                 headerActions: { class: "" },
+                menuTrigger: { class: "" },
                 searchTrigger: { class: "" },
                 body: { class: "" },
                 main: { class: "" },
@@ -177,5 +228,56 @@ describe("@pureform-docs/solid", () => {
         expect(container.querySelector(".pf-custom-header")).toBeTruthy();
         expect(container.querySelector(".pf-custom-control")).toBeTruthy();
         expect(container.innerHTML).not.toContain("[object Object]");
+    });
+
+    it("applies .dark, .light, and system preferences from ThemeToggle menu", async () => {
+        document.documentElement.classList.remove("dark", "light");
+        window.localStorage.removeItem("pureform-docs-theme");
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const trigger = screen.getByRole("button", {
+            name: /Theme: (System|Light|Dark)/i,
+        });
+        const selectItem = async (label: string) => {
+            fireEvent.click(trigger);
+            const item = await screen.findByRole("menuitem", { name: label });
+            fireEvent.pointerMove(item);
+            fireEvent.pointerUp(item);
+            fireEvent.click(item);
+        };
+
+        await selectItem("Dark");
+        expect(document.documentElement.classList.contains("dark")).toBe(true);
+        expect(document.documentElement.classList.contains("light")).toBe(
+            false,
+        );
+        expect(window.localStorage.getItem("pureform-docs-theme")).toBe("dark");
+
+        await selectItem("Light");
+        expect(document.documentElement.classList.contains("light")).toBe(true);
+        expect(document.documentElement.classList.contains("dark")).toBe(false);
+        expect(window.localStorage.getItem("pureform-docs-theme")).toBe(
+            "light",
+        );
+
+        await selectItem("System");
+        expect(document.documentElement.classList.contains("light")).toBe(
+            false,
+        );
+        expect(document.documentElement.classList.contains("dark")).toBe(false);
+        expect(window.localStorage.getItem("pureform-docs-theme")).toBeNull();
     });
 });

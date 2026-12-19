@@ -1,5 +1,10 @@
 import type { SearchHit } from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { Dialog } from "@pureform/solid/dialog";
+import { SearchBar } from "@pureform/solid/search-bar";
+import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
+import { Search } from "lucide";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
@@ -73,98 +78,124 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
 
     return (
         <Show when={ctx.searchOpen()}>
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="Search documentation"
-                class={slots().backdrop}
-                onClick={(event) => {
-                    if (event.target === event.currentTarget) {
-                        ctx.setSearchOpen(false);
-                    }
-                }}
+            <Dialog.Root
+                open={ctx.searchOpen()}
+                onOpenChange={(details) => ctx.setSearchOpen(details.open)}
             >
-                <div class={slots().panel}>
-                    <input
-                        type="search"
-                        class={slots().input}
-                        value={query()}
-                        placeholder={props.placeholder ?? "Search docs…"}
+                <Dialog.Backdrop class={slots().backdrop} />
+                <Dialog.Positioner>
+                    <Dialog.Content
                         aria-label="Search documentation"
-                        onInput={(event) => {
-                            void runSearch(event.currentTarget.value);
-                        }}
-                        onKeyDown={(event) => {
-                            const current = hits();
-                            if (event.key === "ArrowDown") {
-                                event.preventDefault();
-                                setActiveIndex((i) =>
-                                    Math.min(
-                                        i + 1,
-                                        Math.max(0, current.length - 1),
-                                    ),
-                                );
-                            } else if (event.key === "ArrowUp") {
-                                event.preventDefault();
-                                setActiveIndex((i) => Math.max(0, i - 1));
-                            } else if (event.key === "Enter") {
-                                const hit = current[activeIndex()];
-                                if (hit) {
-                                    event.preventDefault();
-                                    selectHit(hit);
+                        class={slots().panel}
+                    >
+                        <Dialog.Body>
+                            <SearchBar.Root
+                                value={query()}
+                                placeholder={
+                                    props.placeholder ?? "Search docs…"
                                 }
-                            }
-                        }}
-                    />
+                                onValueChange={(details) => {
+                                    void runSearch(details.value);
+                                }}
+                            >
+                                <SearchBar.Leading>
+                                    <LucideIcon icon={Search} />
+                                </SearchBar.Leading>
+                                <SearchBar.Input
+                                    class={slots().input}
+                                    aria-label="Search documentation"
+                                    onKeyDown={(event) => {
+                                        const current = hits();
+                                        if (event.key === "ArrowDown") {
+                                            event.preventDefault();
+                                            setActiveIndex((i) =>
+                                                Math.min(
+                                                    i + 1,
+                                                    Math.max(
+                                                        0,
+                                                        current.length - 1,
+                                                    ),
+                                                ),
+                                            );
+                                        } else if (event.key === "ArrowUp") {
+                                            event.preventDefault();
+                                            setActiveIndex((i) =>
+                                                Math.max(0, i - 1),
+                                            );
+                                        } else if (event.key === "Enter") {
+                                            const hit = current[activeIndex()];
+                                            if (hit) {
+                                                event.preventDefault();
+                                                selectHit(hit);
+                                            }
+                                        }
+                                    }}
+                                />
+                            </SearchBar.Root>
 
-                    <ul role="listbox" class={slots().results}>
-                        <For
-                            each={hits()}
-                            fallback={
-                                <li class={slots().empty}>
-                                    {query().trim()
-                                        ? "No results found."
-                                        : "Type to search documentation."}
-                                </li>
-                            }
-                        >
-                            {(hit, idx) => (
-                                <li
-                                    role="option"
-                                    aria-selected={
-                                        idx() === activeIndex()
-                                            ? "true"
-                                            : "false"
+                            <ul role="listbox" class={slots().results}>
+                                <For
+                                    each={hits()}
+                                    fallback={
+                                        <li class={slots().empty}>
+                                            <Text
+                                                as="span"
+                                                textStyle="bodyMedium"
+                                            >
+                                                {query().trim()
+                                                    ? "No results found."
+                                                    : "Type to search documentation."}
+                                            </Text>
+                                        </li>
                                     }
                                 >
-                                    <button
-                                        type="button"
-                                        class={slots().item}
-                                        data-active={
-                                            idx() === activeIndex()
-                                                ? "true"
-                                                : undefined
-                                        }
-                                        aria-current={
-                                            idx() === activeIndex()
-                                                ? "true"
-                                                : undefined
-                                        }
-                                        onClick={() => selectHit(hit)}
-                                    >
-                                        <div class={slots().itemTitle}>
-                                            {hit.title}
-                                        </div>
-                                        <div class={slots().itemSnippet}>
-                                            {hit.content}
-                                        </div>
-                                    </button>
-                                </li>
-                            )}
-                        </For>
-                    </ul>
-                </div>
-            </div>
+                                    {(hit, idx) => (
+                                        <li
+                                            role="option"
+                                            aria-selected={
+                                                idx() === activeIndex()
+                                                    ? "true"
+                                                    : "false"
+                                            }
+                                        >
+                                            <button
+                                                type="button"
+                                                class={slots().item}
+                                                data-active={
+                                                    idx() === activeIndex()
+                                                        ? "true"
+                                                        : undefined
+                                                }
+                                                aria-current={
+                                                    idx() === activeIndex()
+                                                        ? "true"
+                                                        : undefined
+                                                }
+                                                onClick={() => selectHit(hit)}
+                                            >
+                                                <Text
+                                                    as="div"
+                                                    textStyle="titleSmall"
+                                                    class={slots().itemTitle}
+                                                >
+                                                    {hit.title}
+                                                </Text>
+                                                <Text
+                                                    as="div"
+                                                    textStyle="bodySmall"
+                                                    class={slots().itemSnippet}
+                                                >
+                                                    {hit.content}
+                                                </Text>
+                                            </button>
+                                        </li>
+                                    )}
+                                </For>
+                            </ul>
+                        </Dialog.Body>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Dialog.Root>
         </Show>
     );
 }

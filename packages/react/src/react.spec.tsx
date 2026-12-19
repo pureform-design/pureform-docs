@@ -67,6 +67,52 @@ function createTestSearchClient() {
     return createStaticSearchClient(() => engine.serialize(), engine);
 }
 
+if (
+    typeof Element !== "undefined" &&
+    typeof Element.prototype.animate !== "function"
+) {
+    Element.prototype.animate = (() => ({
+        cancel() {},
+        finished: Promise.resolve(),
+    })) as unknown as typeof Element.prototype.animate;
+}
+if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class ResizeObserver {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
+}
+
+const stubSlots = () =>
+    new Proxy(
+        {},
+        {
+            get: (_target, key) =>
+                typeof key === "symbol" ? undefined : { class: "" },
+        },
+    );
+
+function createTestRegistry(
+    extra: Record<string, () => Record<string, { class: string }>> = {},
+) {
+    return createWebRegistry({
+        appBar: stubSlots,
+        button: stubSlots,
+        card: stubSlots,
+        dialog: stubSlots,
+        iconButton: stubSlots,
+        menu: stubSlots,
+        nativeSelect: stubSlots,
+        scrim: stubSlots,
+        searchBar: stubSlots,
+        separator: stubSlots,
+        sideSheet: stubSlots,
+        text: stubSlots,
+        ...extra,
+    });
+}
+
 describe("@pureform-docs/react", () => {
     afterEach(() => {
         cleanup();
@@ -76,44 +122,52 @@ describe("@pureform-docs/react", () => {
         const adapter = createMemoryAdapter("/docs/guides/getting-started");
 
         render(
-            <DocsProvider
-                adapter={adapter}
-                tree={sampleTree}
-                searchClient={createTestSearchClient()}
-            >
-                <DocsLayout title="Pureform Docs">
-                    <DocsPage
-                        title="Getting Started"
-                        description="Quick start guide"
-                        toc={[
-                            { id: "install", title: "Installation", depth: 2 },
-                            { id: "usage", title: "Usage", depth: 2 },
-                        ]}
-                    >
-                        <p>Hello docs</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>,
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={sampleTree}
+                    searchClient={createTestSearchClient()}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage
+                            title="Getting Started"
+                            description="Quick start guide"
+                            toc={[
+                                {
+                                    id: "install",
+                                    title: "Installation",
+                                    depth: 2,
+                                },
+                                { id: "usage", title: "Usage", depth: 2 },
+                            ]}
+                        >
+                            <p>Hello docs</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
         );
 
         expect(screen.getByText("Pureform Docs")).toBeTruthy();
         expect(screen.getByText("Quick start guide")).toBeTruthy();
         expect(screen.getByText("Installation")).toBeTruthy();
-        expect(screen.getByText("← Previous")).toBeTruthy();
-        expect(screen.getByText("Next →")).toBeTruthy();
+        expect(screen.getByText("Previous")).toBeTruthy();
+        expect(screen.getByText("Next")).toBeTruthy();
     });
 
     it("navigates via Link using the FrameworkAdapter", () => {
         const adapter = createMemoryAdapter("/docs");
 
         render(
-            <DocsProvider adapter={adapter} tree={sampleTree}>
-                <DocsLayout title="Pureform Docs">
-                    <DocsPage title="Introduction">
-                        <p>Body</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>,
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
         );
 
         const routingLink = screen.getByRole("link", { name: "Routing" });
@@ -125,17 +179,19 @@ describe("@pureform-docs/react", () => {
         const adapter = createMemoryAdapter("/docs");
 
         render(
-            <DocsProvider
-                adapter={adapter}
-                tree={sampleTree}
-                searchClient={createTestSearchClient()}
-            >
-                <DocsLayout title="Pureform Docs">
-                    <DocsPage title="Introduction">
-                        <p>Body</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>,
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={sampleTree}
+                    searchClient={createTestSearchClient()}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
         );
 
         fireEvent.click(screen.getByRole("button", { name: "Open search" }));
@@ -158,13 +214,15 @@ describe("@pureform-docs/react", () => {
         const adapter = createMemoryAdapter("/docs");
 
         render(
-            <DocsProvider adapter={adapter} tree={sampleTree}>
-                <DocsLayout title="Pureform Docs">
-                    <DocsPage title="Introduction">
-                        <p>Body</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>,
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
         );
 
         const toggle = screen.getByRole("button", { name: "Collapse Guides" });
@@ -174,13 +232,14 @@ describe("@pureform-docs/react", () => {
 
     it("applies custom component classes from PureformProvider registry", () => {
         const adapter = createMemoryAdapter("/docs");
-        const registry = createWebRegistry({
+        const registry = createTestRegistry({
             docsLayout: () => ({
                 root: { class: "pf-custom-layout" },
                 header: { class: "pf-custom-header" },
                 headerBrand: { class: "" },
                 headerTitle: { class: "" },
                 headerActions: { class: "" },
+                menuTrigger: { class: "" },
                 searchTrigger: { class: "" },
                 body: { class: "" },
                 main: { class: "" },
@@ -206,5 +265,55 @@ describe("@pureform-docs/react", () => {
         expect(container.querySelector(".pf-custom-header")).toBeTruthy();
         expect(container.querySelector(".pf-custom-control")).toBeTruthy();
         expect(container.innerHTML).not.toContain("[object Object]");
+    });
+
+    it("applies .dark, .light, and system preferences from ThemeToggle menu", async () => {
+        document.documentElement.classList.remove("dark", "light");
+        window.localStorage.removeItem("pureform-docs-theme");
+        const adapter = createMemoryAdapter("/docs");
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const trigger = screen.getByRole("button", {
+            name: /Theme: (System|Light|Dark)/i,
+        });
+        const selectItem = async (label: string) => {
+            fireEvent.click(trigger);
+            const item = await screen.findByRole("menuitem", { name: label });
+            fireEvent.pointerMove(item);
+            fireEvent.pointerUp(item);
+            fireEvent.click(item);
+        };
+
+        await selectItem("Dark");
+        expect(document.documentElement.classList.contains("dark")).toBe(true);
+        expect(document.documentElement.classList.contains("light")).toBe(
+            false,
+        );
+        expect(window.localStorage.getItem("pureform-docs-theme")).toBe("dark");
+
+        await selectItem("Light");
+        expect(document.documentElement.classList.contains("light")).toBe(true);
+        expect(document.documentElement.classList.contains("dark")).toBe(false);
+        expect(window.localStorage.getItem("pureform-docs-theme")).toBe(
+            "light",
+        );
+
+        await selectItem("System");
+        expect(document.documentElement.classList.contains("light")).toBe(
+            false,
+        );
+        expect(document.documentElement.classList.contains("dark")).toBe(false);
+        expect(window.localStorage.getItem("pureform-docs-theme")).toBeNull();
     });
 });

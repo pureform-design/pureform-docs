@@ -1,10 +1,12 @@
 import type { RequestEvent, ResponseStub } from "@solidjs/web";
-import { createMemoryHistory, RouterProvider } from "@tanstack/solid-router";
+import { createMemoryHistory } from "@tanstack/solid-router";
 
+import type AppComponent from "./App";
 import { createAppRouter } from "./router";
 
 export default async function setup(
     event: RequestEvent & { response: ResponseStub },
+    App: typeof AppComponent,
 ) {
     const url = new URL(event.request.url);
     const router = createAppRouter(
@@ -28,5 +30,5 @@ export default async function setup(
         event.response.status = result.status;
     }
 
-    return () => <RouterProvider router={router} />;
+    return () => <App router={router} />;
 }

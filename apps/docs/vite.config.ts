@@ -17,7 +17,7 @@ export default defineConfig({
                 framework: "solid",
             },
             llms: {
-                title: "PureForm Docs",
+                title: "Pureform Docs",
                 description:
                     "Framework-agnostic documentation framework built on @pureform and @pureform-mdx.",
             },
@@ -34,6 +34,7 @@ export default defineConfig({
             start: {
                 middleware: "./src/middleware.ts",
                 serverRenderSetup: "./src/setup.tsx",
+                renderMode: "async",
                 nodeServer: true,
             },
             ssr: true,

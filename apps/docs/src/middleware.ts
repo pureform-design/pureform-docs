@@ -7,7 +7,7 @@ const docsMiddleware = createDocsMiddleware({
     source: docsSource,
     searchEngine,
     llmsOptions: {
-        title: "PureForm Docs",
+        title: "Pureform Docs",
         description:
             "Framework-agnostic documentation framework built on @pureform and @pureform-mdx.",
     },

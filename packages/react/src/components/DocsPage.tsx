@@ -1,6 +1,8 @@
 "use client";
 
 import type { TocEntry } from "@pureform-docs/core";
+import { Separator } from "@pureform/react/separator";
+import { Text } from "@pureform/react/text";
 import type { ReactNode } from "react";
 
 import { useDocsSlots } from "../styling.js";
@@ -39,11 +41,24 @@ export function DocsPage(props: DocsPageProps): ReactNode {
             <article className={slots.article}>
                 <Breadcrumbs />
                 <header className={slots.header}>
-                    <h1 className={slots.title}>{props.title}</h1>
+                    <Text
+                        as="h1"
+                        textStyle="headlineLarge"
+                        className={slots.title}
+                    >
+                        {props.title}
+                    </Text>
                     {props.description ? (
-                        <p className={slots.description}>{props.description}</p>
+                        <Text
+                            as="p"
+                            textStyle="bodyLarge"
+                            className={slots.description}
+                        >
+                            {props.description}
+                        </Text>
                     ) : null}
                 </header>
+                <Separator />
                 <div className={slots.prose}>{props.children}</div>
                 <DocsFooter
                     editOnGithubUrl={props.editOnGithubUrl}

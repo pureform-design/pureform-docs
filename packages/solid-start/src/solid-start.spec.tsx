@@ -2,6 +2,8 @@ import {
     createBuiltinSearchEngine,
     createDocsSource,
 } from "@pureform-docs/core";
+import { PureformProvider } from "@pureform/solid";
+import { createWebRegistry } from "@pureform/styling-web";
 import {
     cleanup,
     fireEvent,
@@ -75,14 +77,38 @@ describe("@pureform-docs/solid-start", () => {
             useNavigate: () => (url) => setPathname(url),
         });
 
+        const stubSlots = () =>
+            new Proxy(
+                {},
+                {
+                    get: (_target, key) =>
+                        typeof key === "symbol" ? undefined : { class: "" },
+                },
+            );
+        const registry = createWebRegistry({
+            appBar: stubSlots,
+            button: stubSlots,
+            card: stubSlots,
+            dialog: stubSlots,
+            iconButton: stubSlots,
+            menu: stubSlots,
+            nativeSelect: stubSlots,
+            searchBar: stubSlots,
+            separator: stubSlots,
+            sideSheet: stubSlots,
+            text: stubSlots,
+        });
+
         render(() => (
-            <DocsProvider adapter={adapter} tree={source.getPageTree()}>
-                <DocsLayout title="Solid Start Docs">
-                    <DocsPage title="Introduction">
-                        <p>Hello</p>
-                    </DocsPage>
-                </DocsLayout>
-            </DocsProvider>
+            <PureformProvider registry={registry}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Solid Start Docs">
+                        <DocsPage title="Introduction">
+                            <p>Hello</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
         ));
 
         const link = await screen.findByRole("link", { name: "Routing" });
@@ -195,13 +221,13 @@ describe("@pureform-docs/solid-start", () => {
         expect(hits[0]?.url).toBe("/docs/guides/routing");
 
         const llmsHandlers = createDocsLlmsRouteHandlers(source, {
-            title: "PureForm Docs",
+            title: "Pureform Docs",
         });
         const llmsRes = await llmsHandlers.GET({
             request: new Request("https://example.com/llms.txt"),
         });
         expect(llmsRes.status).toBe(200);
-        expect(await llmsRes.text()).toContain("# PureForm Docs");
+        expect(await llmsRes.text()).toContain("# Pureform Docs");
 
         const mdHandlers = createDocsMarkdownRouteHandlers(source);
         const mdRes = await mdHandlers.GET({

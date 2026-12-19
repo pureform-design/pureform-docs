@@ -21,7 +21,7 @@ function createTestSource() {
                 filePath: "index.mdx",
                 frontmatter: {
                     title: "Introduction",
-                    description: "Welcome to PureForm Docs",
+                    description: "Welcome to Pureform Docs",
                 },
                 toc: [],
                 markdown: "# Introduction\n\nWelcome.",
@@ -73,13 +73,13 @@ describe("@pureform-docs/tanstack-start", () => {
         const source = createTestSource();
         const page = source.getPage(["guides", "start"]);
         const head = createDocsHead(page, {
-            siteTitle: "PureForm Docs",
+            siteTitle: "Pureform Docs",
             baseUrl: "https://docs.pureform.dev/",
         });
 
         expect(head.meta).toEqual([
-            { title: "Quick Start | PureForm Docs" },
-            { property: "og:title", content: "Quick Start | PureForm Docs" },
+            { title: "Quick Start | Pureform Docs" },
+            { property: "og:title", content: "Quick Start | Pureform Docs" },
             { name: "description", content: "Get up and running" },
             { property: "og:description", content: "Get up and running" },
             {
@@ -117,13 +117,13 @@ describe("@pureform-docs/tanstack-start", () => {
         expect(hits[0]?.title).toBe("Quick Start");
 
         const llmsHandlers = createDocsLlmsRouteHandlers(source, {
-            title: "PureForm Docs",
+            title: "Pureform Docs",
         });
         const llmsRes = await llmsHandlers.GET({
             request: new Request("http://localhost/llms.txt"),
         });
         expect(llmsRes.status).toBe(200);
-        expect(await llmsRes.text()).toContain("# PureForm Docs");
+        expect(await llmsRes.text()).toContain("# Pureform Docs");
 
         const mdHandlers = createDocsMarkdownRouteHandlers(source);
         const mdRes = await mdHandlers.GET({
@@ -160,7 +160,7 @@ describe("@pureform-docs/tanstack-start", () => {
         const middleware = createDocsMiddleware({
             source,
             searchEngine,
-            llmsOptions: { title: "PureForm Docs" },
+            llmsOptions: { title: "Pureform Docs" },
         });
         const next = () => ({ passedThrough: true as const });
 
@@ -176,7 +176,7 @@ describe("@pureform-docs/tanstack-start", () => {
             next,
         });
         expect(llmsRes).toBeInstanceOf(Response);
-        expect(await (llmsRes as Response).text()).toContain("# PureForm Docs");
+        expect(await (llmsRes as Response).text()).toContain("# Pureform Docs");
 
         const mdRes = await middleware({
             request: new Request("http://localhost/docs/guides/start.md"),

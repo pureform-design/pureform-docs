@@ -13,12 +13,12 @@ import {
     pointer,
     px,
     rem,
-    rgb,
     solid,
     spaceBetween,
     start,
     transparent,
     unitless,
+    viewportSize,
     when,
     wrap,
 } from "@pureform/core/ast";
@@ -76,13 +76,6 @@ const paddingZero: StyleMap = {
     paddingInlineEnd: px(0),
 };
 
-const insetZero: StyleMap = {
-    insetBlockStart: px(0),
-    insetBlockEnd: px(0),
-    insetInlineStart: px(0),
-    insetInlineEnd: px(0),
-};
-
 export interface DocsPresetOptions {
     readonly sidebarWidth?: string;
     readonly tocWidth?: string;
@@ -115,6 +108,10 @@ export function createDocsLayout(
         headerHeight: lengthOption(options.headerHeight, 3.5),
     });
 
+    const compact = viewportSize({ max: px(599) });
+    const belowExpanded = viewportSize({ max: px(839) });
+    const expanded = viewportSize({ min: px(840) });
+
     return defineSlotComponent({
         name: "docsLayout",
         slots: [
@@ -123,6 +120,7 @@ export function createDocsLayout(
             "headerBrand",
             "headerTitle",
             "headerActions",
+            "menuTrigger",
             "searchTrigger",
             "body",
             "main",
@@ -131,7 +129,7 @@ export function createDocsLayout(
         recipe: {
             base: {
                 root: {
-                    minHeight: literal("100vh"),
+                    minHeight: literal("100dvh"),
                     display: flex,
                     flexDirection: column,
                     backgroundColor: helpers.sys("surface"),
@@ -145,7 +143,15 @@ export function createDocsLayout(
                     display: flex,
                     alignItems: center,
                     justifyContent: spaceBetween,
-                    ...padInline(helpers.spacing("5")),
+                    gap: helpers.spacing("2"),
+                    paddingInlineStart: when()
+                        .on(compact, helpers.spacing("3"))
+                        .on(belowExpanded, helpers.spacing("4"))
+                        .else(helpers.spacing("5")),
+                    paddingInlineEnd: when()
+                        .on(compact, helpers.spacing("3"))
+                        .on(belowExpanded, helpers.spacing("4"))
+                        .else(helpers.spacing("5")),
                     borderStyle: solid,
                     borderWidth: px(0),
                     borderBlockEndWidth: px(1),
@@ -155,41 +161,37 @@ export function createDocsLayout(
                 headerBrand: {
                     display: flex,
                     alignItems: center,
-                    gap: helpers.spacing("3"),
+                    gap: helpers.spacing("2"),
+                    minWidth: px(0),
                 },
                 headerTitle: {
                     textStyle: helpers.textStyle("titleMedium"),
                     fontWeight: unitless(700),
                     color: helpers.sys("onSurface"),
+                    overflow: hidden,
                 },
                 headerActions: {
                     display: flex,
                     alignItems: center,
-                    gap: helpers.spacing("2"),
+                    gap: when(
+                        compact,
+                        helpers.spacing("1"),
+                        helpers.spacing("2"),
+                    ),
+                    flexShrink: unitless(0),
+                },
+                menuTrigger: {
+                    display: when(expanded, none, flex),
+                    alignItems: center,
+                    flexShrink: unitless(0),
                 },
                 searchTrigger: {
-                    ...padBlock(rem(0.375)),
-                    ...padInline(helpers.spacing("3")),
-                    borderRadius: helpers.radius("small"),
-                    borderWidth: px(1),
-                    borderStyle: solid,
-                    borderColor: helpers.sys("outlineVariant"),
-                    backgroundColor: when(
-                        "hover",
-                        helpers.sys("surfaceContainer"),
-                        helpers.sys("surfaceContainerLow"),
-                    ),
-                    color: when(
-                        "hover",
-                        helpers.sys("onSurface"),
-                        helpers.sys("onSurfaceVariant"),
-                    ),
-                    textStyle: helpers.textStyle("labelMedium"),
-                    cursor: pointer,
+                    flexShrink: unitless(0),
                 },
                 body: {
                     display: flex,
                     flexGrow: unitless(1),
+                    minWidth: px(0),
                 },
                 main: {
                     flexGrow: unitless(1),
@@ -208,6 +210,8 @@ export function createDocsSidebar(
         width: lengthOption(options.sidebarWidth, 16),
     });
 
+    const belowExpanded = viewportSize({ max: px(839) });
+
     return defineSlotComponent({
         name: "docsSidebar",
         slots: ["root", "tabs", "tab"],
@@ -215,6 +219,11 @@ export function createDocsSidebar(
         recipe: {
             base: {
                 root: {
+                    display: when(belowExpanded, none, literal("block")),
+                    position: literal("sticky"),
+                    insetBlockStart: rem(3.5),
+                    alignSelf: start,
+                    maxHeight: literal("calc(100dvh - 3.5rem)"),
                     width: ref("width"),
                     flexShrink: unitless(0),
                     ...padBlock(helpers.spacing("4")),
@@ -361,6 +370,9 @@ export function createDocsPage(
         maxWidth: lengthOption(options.maxWidth, 72),
     });
 
+    const compact = viewportSize({ max: px(599) });
+    const belowExpanded = viewportSize({ max: px(839) });
+
     return defineSlotComponent({
         name: "docsPage",
         slots: ["root", "article", "header", "title", "description", "prose"],
@@ -369,18 +381,39 @@ export function createDocsPage(
             base: {
                 root: {
                     display: flex,
-                    gap: helpers.spacing("8"),
+                    gap: when()
+                        .on(compact, helpers.spacing("4"))
+                        .on(belowExpanded, helpers.spacing("6"))
+                        .else(helpers.spacing("8")),
                     maxWidth: ref("maxWidth"),
                     ...marginInline(auto),
-                    ...padBlock(helpers.spacing("8")),
-                    ...padInline(helpers.spacing("6")),
+                    paddingBlockStart: when()
+                        .on(compact, helpers.spacing("4"))
+                        .on(belowExpanded, helpers.spacing("6"))
+                        .else(helpers.spacing("8")),
+                    paddingBlockEnd: when()
+                        .on(compact, helpers.spacing("6"))
+                        .on(belowExpanded, helpers.spacing("6"))
+                        .else(helpers.spacing("8")),
+                    paddingInlineStart: when()
+                        .on(compact, helpers.spacing("4"))
+                        .on(belowExpanded, helpers.spacing("6"))
+                        .else(helpers.spacing("8")),
+                    paddingInlineEnd: when()
+                        .on(compact, helpers.spacing("4"))
+                        .on(belowExpanded, helpers.spacing("6"))
+                        .else(helpers.spacing("8")),
                 },
                 article: {
                     flexGrow: unitless(1),
                     minWidth: px(0),
                 },
                 header: {
-                    marginBlockEnd: helpers.spacing("6"),
+                    marginBlockEnd: when(
+                        compact,
+                        helpers.spacing("4"),
+                        helpers.spacing("6"),
+                    ),
                 },
                 title: {
                     ...marginZero,
@@ -443,6 +476,8 @@ export function createDocsToc(
         width: lengthOption(options.tocWidth, 14),
     });
 
+    const belowLarge = viewportSize({ max: px(1199) });
+
     return defineSlotComponent({
         name: "docsToc",
         slots: ["root", "title", "list", "link"],
@@ -450,6 +485,7 @@ export function createDocsToc(
         recipe: {
             base: {
                 root: {
+                    display: when(belowLarge, none, literal("block")),
                     width: ref("width"),
                     flexShrink: unitless(0),
                     position: literal("sticky"),
@@ -490,24 +526,13 @@ export function createDocsToc(
 
 export function createDocsFooter(helpers: DocsComponentHelpers) {
     const cardStyle: StyleMap = {
-        display: flex,
-        flexDirection: column,
-        gap: helpers.spacing("1"),
+        display: literal("block"),
         flexGrow: unitless(1),
         flexBasis: rem(14),
-        ...padBlock(helpers.spacing("3")),
-        ...padInline(helpers.spacing("4")),
-        borderRadius: helpers.radius("medium"),
-        borderWidth: px(1),
-        borderStyle: solid,
-        borderColor: helpers.sys("outlineVariant"),
-        backgroundColor: when(
-            "hover",
-            helpers.sys("surfaceContainer"),
-            helpers.sys("surfaceContainerLow"),
-        ),
         color: helpers.sys("onSurface"),
     };
+
+    const compact = viewportSize({ max: px(599) });
 
     return defineSlotComponent({
         name: "docsFooter",
@@ -516,6 +541,7 @@ export function createDocsFooter(helpers: DocsComponentHelpers) {
             base: {
                 root: {
                     display: flex,
+                    flexDirection: when(compact, column, literal("row")),
                     flexWrap: wrap,
                     gap: helpers.spacing("4"),
                     marginBlockStart: helpers.spacing("12"),
@@ -528,15 +554,18 @@ export function createDocsFooter(helpers: DocsComponentHelpers) {
                 card: cardStyle,
                 cardNext: {
                     ...cardStyle,
-                    marginInlineStart: auto,
+                    marginInlineStart: when(compact, px(0), auto),
                     textAlign: end,
                 },
                 label: {
-                    textStyle: helpers.textStyle("labelSmall"),
+                    display: literal("block"),
+                    marginBlockEnd: helpers.spacing("1"),
                     color: helpers.sys("onSurfaceVariant"),
                 },
                 title: {
-                    textStyle: helpers.textStyle("titleSmall"),
+                    display: flex,
+                    alignItems: center,
+                    gap: helpers.spacing("1"),
                     fontWeight: unitless(600),
                 },
             },
@@ -544,25 +573,12 @@ export function createDocsFooter(helpers: DocsComponentHelpers) {
     });
 }
 
-export function createDocsControl(helpers: DocsComponentHelpers) {
+export function createDocsControl() {
     return defineComponent({
         name: "docsControl",
         recipe: {
             base: {
-                ...padBlock(rem(0.375)),
-                ...padInline(rem(0.625)),
-                borderRadius: helpers.radius("small"),
-                borderWidth: px(1),
-                borderStyle: solid,
-                borderColor: helpers.sys("outlineVariant"),
-                backgroundColor: when(
-                    "hover",
-                    helpers.sys("surfaceContainer"),
-                    helpers.sys("surfaceContainerLow"),
-                ),
-                color: helpers.sys("onSurface"),
-                textStyle: helpers.textStyle("labelMedium"),
-                cursor: pointer,
+                flexShrink: unitless(0),
             },
         },
     });
@@ -583,52 +599,23 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
         ],
         recipe: {
             base: {
-                backdrop: {
-                    position: literal("fixed"),
-                    ...insetZero,
-                    zIndex: helpers.zIndex("dialog"),
-                    display: flex,
-                    alignItems: start,
-                    justifyContent: center,
-                    paddingBlockStart: literal("10vh"),
-                    backgroundColor: rgb(0, 0, 0, 0.45),
-                },
+                backdrop: {},
                 panel: {
                     width: pct(100),
                     maxWidth: rem(36),
-                    ...marginInline(helpers.spacing("4")),
-                    borderRadius: helpers.radius("medium"),
-                    borderWidth: px(1),
-                    borderStyle: solid,
-                    borderColor: helpers.sys("outlineVariant"),
-                    backgroundColor: helpers.sys("surface"),
-                    color: helpers.sys("onSurface"),
-                    overflow: hidden,
                 },
-                input: {
-                    width: pct(100),
-                    ...padBlock(helpers.spacing("3")),
-                    ...padInline(helpers.spacing("4")),
-                    borderStyle: solid,
-                    borderWidth: px(0),
-                    borderBlockEndWidth: px(1),
-                    borderBlockEndColor: helpers.sys("outlineVariant"),
-                    outlineStyle: none,
-                    backgroundColor: transparent,
-                    color: helpers.sys("onSurface"),
-                    textStyle: helpers.textStyle("bodyMedium"),
-                },
+                input: {},
                 results: {
                     ...marginZero,
                     ...padBlock(helpers.spacing("2")),
-                    ...padInline(helpers.spacing("2")),
+                    ...paddingZero,
+                    marginBlockStart: helpers.spacing("3"),
                     maxHeight: rem(24),
                     overflow: auto,
                 },
                 empty: {
                     ...padBlock(helpers.spacing("4")),
                     ...padInline(helpers.spacing("3")),
-                    textStyle: helpers.textStyle("bodyMedium"),
                     color: helpers.sys("onSurfaceVariant"),
                 },
                 item: {
@@ -643,19 +630,18 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
                         .on("selected", helpers.sys("secondaryContainer"))
                         .on("hover", helpers.sys("surfaceContainer"))
                         .else(transparent),
-                    color: when(
-                        "selected",
-                        helpers.on("secondaryContainer"),
-                        helpers.sys("onSurface"),
-                    ),
+                    color: when()
+                        .on("selected", helpers.on("secondaryContainer"))
+                        .on("hover", helpers.sys("onSurface"))
+                        .else(helpers.sys("onSurface")),
                     cursor: pointer,
                 },
                 itemTitle: {
-                    textStyle: helpers.textStyle("titleSmall"),
+                    display: literal("block"),
                     fontWeight: unitless(600),
                 },
                 itemSnippet: {
-                    textStyle: helpers.textStyle("bodySmall"),
+                    display: literal("block"),
                     color: helpers.sys("onSurfaceVariant"),
                 },
             },
@@ -679,7 +665,7 @@ export function docsComponents(
         docsBreadcrumbs: createDocsBreadcrumbs(helpers),
         docsToc: createDocsToc(helpers, options),
         docsFooter: createDocsFooter(helpers),
-        docsControl: createDocsControl(helpers),
+        docsControl: createDocsControl(),
         docsSearchDialog: createDocsSearchDialog(helpers),
     };
 }

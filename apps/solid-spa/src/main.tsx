@@ -1,3 +1,6 @@
+import "@pureform/css-adapter/reset.css";
+import "../.pureform/styles.css";
+import "./styles.css";
 import {
     createBuiltinSearchEngine,
     createStaticSearchClient,
@@ -10,10 +13,13 @@ import {
     DocsPage,
     DocsProvider,
 } from "@pureform-docs/solid";
+import { PureformProvider } from "@pureform/solid";
 import { render, type JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, Show } from "solid-js";
 import { serializedIndex } from "virtual:pureform-docs/search";
 import { source } from "virtual:pureform-docs/source";
+
+import { registry } from "../.pureform";
 
 interface MdxMod {
     readonly default: () => JSX.Element;
@@ -55,35 +61,40 @@ function App() {
     );
 
     return (
-        <DocsProvider
-            adapter={adapter}
-            tree={source.getPageTree()}
-            searchClient={searchClient}
-        >
-            <DocsLayout title="Pureform Docs">
-                <Show
-                    when={activePage()}
-                    fallback={
-                        <DocsPage title="Not Found">
-                            <p>
-                                The requested documentation page does not exist.
-                            </p>
-                        </DocsPage>
-                    }
-                >
-                    {(page) => (
-                        <DocsPage
-                            title={page().data.title}
-                            description={page().data.description}
-                            toc={page().toc}
-                            full={page().data.full}
-                        >
-                            <Show when={Content()}>{(Comp) => Comp()()}</Show>
-                        </DocsPage>
-                    )}
-                </Show>
-            </DocsLayout>
-        </DocsProvider>
+        <PureformProvider registry={registry}>
+            <DocsProvider
+                adapter={adapter}
+                tree={source.getPageTree()}
+                searchClient={searchClient}
+            >
+                <DocsLayout title="Pureform Docs">
+                    <Show
+                        when={activePage()}
+                        fallback={
+                            <DocsPage title="Not Found">
+                                <p>
+                                    The requested documentation page does not
+                                    exist.
+                                </p>
+                            </DocsPage>
+                        }
+                    >
+                        {(page) => (
+                            <DocsPage
+                                title={page().data.title}
+                                description={page().data.description}
+                                toc={page().toc}
+                                full={page().data.full}
+                            >
+                                <Show when={Content()}>
+                                    {(Comp) => Comp()()}
+                                </Show>
+                            </DocsPage>
+                        )}
+                    </Show>
+                </DocsLayout>
+            </DocsProvider>
+        </PureformProvider>
     );
 }
 

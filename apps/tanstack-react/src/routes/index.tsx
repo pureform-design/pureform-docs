@@ -1,3 +1,4 @@
+import { DocsLayout, DocsPage } from "@pureform-docs/tanstack-start-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -7,13 +8,17 @@ export const Route = createFileRoute("/")({
 
 function HomePage(): ReactNode {
     return (
-        <main>
-            <h1>PureForm Docs — TanStack Start React</h1>
-            <p>
-                <Link to="/docs/$" params={{ _splat: "" }}>
-                    Open Documentation
-                </Link>
-            </p>
-        </main>
+        <DocsLayout title="Pureform Docs — TanStack React">
+            <DocsPage
+                title="Pureform Docs — TanStack Start React"
+                description="Framework-agnostic MDX documentation powered by Pureform and TanStack Start."
+            >
+                <p>
+                    <Link to="/docs/$" params={{ _splat: "" }}>
+                        Open Documentation →
+                    </Link>
+                </p>
+            </DocsPage>
+        </DocsLayout>
     );
 }

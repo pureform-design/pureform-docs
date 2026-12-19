@@ -1,15 +1,8 @@
 import { css } from "$css";
 import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
-import { PureformProvider } from "@pureform/solid";
-import {
-    createRootRoute,
-    HeadContent,
-    Link,
-    Outlet,
-} from "@tanstack/solid-router";
+import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
 
-import { registry } from "../../.pureform";
 import { docsTree, searchClient } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
@@ -36,21 +29,16 @@ const backLinkStyles = css({
 
 export const Route = createRootRoute({
     head: () => ({
-        meta: [{ title: "PureForm Docs" }],
+        meta: [{ title: "Pureform Docs" }],
     }),
     component: () => (
-        <>
-            <HeadContent />
-            <PureformProvider registry={registry}>
-                <DocsProvider
-                    adapter={adapter}
-                    tree={docsTree}
-                    searchClient={searchClient}
-                >
-                    <Outlet />
-                </DocsProvider>
-            </PureformProvider>
-        </>
+        <DocsProvider
+            adapter={adapter}
+            tree={docsTree}
+            searchClient={searchClient}
+        >
+            <Outlet />
+        </DocsProvider>
     ),
     notFoundComponent: () => (
         <main class={notFoundStyles}>

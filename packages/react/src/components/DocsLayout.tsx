@@ -1,12 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { LucideIcon } from "@pureform/icons-lucide/react";
+import { AppBar } from "@pureform/react/app-bar";
+import { Button } from "@pureform/react/button";
+import { IconButton } from "@pureform/react/icon-button";
+import { SideSheet } from "@pureform/react/side-sheet";
+import { Text } from "@pureform/react/text";
+import { Menu, Search } from "lucide";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
 import { LocaleSelect, ThemeToggle } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
-import { Sidebar } from "./Sidebar.js";
+import { Sidebar, SidebarNav } from "./Sidebar.js";
 
 const LAYOUT_SLOTS = {
     root: "pf-docs-layout",
@@ -14,6 +21,7 @@ const LAYOUT_SLOTS = {
     headerBrand: "pf-docs-header-brand",
     headerTitle: "pf-docs-header-title",
     headerActions: "pf-docs-header-actions",
+    menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
@@ -34,31 +42,67 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsLayout", LAYOUT_SLOTS);
     const Link = ctx.adapter.Link;
+    const pathname = ctx.adapter.usePathname()();
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    useEffect(() => {
+        setSidebarOpen(false);
+    }, [pathname]);
 
     return (
         <div className={slots.root}>
-            <header className={slots.header}>
-                <div className={slots.headerBrand}>
-                    <Link href="/" className={slots.headerTitle}>
-                        {props.title ?? "Documentation"}
+            <AppBar.Root className={slots.header}>
+                <AppBar.Leading className={slots.menuTrigger}>
+                    <IconButton
+                        variant="standard"
+                        icon={<LucideIcon icon={Menu} />}
+                        aria-label="Toggle navigation menu"
+                        aria-expanded={sidebarOpen}
+                        onClick={() => setSidebarOpen((open) => !open)}
+                    />
+                </AppBar.Leading>
+                <AppBar.Content className={slots.headerBrand}>
+                    <Link href="/">
+                        <Text
+                            as="span"
+                            textStyle="titleMedium"
+                            className={slots.headerTitle}
+                        >
+                            {props.title ?? "Documentation"}
+                        </Text>
                     </Link>
-                </div>
-                <div className={slots.headerActions}>
+                </AppBar.Content>
+                <AppBar.Trailing className={slots.headerActions}>
                     {ctx.searchClient ? (
-                        <button
-                            type="button"
-                            className={slots.searchTrigger}
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            className={{ root: slots.searchTrigger }}
+                            icon={<LucideIcon icon={Search} />}
+                            label="Search ⌘K"
                             onClick={() => ctx.setSearchOpen(true)}
                             aria-label="Open search"
-                        >
-                            Search ⌘K
-                        </button>
+                        />
                     ) : null}
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.navExtra ?? null}
-                </div>
-            </header>
+                </AppBar.Trailing>
+            </AppBar.Root>
+            {sidebarOpen ? (
+                <SideSheet
+                    open={sidebarOpen}
+                    onOpenChange={(details) => setSidebarOpen(details.open)}
+                    headline={props.title ?? "Documentation"}
+                    closeLabel="Close navigation"
+                    body={
+                        <SidebarNav
+                            header={props.sidebarHeader}
+                            footer={props.sidebarFooter}
+                        />
+                    }
+                />
+            ) : null}
             <div className={slots.body}>
                 <Sidebar
                     header={props.sidebarHeader}

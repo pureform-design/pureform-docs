@@ -1,10 +1,10 @@
 # @pureform-docs/preset
 
-Target-agnostic [PureForm](https://github.com/pureform-design/pureform) custom component specs for
+Target-agnostic [Pureform](https://github.com/pureform-design/pureform) custom component specs for
 `@pureform-docs/solid` and `@pureform-docs/react`.
 
 Plug `docsComponents` into `pureform({ components })` in your `pureform.config.ts` so every
-PureForm adapter (`@pureform/panda-adapter`, `@pureform/css-adapter`, `@pureform/tailwind-adapter`)
+Pureform adapter (`@pureform/panda-adapter`, `@pureform/css-adapter`, `@pureform/tailwind-adapter`)
 and `@pureform/bundler` generates slot recipes, `staticCss`, pruning, and class factories
 automatically.
 

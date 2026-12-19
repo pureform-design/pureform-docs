@@ -28,7 +28,9 @@
         "access": "public"
     },
     "dependencies": {
-        "@pureform-docs/core": "workspace:^"
+        "@pureform-docs/core": "workspace:^",
+        "@pureform/icons-lucide": "catalog:",
+        "lucide": "catalog:"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",

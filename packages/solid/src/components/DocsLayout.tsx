@@ -1,11 +1,18 @@
+import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { AppBar } from "@pureform/solid/app-bar";
+import { Button } from "@pureform/solid/button";
+import { IconButton } from "@pureform/solid/icon-button";
+import { SideSheet } from "@pureform/solid/side-sheet";
+import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { Menu, Search } from "lucide";
+import { createEffect, createSignal, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
 import { LocaleSelect, ThemeToggle } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
-import { Sidebar } from "./Sidebar.js";
+import { Sidebar, SidebarNav } from "./Sidebar.js";
 
 const LAYOUT_SLOTS = {
     root: "pf-docs-layout",
@@ -13,6 +20,7 @@ const LAYOUT_SLOTS = {
     headerBrand: "pf-docs-header-brand",
     headerTitle: "pf-docs-header-title",
     headerActions: "pf-docs-header-actions",
+    menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
@@ -29,33 +37,65 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsLayout", LAYOUT_SLOTS);
     const Link = ctx.adapter.Link;
+    const pathname = ctx.adapter.usePathname();
+    const [sidebarOpen, setSidebarOpen] = createSignal(false);
+
+    createEffect(
+        () => pathname(),
+        () => {
+            setSidebarOpen(false);
+        },
+    );
 
     return (
         <div class={slots().root}>
-            <header class={slots().header}>
-                <div class={slots().headerBrand}>
+            <AppBar.Root class={slots().header}>
+                <AppBar.Leading class={slots().menuTrigger}>
+                    <IconButton
+                        variant="standard"
+                        icon={<LucideIcon icon={Menu} />}
+                        aria-label="Toggle navigation menu"
+                        aria-expanded={sidebarOpen() ? "true" : "false"}
+                        onClick={() => setSidebarOpen((open) => !open)}
+                    />
+                </AppBar.Leading>
+                <AppBar.Content class={slots().headerBrand}>
                     <Link href={props.homeUrl ?? "/docs"}>
-                        <span class={slots().headerTitle}>
-                            {props.title ?? ctx.tree().name}
-                        </span>
-                    </Link>
-                </div>
-
-                <div class={slots().headerActions}>
-                    <Show when={ctx.searchClient()}>
-                        <button
-                            type="button"
-                            class={slots().searchTrigger}
-                            onClick={() => ctx.setSearchOpen(true)}
+                        <Text
+                            as="span"
+                            textStyle="titleMedium"
+                            class={slots().headerTitle}
                         >
-                            Search ⌘K
-                        </button>
+                            {props.title ?? ctx.tree().name}
+                        </Text>
+                    </Link>
+                </AppBar.Content>
+                <AppBar.Trailing class={slots().headerActions}>
+                    <Show when={ctx.searchClient()}>
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            class={{ root: slots().searchTrigger }}
+                            icon={<LucideIcon icon={Search} />}
+                            label="Search ⌘K"
+                            onClick={() => ctx.setSearchOpen(true)}
+                        />
                     </Show>
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.headerExtra}
-                </div>
-            </header>
+                </AppBar.Trailing>
+            </AppBar.Root>
+
+            <Show when={sidebarOpen()}>
+                <SideSheet
+                    open={sidebarOpen()}
+                    onOpenChange={(details) => setSidebarOpen(details.open)}
+                    headline={props.title ?? ctx.tree().name}
+                    closeLabel="Close navigation"
+                    body={<SidebarNav />}
+                />
+            </Show>
 
             <div class={slots().body}>
                 <Sidebar />

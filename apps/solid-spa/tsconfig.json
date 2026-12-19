@@ -5,5 +5,5 @@
         "jsxImportSource": "@solidjs/web",
         "noEmit": true
     },
-    "include": ["src", "vite.config.ts"]
+    "include": ["src", ".pureform/**/*", "vite.config.ts", "pureform.config.ts", "pureform.codegen.ts"]
 }

@@ -1,3 +1,4 @@
+import { DocsLayout, DocsPage } from "@pureform-docs/tanstack-start-solid";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 
 export const Route = createFileRoute("/")({
@@ -6,13 +7,17 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
     return (
-        <main>
-            <h1>PureForm Docs — TanStack Start Solid 2</h1>
-            <p>
-                <Link to="/docs/$" params={{ _splat: "" }}>
-                    Open Documentation
-                </Link>
-            </p>
-        </main>
+        <DocsLayout title="Pureform Docs — TanStack Solid">
+            <DocsPage
+                title="Pureform Docs — TanStack Start Solid 2"
+                description="Framework-agnostic MDX documentation powered by Pureform and TanStack Start."
+            >
+                <p>
+                    <Link to="/docs/$" params={{ _splat: "" }}>
+                        Open Documentation →
+                    </Link>
+                </p>
+            </DocsPage>
+        </DocsLayout>
     );
 }

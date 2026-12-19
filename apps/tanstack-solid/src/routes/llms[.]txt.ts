@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/solid-router";
 import { source } from "virtual:pureform-docs/source";
 
 const handlers = createDocsLlmsRouteHandlers(source, {
-    title: "PureForm Docs",
+    title: "Pureform Docs",
     description: "TanStack Start Solid 2 verification site",
 });
 

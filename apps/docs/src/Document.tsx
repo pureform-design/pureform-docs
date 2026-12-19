@@ -10,7 +10,7 @@ export default function Document(props: ParentProps) {
                     name="viewport"
                     content="width=device-width, initial-scale=1"
                 />
-                <title>PureForm Docs</title>
+                <title>Pureform Docs</title>
                 <HydrationScript />
             </head>
             <body>{props.children}</body>

@@ -18,10 +18,7 @@ export interface SidebarProps {
     readonly footer?: ReactNode;
 }
 
-/**
- * Documentation navigation sidebar with optional root-folder tab switcher.
- */
-export function Sidebar(props: SidebarProps): ReactNode {
+export function SidebarNav(props: SidebarProps): ReactNode {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
     const pathname = ctx.adapter.usePathname()();
@@ -29,7 +26,7 @@ export function Sidebar(props: SidebarProps): ReactNode {
     const Link = ctx.adapter.Link;
 
     return (
-        <aside aria-label="Documentation sidebar" className={slots.root}>
+        <>
             {props.header ?? null}
             {tabs.length > 0 ? (
                 <div
@@ -56,6 +53,19 @@ export function Sidebar(props: SidebarProps): ReactNode {
                 <PageTreeView nodes={ctx.tree.children} />
             </nav>
             {props.footer ?? null}
+        </>
+    );
+}
+
+/**
+ * Documentation navigation sidebar with optional root-folder tab switcher.
+ */
+export function Sidebar(props: SidebarProps): ReactNode {
+    const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
+
+    return (
+        <aside aria-label="Documentation sidebar" className={slots.root}>
+            <SidebarNav header={props.header} footer={props.footer} />
         </aside>
     );
 }

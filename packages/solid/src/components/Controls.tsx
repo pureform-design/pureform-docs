@@ -1,52 +1,144 @@
+import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { IconButton } from "@pureform/solid/icon-button";
+import { Menu } from "@pureform/solid/menu";
+import { NativeSelect } from "@pureform/solid/native-select";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { Check, Moon, Sun, SunMoon } from "lucide";
+import { createSignal, For, onSettled, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsClass } from "../styling.js";
+
+export type ThemePreference = "system" | "light" | "dark";
 
 export interface ThemeToggleProps {
     readonly storageKey?: string | undefined;
 }
 
+function applyThemePreference(pref: ThemePreference): void {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.classList.toggle("dark", pref === "dark");
+    root.classList.toggle("light", pref === "light");
+    if (pref === "system") {
+        delete root.dataset.colorScheme;
+    } else {
+        root.dataset.colorScheme = pref;
+    }
+}
+
+function readStoredPreference(storageKey: string): ThemePreference {
+    if (typeof window === "undefined") return "system";
+    try {
+        const stored = window.localStorage.getItem(storageKey);
+        if (stored === "dark" || stored === "light") return stored;
+    } catch {
+        // Ignore storage errors in private browsing.
+    }
+    return "system";
+}
+
 export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
     const key = props.storageKey ?? "pureform-docs-theme";
     const controlClass = useDocsClass("docsControl", "pf-docs-control");
-    const [scheme, setScheme] = createSignal<"light" | "dark">("light");
+    const [preference, setPreference] = createSignal<ThemePreference>("system");
 
-    createEffect(
-        () => undefined,
-        () => {
-            if (typeof window === "undefined") return;
-            const stored = window.localStorage.getItem(key);
-            const initial: "light" | "dark" =
-                stored === "dark" || stored === "light"
-                    ? stored
-                    : document.documentElement.dataset.colorScheme === "dark"
-                      ? "dark"
-                      : "light";
-            setScheme(initial);
-            document.documentElement.dataset.colorScheme = initial;
-        },
-    );
+    onSettled(() => {
+        if (typeof window === "undefined") return;
+        const stored = readStoredPreference(key);
+        setPreference(stored);
+        applyThemePreference(stored);
+    });
 
-    const toggle = () => {
-        const next = scheme() === "dark" ? "light" : "dark";
-        setScheme(next);
+    const selectPreference = (next: ThemePreference) => {
+        setPreference(next);
+        applyThemePreference(next);
         if (typeof window !== "undefined") {
-            document.documentElement.dataset.colorScheme = next;
-            window.localStorage.setItem(key, next);
+            try {
+                if (next === "system") {
+                    window.localStorage.removeItem(key);
+                } else {
+                    window.localStorage.setItem(key, next);
+                }
+            } catch {
+                // Ignore storage errors in private browsing.
+            }
         }
     };
 
+    const themeIcon = () => {
+        const pref = preference();
+        if (pref === "dark") return Moon;
+        if (pref === "light") return Sun;
+        return SunMoon;
+    };
+
+    const themeLabel = () => {
+        const pref = preference();
+        if (pref === "dark") return "Theme: Dark";
+        if (pref === "light") return "Theme: Light";
+        return "Theme: System";
+    };
+
     return (
-        <button
-            type="button"
+        <Menu.Root
             class={controlClass()}
-            aria-label={`Switch to ${scheme() === "dark" ? "light" : "dark"} theme`}
-            onClick={toggle}
+            onSelect={(details) => {
+                const value = details.value;
+                if (
+                    value === "system" ||
+                    value === "light" ||
+                    value === "dark"
+                ) {
+                    selectPreference(value);
+                }
+            }}
         >
-            {scheme() === "dark" ? "Light" : "Dark"}
-        </button>
+            <Menu.Trigger
+                as={IconButton}
+                type="button"
+                variant="standard"
+                aria-label={themeLabel()}
+                title={themeLabel()}
+                tokens={{ accent: "var(--pf-colors-on-surface-variant)" }}
+                icon={<LucideIcon icon={themeIcon()} />}
+            />
+            <Menu.Positioner>
+                <Menu.Content>
+                    <Menu.Items
+                        items={[
+                            {
+                                value: "system",
+                                label: "System",
+                                leadingIcon: <LucideIcon icon={SunMoon} />,
+                                trailingIcon:
+                                    preference() === "system" ? (
+                                        <LucideIcon icon={Check} />
+                                    ) : undefined,
+                            },
+                            {
+                                value: "light",
+                                label: "Light",
+                                leadingIcon: <LucideIcon icon={Sun} />,
+                                trailingIcon:
+                                    preference() === "light" ? (
+                                        <LucideIcon icon={Check} />
+                                    ) : undefined,
+                            },
+                            {
+                                value: "dark",
+                                label: "Dark",
+                                leadingIcon: <LucideIcon icon={Moon} />,
+                                trailingIcon:
+                                    preference() === "dark" ? (
+                                        <LucideIcon icon={Check} />
+                                    ) : undefined,
+                            },
+                        ]}
+                    />
+                </Menu.Content>
+            </Menu.Positioner>
+        </Menu.Root>
     );
 }
 
@@ -56,18 +148,17 @@ export function LocaleSelect(): JSX.Element {
 
     return (
         <Show when={ctx.languages().length > 1}>
-            <select
+            <NativeSelect.Root
                 class={controlClass()}
-                aria-label="Select language"
                 value={ctx.locale() ?? ctx.languages()[0]}
-                onChange={(event) =>
-                    ctx.onLocaleChange(event.currentTarget.value)
-                }
+                onValueChange={(details) => ctx.onLocaleChange(details.value)}
             >
-                <For each={ctx.languages()}>
-                    {(lang) => <option value={lang}>{lang}</option>}
-                </For>
-            </select>
+                <NativeSelect.Select aria-label="Select language">
+                    <For each={ctx.languages()}>
+                        {(lang) => <option value={lang}>{lang}</option>}
+                    </For>
+                </NativeSelect.Select>
+            </NativeSelect.Root>
         </Show>
     );
 }

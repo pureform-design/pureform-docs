@@ -1,4 +1,4 @@
-# PureForm Styling & Presets
+# Pureform Styling & Presets
 
 ## Target-agnostic component specs (`@pureform-docs/preset`)
 

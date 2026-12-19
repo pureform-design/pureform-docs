@@ -16,7 +16,7 @@ dependencies:
 
 tasks:
   generate:
-    description: Generate PureForm Panda adapter files
+    description: Generate Pureform Panda adapter files
     command: node node_modules/@pureform/cli/dist/pureform.mjs generate
     dependencies:
       - "^build"

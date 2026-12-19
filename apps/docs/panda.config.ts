@@ -18,8 +18,18 @@ export default defineConfig({
     preflight: true,
     globalCss: {
         "html, body": {
+            minHeight: "100dvh",
             backgroundColor: "surface",
             color: "onSurface",
+            overflowX: "clip",
+        },
+        "pre, table": {
+            maxWidth: "100%",
+            overflowX: "auto",
+        },
+        "img, video": {
+            maxWidth: "100%",
+            height: "auto",
         },
     },
     strictPropertyValues: true,

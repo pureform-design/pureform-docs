@@ -1,5 +1,9 @@
 import { findNeighbour } from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { Card } from "@pureform/solid/card";
+import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
+import { ArrowLeft, ArrowRight } from "lucide";
 import { createMemo, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
@@ -33,8 +37,28 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                 <Show when={neighbour().previous}>
                     {(prev) => (
                         <Link href={prev().url} class={slots().card}>
-                            <span class={slots().label}>Previous</span>
-                            <span class={slots().title}>← {prev().name}</span>
+                            <Card.Root variant="outlined">
+                                <Card.Content>
+                                    <Text
+                                        as="span"
+                                        textStyle="labelSmall"
+                                        class={slots().label}
+                                    >
+                                        Previous
+                                    </Text>
+                                    <Text
+                                        as="span"
+                                        textStyle="titleSmall"
+                                        class={slots().title}
+                                    >
+                                        <LucideIcon
+                                            icon={ArrowLeft}
+                                            size={16}
+                                        />
+                                        {prev().name}
+                                    </Text>
+                                </Card.Content>
+                            </Card.Root>
                         </Link>
                     )}
                 </Show>
@@ -42,8 +66,28 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                 <Show when={neighbour().next}>
                     {(next) => (
                         <Link href={next().url} class={slots().cardNext}>
-                            <span class={slots().label}>Next</span>
-                            <span class={slots().title}>{next().name} →</span>
+                            <Card.Root variant="outlined">
+                                <Card.Content>
+                                    <Text
+                                        as="span"
+                                        textStyle="labelSmall"
+                                        class={slots().label}
+                                    >
+                                        Next
+                                    </Text>
+                                    <Text
+                                        as="span"
+                                        textStyle="titleSmall"
+                                        class={slots().title}
+                                    >
+                                        {next().name}
+                                        <LucideIcon
+                                            icon={ArrowRight}
+                                            size={16}
+                                        />
+                                    </Text>
+                                </Card.Content>
+                            </Card.Root>
                         </Link>
                     )}
                 </Show>

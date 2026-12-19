@@ -9,13 +9,18 @@
     },
     "dependencies": {
         "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/preset": "workspace:^",
         "@pureform-docs/solid": "workspace:^",
         "@pureform-docs/tanstack-start": "workspace:^",
         "@pureform-docs/tanstack-start-solid": "workspace:^",
         "@pureform-mdx/solid": "catalog:",
+        "@pureform/core": "catalog:",
+        "@pureform/css-adapter": "catalog:",
+        "@pureform/preset": "catalog:",
         "@pureform/solid": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
+        "@pureform/theme": "catalog:",
         "@solidjs/web": "catalog:",
         "@tanstack/solid-router": "catalog:",
         "@tanstack/solid-start": "catalog:",
@@ -24,6 +29,7 @@
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite": "workspace:^",
+        "@pureform/bundler": "catalog:",
         "@solidjs/vite-plugin": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:"
