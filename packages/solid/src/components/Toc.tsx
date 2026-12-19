@@ -2,12 +2,22 @@ import type { TocEntry } from "@pureform-docs/core";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
+import { useDocsSlots } from "../styling.js";
+
+const TOC_SLOTS = {
+    root: "pf-docs-toc",
+    title: "pf-docs-toc-title",
+    list: "pf-docs-toc-list",
+    link: "pf-docs-toc-link",
+} as const;
+
 export interface TocProps {
     readonly items: readonly TocEntry[];
     readonly title?: string | undefined;
 }
 
 export function Toc(props: TocProps): JSX.Element {
+    const slots = useDocsSlots("docsToc", TOC_SLOTS);
     const [activeId, setActiveId] = createSignal<string | undefined>(
         props.items[0]?.id,
     );
@@ -46,11 +56,9 @@ export function Toc(props: TocProps): JSX.Element {
 
     return (
         <Show when={props.items.length > 0}>
-            <aside aria-label="Table of contents" class="pf-docs-toc">
-                <div class="pf-docs-toc-title">
-                    {props.title ?? "On this page"}
-                </div>
-                <ul class="pf-docs-toc-list">
+            <aside aria-label="Table of contents" class={slots().root}>
+                <div class={slots().title}>{props.title ?? "On this page"}</div>
+                <ul class={slots().list}>
                     <For each={props.items}>
                         {(item) => {
                             const isActive = () => activeId() === item.id;
@@ -62,7 +70,7 @@ export function Toc(props: TocProps): JSX.Element {
                                 >
                                     <a
                                         href={`#${item.id}`}
-                                        class="pf-docs-toc-link"
+                                        class={slots().link}
                                         data-active={
                                             isActive() ? "true" : undefined
                                         }

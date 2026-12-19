@@ -2,7 +2,7 @@
     "schemaVersion": 1,
     "source": "hatsu.config.ts",
     "env": {},
-    "configHash": "sha256-3b60c6ae30c2e45bd91f5dc08b468c8853691ec62993c186e212502f8583d289",
+    "configHash": "sha256-f357b7fb32cc1855dfdccdaac0207cecab865434e6fc4edeb46bc8ba42315386",
     "config": {
         "schemaVersion": 1,
         "repository": {
@@ -23,6 +23,10 @@
                 "preRelease": "-rc.N",
                 "supports": ["major", "minor", "patch"],
                 "targets": {
+                    "npm": {
+                        "exact": true,
+                        "tag": "next"
+                    },
                     "github-release": {
                         "exact": true
                     }
@@ -36,6 +40,10 @@
                 "preRelease": null,
                 "supports": ["major", "minor", "patch"],
                 "targets": {
+                    "npm": {
+                        "exact": true,
+                        "tag": "latest"
+                    },
                     "github-release": {
                         "exact": true
                     }
@@ -53,6 +61,50 @@
                             "kind": "manifest"
                         },
                         {
+                            "path": "packages/core/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/vite/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/search-orama/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/search-minisearch/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/solid/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/react/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/solid-start/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/tanstack-start/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/tanstack-start-react/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/tanstack-start-solid/package.json",
+                            "kind": "manifest"
+                        },
+                        {
+                            "path": "packages/preset/package.json",
+                            "kind": "manifest"
+                        },
+                        {
                             "path": "bun.lock",
                             "kind": "lockfile",
                             "refresh": ["bun", "install", "--lockfile-only"]
@@ -66,7 +118,19 @@
                     "versionSource": "package.json",
                     "trigger": {
                         "from": "paths",
-                        "include": []
+                        "include": [
+                            "packages/core/**",
+                            "packages/vite/**",
+                            "packages/search-orama/**",
+                            "packages/search-minisearch/**",
+                            "packages/solid/**",
+                            "packages/react/**",
+                            "packages/solid-start/**",
+                            "packages/tanstack-start/**",
+                            "packages/tanstack-start-react/**",
+                            "packages/tanstack-start-solid/**",
+                            "packages/preset/**"
+                        ]
                     },
                     "tag": "v{{version}}"
                 }
@@ -95,6 +159,37 @@
             "enabled": true,
             "verify": [["bun", "run", "build:packages"]],
             "publishers": [
+                {
+                    "id": "npm",
+                    "adapter": "npm",
+                    "order": 1,
+                    "groups": ["core"],
+                    "options": {
+                        "provenance": true,
+                        "packages": [
+                            {
+                                "name": "@pureform-docs/core",
+                                "dir": "packages/core"
+                            },
+                            {
+                                "name": "@pureform-docs/vite",
+                                "dir": "packages/vite"
+                            },
+                            {
+                                "name": "@pureform-docs/search-orama",
+                                "dir": "packages/search-orama"
+                            },
+                            {
+                                "name": "@pureform-docs/search-minisearch",
+                                "dir": "packages/search-minisearch"
+                            },
+                            {
+                                "name": "@pureform-docs/solid",
+                                "dir": "packages/solid"
+                            }
+                        ]
+                    }
+                },
                 {
                     "id": "github-release",
                     "adapter": "github-release",

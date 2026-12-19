@@ -3,6 +3,8 @@ import {
     createStaticSearchClient,
     type PageTreeRoot,
 } from "@pureform-docs/core";
+import { PureformProvider } from "@pureform/react";
+import { createWebRegistry } from "@pureform/styling-web";
 import {
     cleanup,
     fireEvent,
@@ -168,5 +170,41 @@ describe("@pureform-docs/react", () => {
         const toggle = screen.getByRole("button", { name: "Collapse Guides" });
         fireEvent.click(toggle);
         expect(screen.queryByRole("link", { name: "Routing" })).toBeNull();
+    });
+
+    it("applies custom component classes from PureformProvider registry", () => {
+        const adapter = createMemoryAdapter("/docs");
+        const registry = createWebRegistry({
+            docsLayout: () => ({
+                root: { class: "pf-custom-layout" },
+                header: { class: "pf-custom-header" },
+                headerBrand: { class: "" },
+                headerTitle: { class: "" },
+                headerActions: { class: "" },
+                searchTrigger: { class: "" },
+                body: { class: "" },
+                main: { class: "" },
+            }),
+            docsControl: () => ({
+                root: { class: "pf-custom-control" },
+            }),
+        });
+
+        const { container } = render(
+            <PureformProvider registry={registry}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        expect(container.querySelector(".pf-custom-layout")).toBeTruthy();
+        expect(container.querySelector(".pf-custom-header")).toBeTruthy();
+        expect(container.querySelector(".pf-custom-control")).toBeTruthy();
+        expect(container.innerHTML).not.toContain("[object Object]");
     });
 });

@@ -1,10 +1,11 @@
 {
-    "name": "@pureform-docs/preset-panda",
+    "name": "@pureform-docs/preset",
     "version": "0.0.0",
     "private": true,
-    "description": "Panda CSS preset for @pureform-docs UI kits backed by PureForm Material tokens",
+    "description": "Target-agnostic PureForm custom component specs for @pureform-docs UI kits",
     "license": "MIT",
     "type": "module",
+    "sideEffects": false,
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
@@ -13,15 +14,21 @@
         }
     },
     "devDependencies": {
-        "@pandacss/dev": "catalog:",
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
+        "@pureform/core": "catalog:",
+        "@pureform/css-adapter": "catalog:",
+        "@pureform/panda-adapter": "catalog:",
+        "@pureform/preset": "catalog:",
+        "@pureform/theme": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@pandacss/dev": "catalog:"
+        "@pureform/core": "^0.1.0-rc.3",
+        "@pureform/preset": "^0.1.0-rc.3",
+        "@pureform/theme": "^0.1.0-rc.3"
     }
 }

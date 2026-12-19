@@ -13,8 +13,8 @@ export default createConfig({
                 },
                 formats: ["es"],
                 fileName: (format, entryName) =>
-                    `${entryName || "preset-panda"}.${format === "cjs" ? "cjs" : "mjs"}`,
-                name: "PresetPanda",
+                    `${entryName || "preset"}.${format === "cjs" ? "cjs" : "mjs"}`,
+                name: "PureformDocsPreset",
             },
         },
     },

@@ -4,6 +4,8 @@ import {
     createStaticSearchClient,
     extractSearchDocument,
 } from "@pureform-docs/core";
+import { PureformProvider } from "@pureform/solid";
+import { createWebRegistry } from "@pureform/styling-web";
 import {
     cleanup,
     fireEvent,
@@ -138,5 +140,42 @@ describe("@pureform-docs/solid", () => {
         await waitFor(() => {
             expect(adapter.usePathname()()).toBe("/docs/guides/routing");
         });
+    });
+
+    it("applies custom component classes from PureformProvider registry", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const registry = createWebRegistry({
+            docsLayout: () => ({
+                root: { class: "pf-custom-layout" },
+                header: { class: "pf-custom-header" },
+                headerBrand: { class: "" },
+                headerTitle: { class: "" },
+                headerActions: { class: "" },
+                searchTrigger: { class: "" },
+                body: { class: "" },
+                main: { class: "" },
+            }),
+            docsControl: () => ({
+                root: { class: "pf-custom-control" },
+            }),
+        });
+
+        const { container } = render(() => (
+            <PureformProvider registry={registry}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(container.querySelector(".pf-custom-layout")).toBeTruthy();
+        expect(container.querySelector(".pf-custom-header")).toBeTruthy();
+        expect(container.querySelector(".pf-custom-control")).toBeTruthy();
+        expect(container.innerHTML).not.toContain("[object Object]");
     });
 });

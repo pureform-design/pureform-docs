@@ -9,6 +9,7 @@ dist
 .env.*.local
 
 .pureform
+.tanstack
 styled-system
 .agents/agent-choices.local.md
 

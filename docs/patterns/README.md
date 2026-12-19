@@ -1,3 +1,6 @@
 # Patterns
 
-Established codebase conventions for `pureform-docs`. Add pattern documents here as architectural conventions solidify across core and framework adapters.
+Established codebase conventions for `pureform-docs`.
+
+- [PureForm styling & presets](pureform-styling.md) — Target-agnostic `@pureform-docs/preset` component specs, `pureform.codegen.ts` allow/prune rules, and UI kit registry consumption (`useDocsSlots`, `useDocsClass`).
+- [Framework adapters & Vite plugin ordering](framework-adapters.md) — Agnostic core + thin framework/router adapters, Vite plugin ordering, and `exactOptionalPropertyTypes` conventions.

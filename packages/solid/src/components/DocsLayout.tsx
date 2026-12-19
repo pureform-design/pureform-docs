@@ -2,9 +2,21 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
 import { LocaleSelect, ThemeToggle } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
 import { Sidebar } from "./Sidebar.js";
+
+const LAYOUT_SLOTS = {
+    root: "pf-docs-layout",
+    header: "pf-docs-header",
+    headerBrand: "pf-docs-header-brand",
+    headerTitle: "pf-docs-header-title",
+    headerActions: "pf-docs-header-actions",
+    searchTrigger: "pf-docs-search-trigger",
+    body: "pf-docs-body",
+    main: "pf-docs-main",
+} as const;
 
 export interface DocsLayoutProps {
     readonly title?: string | undefined;
@@ -15,24 +27,25 @@ export interface DocsLayoutProps {
 
 export function DocsLayout(props: DocsLayoutProps): JSX.Element {
     const ctx = useDocsContext();
+    const slots = useDocsSlots("docsLayout", LAYOUT_SLOTS);
     const Link = ctx.adapter.Link;
 
     return (
-        <div class="pf-docs-layout">
-            <header class="pf-docs-header">
-                <div class="pf-docs-header-brand">
+        <div class={slots().root}>
+            <header class={slots().header}>
+                <div class={slots().headerBrand}>
                     <Link href={props.homeUrl ?? "/docs"}>
-                        <span class="pf-docs-header-title">
+                        <span class={slots().headerTitle}>
                             {props.title ?? ctx.tree().name}
                         </span>
                     </Link>
                 </div>
 
-                <div class="pf-docs-header-actions">
+                <div class={slots().headerActions}>
                     <Show when={ctx.searchClient()}>
                         <button
                             type="button"
-                            class="pf-docs-search-trigger"
+                            class={slots().searchTrigger}
                             onClick={() => ctx.setSearchOpen(true)}
                         >
                             Search ⌘K
@@ -44,9 +57,9 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                 </div>
             </header>
 
-            <div class="pf-docs-body">
+            <div class={slots().body}>
                 <Sidebar />
-                <main class="pf-docs-main">{props.children}</main>
+                <main class={slots().main}>{props.children}</main>
             </div>
 
             <SearchDialog />

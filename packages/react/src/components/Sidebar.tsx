@@ -4,7 +4,14 @@ import { getSidebarTabs, isActiveUrl } from "@pureform-docs/core";
 import { useMemo, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
 import { PageTreeView } from "./PageTree.js";
+
+const SIDEBAR_SLOTS = {
+    root: "pf-docs-sidebar",
+    tabs: "pf-docs-sidebar-tabs",
+    tab: "pf-docs-sidebar-tab",
+} as const;
 
 export interface SidebarProps {
     readonly header?: ReactNode;
@@ -16,18 +23,19 @@ export interface SidebarProps {
  */
 export function Sidebar(props: SidebarProps): ReactNode {
     const ctx = useDocsContext();
+    const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
     const pathname = ctx.adapter.usePathname()();
     const tabs = useMemo(() => getSidebarTabs(ctx.tree), [ctx.tree]);
     const Link = ctx.adapter.Link;
 
     return (
-        <aside aria-label="Documentation sidebar" className="pf-docs-sidebar">
+        <aside aria-label="Documentation sidebar" className={slots.root}>
             {props.header ?? null}
             {tabs.length > 0 ? (
                 <div
                     role="tablist"
                     aria-label="Documentation sections"
-                    className="pf-docs-sidebar-tabs"
+                    className={slots.tabs}
                 >
                     {tabs.map((tab) => {
                         const active = isActiveUrl(pathname, tab.url, true);
@@ -35,7 +43,7 @@ export function Sidebar(props: SidebarProps): ReactNode {
                             <Link
                                 key={tab.url}
                                 href={tab.url}
-                                className="pf-docs-sidebar-tab"
+                                className={slots.tab}
                                 aria-current={active ? "location" : undefined}
                             >
                                 {tab.title}

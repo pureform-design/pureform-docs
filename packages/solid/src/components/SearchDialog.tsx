@@ -3,6 +3,18 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
+
+const SEARCH_DIALOG_SLOTS = {
+    backdrop: "pf-docs-search-backdrop",
+    panel: "pf-docs-search-panel",
+    input: "pf-docs-search-input",
+    results: "pf-docs-search-results",
+    empty: "pf-docs-search-empty",
+    item: "pf-docs-search-item",
+    itemTitle: "pf-docs-search-item-title",
+    itemSnippet: "pf-docs-search-item-snippet",
+} as const;
 
 export interface SearchDialogProps {
     readonly placeholder?: string | undefined;
@@ -10,6 +22,7 @@ export interface SearchDialogProps {
 
 export function SearchDialog(props: SearchDialogProps): JSX.Element {
     const ctx = useDocsContext();
+    const slots = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
     const navigate = ctx.adapter.useNavigate();
 
     const [query, setQuery] = createSignal("");
@@ -64,17 +77,17 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Search documentation"
-                class="pf-docs-search-backdrop"
+                class={slots().backdrop}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) {
                         ctx.setSearchOpen(false);
                     }
                 }}
             >
-                <div class="pf-docs-search-panel">
+                <div class={slots().panel}>
                     <input
                         type="search"
-                        class="pf-docs-search-input"
+                        class={slots().input}
                         value={query()}
                         placeholder={props.placeholder ?? "Search docs…"}
                         aria-label="Search documentation"
@@ -104,11 +117,11 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                         }}
                     />
 
-                    <ul role="listbox" class="pf-docs-search-results">
+                    <ul role="listbox" class={slots().results}>
                         <For
                             each={hits()}
                             fallback={
-                                <li class="pf-docs-search-empty">
+                                <li class={slots().empty}>
                                     {query().trim()
                                         ? "No results found."
                                         : "Type to search documentation."}
@@ -126,18 +139,23 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                 >
                                     <button
                                         type="button"
-                                        class="pf-docs-search-item"
+                                        class={slots().item}
                                         data-active={
+                                            idx() === activeIndex()
+                                                ? "true"
+                                                : undefined
+                                        }
+                                        aria-current={
                                             idx() === activeIndex()
                                                 ? "true"
                                                 : undefined
                                         }
                                         onClick={() => selectHit(hit)}
                                     >
-                                        <div class="pf-docs-search-item-title">
+                                        <div class={slots().itemTitle}>
                                             {hit.title}
                                         </div>
-                                        <div class="pf-docs-search-item-snippet">
+                                        <div class={slots().itemSnippet}>
                                             {hit.content}
                                         </div>
                                     </button>

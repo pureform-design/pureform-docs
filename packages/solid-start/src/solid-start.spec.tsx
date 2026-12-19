@@ -13,8 +13,12 @@ import { createSignal } from "solid-js";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+    createDocsApiHandlers,
     createDocsHeadTags,
+    createDocsLlmsRouteHandlers,
+    createDocsMarkdownRouteHandlers,
     createDocsMiddleware,
+    createDocsSearchRouteHandlers,
     createSolidStartAdapter,
     DocsLayout,
     DocsPage,
@@ -157,5 +161,61 @@ describe("@pureform-docs/solid-start", () => {
             () => new Response("app-route", { status: 200 }),
         );
         expect(await fallthrough?.text()).toBe("app-route");
+
+        const postFallthrough = await middleware(
+            {
+                request: new Request("https://example.com/api/search", {
+                    method: "POST",
+                }),
+            },
+            () => new Response("post-route", { status: 200 }),
+        );
+        expect(await postFallthrough?.text()).toBe("post-route");
+    });
+
+    it("creates Solid Start route handlers for search, llms, and markdown", async () => {
+        const source = createTestSource();
+        const engine = createBuiltinSearchEngine();
+        await engine.index([
+            {
+                id: "/docs/guides/routing",
+                url: "/docs/guides/routing",
+                title: "Routing",
+                content: "Plug any router",
+                headings: [],
+            },
+        ]);
+
+        const searchHandlers = createDocsSearchRouteHandlers(engine);
+        const searchRes = await searchHandlers.GET({
+            request: new Request("https://example.com/api/search?query=router"),
+        });
+        expect(searchRes.status).toBe(200);
+        const hits = (await searchRes.json()) as Array<{ url: string }>;
+        expect(hits[0]?.url).toBe("/docs/guides/routing");
+
+        const llmsHandlers = createDocsLlmsRouteHandlers(source, {
+            title: "PureForm Docs",
+        });
+        const llmsRes = await llmsHandlers.GET({
+            request: new Request("https://example.com/llms.txt"),
+        });
+        expect(llmsRes.status).toBe(200);
+        expect(await llmsRes.text()).toContain("# PureForm Docs");
+
+        const mdHandlers = createDocsMarkdownRouteHandlers(source);
+        const mdRes = await mdHandlers.GET({
+            request: new Request("https://example.com/docs/guides/routing.md"),
+        });
+        expect(mdRes.status).toBe(200);
+        expect(await mdRes.text()).toContain("Router agnostic.");
+
+        const combined = createDocsApiHandlers({
+            source,
+            searchEngine: engine,
+        });
+        expect(combined.search).toBeDefined();
+        expect(combined.llms).toBeDefined();
+        expect(combined.markdown).toBeDefined();
     });
 });

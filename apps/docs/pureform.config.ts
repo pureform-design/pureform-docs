@@ -1,3 +1,4 @@
+import { docsComponents } from "@pureform-docs/preset";
 import { materialLayout, materialTypescale } from "@pureform/material";
 import { MATERIAL_SHAPES, pureform } from "@pureform/preset";
 
@@ -25,5 +26,9 @@ export default pureform({
                 fontWeight: 400,
             },
         },
+    }),
+    components: ({ defaults, helpers }) => ({
+        ...defaults,
+        ...docsComponents(helpers),
     }),
 });

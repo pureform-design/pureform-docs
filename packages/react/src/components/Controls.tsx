@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
+import { useDocsClass } from "../styling.js";
 
 export interface ThemeToggleProps {
     readonly mode?: "light" | "dark";
@@ -13,6 +14,7 @@ export interface ThemeToggleProps {
  * Light/dark theme toggle button. Works controlled (`mode` + `onToggle`) or uncontrolled.
  */
 export function ThemeToggle(props: ThemeToggleProps): ReactNode {
+    const controlClass = useDocsClass("docsControl", "pf-docs-control");
     const [internal, setInternal] = useState<"light" | "dark">("light");
     const current = props.mode ?? internal;
 
@@ -31,7 +33,7 @@ export function ThemeToggle(props: ThemeToggleProps): ReactNode {
     return (
         <button
             type="button"
-            className="pf-docs-control"
+            className={controlClass}
             onClick={toggle}
             aria-label={`Switch to ${current === "dark" ? "light" : "dark"} theme`}
         >
@@ -49,6 +51,7 @@ export interface LocaleSelectProps {
  */
 export function LocaleSelect(props: LocaleSelectProps): ReactNode {
     const ctx = useDocsContext();
+    const controlClass = useDocsClass("docsControl", "pf-docs-control");
     const navigate = ctx.adapter.useNavigate();
     const i18n = ctx.i18n;
 
@@ -56,7 +59,7 @@ export function LocaleSelect(props: LocaleSelectProps): ReactNode {
 
     return (
         <select
-            className="pf-docs-control"
+            className={controlClass}
             aria-label="Select documentation language"
             value={ctx.locale ?? i18n.defaultLanguage}
             onChange={(e) => {

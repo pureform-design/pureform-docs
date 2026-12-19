@@ -2,7 +2,6 @@ import { defineConfig } from "@pandacss/dev";
 import basePreset from "@pandacss/preset-base";
 import pandaPreset from "@pandacss/preset-panda";
 import typographyPreset from "@pandacss/preset-typography";
-import { docsPreset } from "@pureform-docs/preset-panda";
 import { compilePreset } from "@pureform/panda-adapter";
 
 import { staticCss } from "./.pureform/panda";
@@ -15,13 +14,7 @@ export const pureformPreset = compilePreset(pureformConfig, {
 });
 
 export default defineConfig({
-    presets: [
-        basePreset,
-        pandaPreset,
-        typographyPreset(),
-        pureformPreset,
-        docsPreset(),
-    ],
+    presets: [basePreset, pandaPreset, typographyPreset(), pureformPreset],
     preflight: true,
     globalCss: {
         "html, body": {

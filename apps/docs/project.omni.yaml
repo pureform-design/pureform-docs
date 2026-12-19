@@ -7,7 +7,7 @@ extends:
 dependencies:
   append:
     - "@pureform-docs/core"
-    - "@pureform-docs/preset-panda"
+    - "@pureform-docs/preset"
     - "@pureform-docs/solid"
     - "@pureform-docs/solid-start"
     - "@pureform-docs/tanstack-start"
@@ -18,6 +18,8 @@ tasks:
   generate:
     description: Generate PureForm Panda adapter files
     command: node node_modules/@pureform/cli/dist/pureform.mjs generate
+    dependencies:
+      - "^build"
     cache:
       key:
         defaults: true

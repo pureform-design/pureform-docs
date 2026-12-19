@@ -12,6 +12,7 @@ import {
     createServerSearchHandler,
     findBreadcrumbs,
     findNeighbour,
+    normalizeUrl,
 } from "@pureform-docs/core";
 
 export function parseSplatSlug(splat?: string): readonly string[] {
@@ -55,7 +56,7 @@ export function createDocsLoader<TModule = unknown>(
     source: DocsSource<TModule>,
     options: DocsLoaderOptions<TModule> = {},
 ): (ctx: {
-    readonly params: { readonly _splat?: string };
+    readonly params: { readonly _splat?: string | undefined };
 }) => DocsLoaderResult {
     return ({ params }) => {
         const slugs = parseSplatSlug(params._splat);
@@ -185,5 +186,71 @@ export function createDocsApiHandlers<TModule = unknown>(
             : undefined,
         llms: createDocsLlmsRouteHandlers(options.source, options.llmsOptions),
         markdown: createDocsMarkdownRouteHandlers(options.source),
+    };
+}
+
+export interface DocsMiddlewareOptions<TModule = unknown> {
+    readonly source: DocsSource<TModule>;
+    readonly searchEngine?: SearchEngine;
+    readonly searchPath?: string;
+    readonly llmsOptions?: LlmsOptions;
+}
+
+export interface TanStackMiddlewareContext<TNextResult = unknown> {
+    readonly request: Request;
+    readonly next: () => Promise<TNextResult> | TNextResult;
+}
+
+/**
+ * Request middleware handler compatible with TanStack Start's
+ * `createMiddleware().server(createDocsMiddleware({ ... }))`.
+ *
+ * Serves `GET`/`HEAD` requests for:
+ * - `<searchPath>` (default `/api/search`) via `createServerSearchHandler`
+ * - `/llms.txt` and `/llms-full.txt` via `createLlmsHandler`
+ * - `<page>.md` via `createMarkdownPageHandler`
+ *
+ * Calls `next()` for all other requests.
+ */
+export function createDocsMiddleware<TModule = unknown>(
+    options: DocsMiddlewareOptions<TModule>,
+): <TNextResult>(
+    ctx: TanStackMiddlewareContext<TNextResult>,
+) => Promise<Response | TNextResult> {
+    const searchPath = normalizeUrl(options.searchPath ?? "/api/search");
+    const searchHandler = options.searchEngine
+        ? createServerSearchHandler(options.searchEngine)
+        : undefined;
+    const llmsHandler = createLlmsHandler(options.source, options.llmsOptions);
+    const markdownPageHandler = createMarkdownPageHandler(options.source);
+
+    return async <TNextResult>({
+        request,
+        next,
+    }: TanStackMiddlewareContext<TNextResult>): Promise<
+        Response | TNextResult
+    > => {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+            return next();
+        }
+
+        const pathname = normalizeUrl(new URL(request.url).pathname);
+
+        if (searchHandler && pathname === searchPath) {
+            return searchHandler(request);
+        }
+
+        if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
+            return llmsHandler(request);
+        }
+
+        if (pathname.endsWith(".md")) {
+            const response = markdownPageHandler(request);
+            if (response.status !== 404) {
+                return response;
+            }
+        }
+
+        return next();
     };
 }

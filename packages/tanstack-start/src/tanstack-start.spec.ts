@@ -7,6 +7,7 @@ import {
     createDocsLlmsRouteHandlers,
     createDocsLoader,
     createDocsMarkdownRouteHandlers,
+    createDocsMiddleware,
     createDocsSearchRouteHandlers,
     DocsNotFoundError,
     parseSplatSlug,
@@ -135,5 +136,73 @@ describe("@pureform-docs/tanstack-start", () => {
         expect(combined.search).toBeDefined();
         expect(combined.llms).toBeDefined();
         expect(combined.markdown).toBeDefined();
+    });
+
+    it("serves search, llms.txt, llms-full.txt, and .md via createDocsMiddleware and falls through otherwise", async () => {
+        const source = createTestSource();
+        const searchEngine: SearchEngine = {
+            name: "mock",
+            index: async () => {},
+            serialize: async () => "",
+            deserialize: async () => {},
+            search: async (query) => [
+                {
+                    id: "1",
+                    url: "/docs/guides/start",
+                    title: "Quick Start",
+                    content: `Matched ${query.query}`,
+                    type: "page",
+                    score: 1,
+                },
+            ],
+        };
+
+        const middleware = createDocsMiddleware({
+            source,
+            searchEngine,
+            llmsOptions: { title: "PureForm Docs" },
+        });
+        const next = () => ({ passedThrough: true as const });
+
+        const searchRes = await middleware({
+            request: new Request("http://localhost/api/search?query=start"),
+            next,
+        });
+        expect(searchRes).toBeInstanceOf(Response);
+        expect((searchRes as Response).status).toBe(200);
+
+        const llmsRes = await middleware({
+            request: new Request("http://localhost/llms.txt"),
+            next,
+        });
+        expect(llmsRes).toBeInstanceOf(Response);
+        expect(await (llmsRes as Response).text()).toContain("# PureForm Docs");
+
+        const mdRes = await middleware({
+            request: new Request("http://localhost/docs/guides/start.md"),
+            next,
+        });
+        expect(mdRes).toBeInstanceOf(Response);
+        expect(await (mdRes as Response).text()).toContain("# Quick Start");
+
+        const missingMdRes = await middleware({
+            request: new Request("http://localhost/docs/missing.md"),
+            next,
+        });
+        expect(missingMdRes).toEqual({ passedThrough: true });
+
+        const postRes = await middleware({
+            request: new Request("http://localhost/api/search", {
+                method: "POST",
+            }),
+            next,
+        });
+        expect(postRes).toEqual({ passedThrough: true });
+
+        const otherRes = await middleware({
+            request: new Request("http://localhost/docs/guides/start"),
+            next,
+        });
+        expect(otherRes).toEqual({ passedThrough: true });
     });
 });

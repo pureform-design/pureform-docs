@@ -8,6 +8,16 @@ import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
+
+const PAGE_TREE_SLOTS = {
+    root: "pf-docs-tree",
+    separator: "pf-docs-tree-separator",
+    link: "pf-docs-tree-link",
+    folderRow: "pf-docs-tree-folder-row",
+    folderTrigger: "pf-docs-tree-folder-trigger",
+    folderToggle: "pf-docs-tree-folder-toggle",
+} as const;
 
 export interface PageTreeProps {
     readonly nodes: readonly PageTreeNode[];
@@ -17,6 +27,7 @@ export interface PageTreeProps {
 function PageTreeItemView(props: {
     readonly item: PageTreeItem;
     readonly level: number;
+    readonly linkClass: string;
 }): JSX.Element {
     const ctx = useDocsContext();
     const pathname = ctx.adapter.usePathname();
@@ -35,7 +46,7 @@ function PageTreeItemView(props: {
                 external={props.item.external}
                 aria-current={active() ? "page" : undefined}
                 onClick={() => ctx.setSidebarOpen(false)}
-                class="pf-docs-tree-link"
+                class={props.linkClass}
             >
                 <Show when={props.item.icon ? ctx.iconResolver() : undefined}>
                     {(resolver) => resolver()(props.item.icon!)}
@@ -54,6 +65,7 @@ function PageTreeItemView(props: {
 function PageTreeFolderView(props: {
     readonly folder: PageTreeFolder;
     readonly level: number;
+    readonly slots: typeof PAGE_TREE_SLOTS;
 }): JSX.Element {
     const ctx = useDocsContext();
     const pathname = ctx.adapter.usePathname();
@@ -64,7 +76,7 @@ function PageTreeFolderView(props: {
     return (
         <li>
             <div
-                class="pf-docs-tree-folder-row"
+                class={props.slots.folderRow}
                 style={{
                     "padding-left": `${0.625 + props.level * 0.75}rem`,
                 }}
@@ -74,7 +86,7 @@ function PageTreeFolderView(props: {
                     fallback={
                         <button
                             type="button"
-                            class="pf-docs-tree-folder-trigger"
+                            class={props.slots.folderTrigger}
                             onClick={() =>
                                 collapsible() && setOpen((prev) => !prev)
                             }
@@ -96,7 +108,7 @@ function PageTreeFolderView(props: {
                     {(indexItem) => (
                         <Link
                             href={indexItem().url}
-                            class="pf-docs-tree-link"
+                            class={props.slots.link}
                             aria-current={
                                 isActiveUrl(pathname(), indexItem().url)
                                     ? "page"
@@ -112,7 +124,7 @@ function PageTreeFolderView(props: {
                 <Show when={collapsible()}>
                     <button
                         type="button"
-                        class="pf-docs-tree-folder-toggle"
+                        class={props.slots.folderToggle}
                         aria-label={
                             open()
                                 ? `Collapse ${props.folder.name}`
@@ -138,24 +150,35 @@ function PageTreeFolderView(props: {
 
 export function PageTree(props: PageTreeProps): JSX.Element {
     const level = () => props.level ?? 0;
+    const slots = useDocsSlots("docsPageTree", PAGE_TREE_SLOTS);
 
     return (
-        <ul class="pf-docs-tree">
+        <ul class={slots().root}>
             <For each={props.nodes}>
                 {(node) => {
                     if (node.type === "separator") {
                         return (
-                            <li role="separator" class="pf-docs-tree-separator">
+                            <li role="separator" class={slots().separator}>
                                 {node.name}
                             </li>
                         );
                     }
                     if (node.type === "folder") {
                         return (
-                            <PageTreeFolderView folder={node} level={level()} />
+                            <PageTreeFolderView
+                                folder={node}
+                                level={level()}
+                                slots={slots()}
+                            />
                         );
                     }
-                    return <PageTreeItemView item={node} level={level()} />;
+                    return (
+                        <PageTreeItemView
+                            item={node}
+                            level={level()}
+                            linkClass={slots().link}
+                        />
+                    );
                 }}
             </For>
         </ul>

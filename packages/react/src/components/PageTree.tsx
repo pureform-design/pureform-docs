@@ -10,6 +10,16 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
+
+const PAGE_TREE_SLOTS = {
+    root: "pf-docs-tree",
+    separator: "pf-docs-tree-separator",
+    link: "pf-docs-tree-link",
+    folderRow: "pf-docs-tree-folder-row",
+    folderTrigger: "pf-docs-tree-folder-trigger",
+    folderToggle: "pf-docs-tree-folder-toggle",
+} as const;
 
 export interface PageTreeViewProps {
     readonly nodes: readonly PageTreeNode[];
@@ -19,6 +29,7 @@ export interface PageTreeViewProps {
 function TreeItemNode(props: {
     readonly item: PageTreeItem;
     readonly depth: number;
+    readonly linkClass: string;
 }): ReactNode {
     const ctx = useDocsContext();
     const pathname = ctx.adapter.usePathname()();
@@ -36,7 +47,7 @@ function TreeItemNode(props: {
                 external={props.item.external}
                 aria-current={active ? "page" : undefined}
                 onClick={() => ctx.setSidebarOpen(false)}
-                className="pf-docs-tree-link"
+                className={props.linkClass}
             >
                 {props.item.icon && ctx.iconResolver
                     ? ctx.iconResolver(props.item.icon)
@@ -57,9 +68,10 @@ function TreeItemNode(props: {
 
 function TreeSeparatorNode(props: {
     readonly separator: PageTreeSeparator;
+    readonly separatorClass: string;
 }): ReactNode {
     return (
-        <li role="separator" className="pf-docs-tree-separator">
+        <li role="separator" className={props.separatorClass}>
             {props.separator.name}
         </li>
     );
@@ -68,6 +80,7 @@ function TreeSeparatorNode(props: {
 function TreeFolderNode(props: {
     readonly folder: PageTreeFolder;
     readonly depth: number;
+    readonly slots: typeof PAGE_TREE_SLOTS;
 }): ReactNode {
     const ctx = useDocsContext();
     const pathname = ctx.adapter.usePathname()();
@@ -79,7 +92,7 @@ function TreeFolderNode(props: {
     return (
         <li>
             <div
-                className="pf-docs-tree-folder-row"
+                className={props.slots.folderRow}
                 style={{
                     paddingLeft: `${0.625 + props.depth * 0.75}rem`,
                 }}
@@ -87,7 +100,7 @@ function TreeFolderNode(props: {
                 {indexNode ? (
                     <Link
                         href={indexNode.url}
-                        className="pf-docs-tree-link"
+                        className={props.slots.link}
                         aria-current={
                             isActiveUrl(pathname, indexNode.url)
                                 ? "page"
@@ -103,7 +116,7 @@ function TreeFolderNode(props: {
                 ) : (
                     <button
                         type="button"
-                        className="pf-docs-tree-folder-trigger"
+                        className={props.slots.folderTrigger}
                         onClick={() => collapsible && setOpen((prev) => !prev)}
                         aria-expanded={open}
                     >
@@ -116,7 +129,7 @@ function TreeFolderNode(props: {
                 {collapsible ? (
                     <button
                         type="button"
-                        className="pf-docs-tree-folder-toggle"
+                        className={props.slots.folderToggle}
                         aria-label={
                             open
                                 ? `Collapse ${props.folder.name}`
@@ -144,9 +157,10 @@ function TreeFolderNode(props: {
  */
 export function PageTreeView(props: PageTreeViewProps): ReactNode {
     const depth = props.depth ?? 0;
+    const slots = useDocsSlots("docsPageTree", PAGE_TREE_SLOTS);
 
     return (
-        <ul className="pf-docs-tree">
+        <ul className={slots.root}>
             {props.nodes.map((node, index) => {
                 if (node.type === "page") {
                     return (
@@ -154,6 +168,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                             key={node.url}
                             item={node}
                             depth={depth}
+                            linkClass={slots.link}
                         />
                     );
                 }
@@ -162,6 +177,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                         <TreeSeparatorNode
                             key={`sep-${index}-${node.name}`}
                             separator={node}
+                            separatorClass={slots.separator}
                         />
                     );
                 }
@@ -170,6 +186,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                         key={`folder-${index}-${node.name}`}
                         folder={node}
                         depth={depth}
+                        slots={slots}
                     />
                 );
             })}

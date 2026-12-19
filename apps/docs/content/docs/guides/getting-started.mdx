@@ -19,14 +19,47 @@ import { defineConfig } from "vite";
 export default defineConfig({
     plugins: [
         pureformDocs({
-            contentDir: "content/docs",
+            dir: "content/docs",
             baseUrl: "/docs",
-            jsxImportSource: "@solidjs/web",
+            framework: "solid",
         }),
         solid({ extensions: [".mdx", ".md"] }),
     ],
 });
 ```
+
+## Plug Into PureForm Styling
+
+Add `@pureform-docs/preset` to your `pureform.config.ts` and `pureform.codegen.ts`:
+
+```ts
+// pureform.config.ts
+import { docsComponents } from "@pureform-docs/preset";
+import { pureform } from "@pureform/preset";
+
+export default pureform({
+    components: ({ defaults, helpers }) => ({
+        ...defaults,
+        ...docsComponents(helpers),
+    }),
+});
+```
+
+```ts
+// pureform.codegen.ts
+import { DOCS_COMPONENT_NAMES } from "@pureform-docs/preset";
+import type { PureformPluginOptions } from "@pureform/bundler";
+import type { PandaCodegenOptions } from "@pureform/panda-adapter/codegen";
+
+export const codegen = {
+    target: "panda",
+    options: { prefix: "pf" },
+    imports: { allow: ["@pureform-docs/preset"] },
+    prune: { keep: DOCS_COMPONENT_NAMES },
+} satisfies PureformPluginOptions<PandaCodegenOptions>;
+```
+
+Wrap `<DocsProvider>` in `<PureformProvider registry={registry}>` using the generated `.pureform` registry.
 
 ## TypeScript Virtual Module Types
 

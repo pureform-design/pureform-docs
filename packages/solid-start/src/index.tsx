@@ -123,6 +123,10 @@ export function createDocsMiddleware(options: DocsMiddlewareOptions) {
         event: { readonly request: Request },
         next?: () => Promise<Response> | Response,
     ): Promise<Response | undefined> => {
+        if (event.request.method !== "GET" && event.request.method !== "HEAD") {
+            return next ? next() : undefined;
+        }
+
         const url = new URL(event.request.url);
         const pathname = normalizeUrl(url.pathname);
 
@@ -142,6 +146,62 @@ export function createDocsMiddleware(options: DocsMiddlewareOptions) {
         }
 
         return next ? next() : undefined;
+    };
+}
+
+export interface SolidStartRouteHandlerContext {
+    readonly request: Request;
+}
+
+export interface SolidStartRouteHandlers {
+    readonly GET: (
+        event: SolidStartRouteHandlerContext,
+    ) => Promise<Response> | Response;
+}
+
+export function createDocsSearchRouteHandlers(
+    engine: SearchEngine,
+): SolidStartRouteHandlers {
+    const handler = createServerSearchHandler(engine);
+    return {
+        GET: ({ request }) => handler(request),
+    };
+}
+
+export function createDocsLlmsRouteHandlers<TModule = unknown>(
+    source: DocsSource<TModule>,
+    options?: LlmsOptions,
+): SolidStartRouteHandlers {
+    const handler = createLlmsHandler(source, options);
+    return {
+        GET: ({ request }) => handler(request),
+    };
+}
+
+export function createDocsMarkdownRouteHandlers<TModule = unknown>(
+    source: DocsSource<TModule>,
+): SolidStartRouteHandlers {
+    const handler = createMarkdownPageHandler(source);
+    return {
+        GET: ({ request }) => handler(request),
+    };
+}
+
+export interface DocsApiHandlersOptions<TModule = unknown> {
+    readonly source: DocsSource<TModule>;
+    readonly searchEngine?: SearchEngine;
+    readonly llmsOptions?: LlmsOptions;
+}
+
+export function createDocsApiHandlers<TModule = unknown>(
+    options: DocsApiHandlersOptions<TModule>,
+) {
+    return {
+        search: options.searchEngine
+            ? createDocsSearchRouteHandlers(options.searchEngine)
+            : undefined,
+        llms: createDocsLlmsRouteHandlers(options.source, options.llmsOptions),
+        markdown: createDocsMarkdownRouteHandlers(options.source),
     };
 }
 

@@ -4,6 +4,19 @@ import { findNeighbour } from "@pureform-docs/core";
 import { useMemo, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
+
+const FOOTER_SLOTS = {
+    root: "pf-docs-footer",
+    card: "pf-docs-footer-card",
+    cardNext: "pf-docs-footer-card pf-docs-footer-card-next",
+    label: "pf-docs-footer-label",
+    title: "pf-docs-footer-title",
+} as const;
+
+const META_SLOTS = {
+    root: "pf-docs-breadcrumbs",
+} as const;
 
 export interface DocsFooterProps {
     readonly editOnGithubUrl?: string | undefined;
@@ -15,6 +28,8 @@ export interface DocsFooterProps {
  */
 export function DocsFooter(props: DocsFooterProps): ReactNode {
     const ctx = useDocsContext();
+    const slots = useDocsSlots("docsFooter", FOOTER_SLOTS);
+    const meta = useDocsSlots("docsBreadcrumbs", META_SLOTS);
     const pathname = ctx.adapter.usePathname()();
     const neighbours = useMemo(
         () => findNeighbour(ctx.tree, pathname),
@@ -25,7 +40,7 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
     return (
         <footer>
             {props.editOnGithubUrl || props.lastModified ? (
-                <div className="pf-docs-breadcrumbs">
+                <div className={meta.root}>
                     {props.editOnGithubUrl ? (
                         <a
                             href={props.editOnGithubUrl}
@@ -40,25 +55,19 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
                     ) : null}
                 </div>
             ) : null}
-            <nav aria-label="Page pagination" className="pf-docs-footer">
+            <nav aria-label="Page pagination" className={slots.root}>
                 {neighbours.previous ? (
-                    <Link
-                        href={neighbours.previous.url}
-                        className="pf-docs-footer-card"
-                    >
-                        <span className="pf-docs-footer-label">← Previous</span>
-                        <span className="pf-docs-footer-title">
+                    <Link href={neighbours.previous.url} className={slots.card}>
+                        <span className={slots.label}>← Previous</span>
+                        <span className={slots.title}>
                             {neighbours.previous.name}
                         </span>
                     </Link>
                 ) : null}
                 {neighbours.next ? (
-                    <Link
-                        href={neighbours.next.url}
-                        className="pf-docs-footer-card pf-docs-footer-card-next"
-                    >
-                        <span className="pf-docs-footer-label">Next →</span>
-                        <span className="pf-docs-footer-title">
+                    <Link href={neighbours.next.url} className={slots.cardNext}>
+                        <span className={slots.label}>Next →</span>
+                        <span className={slots.title}>
                             {neighbours.next.name}
                         </span>
                     </Link>

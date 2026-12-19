@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
+import { useDocsClass } from "../styling.js";
 
 export interface ThemeToggleProps {
     readonly storageKey?: string | undefined;
@@ -9,6 +10,7 @@ export interface ThemeToggleProps {
 
 export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
     const key = props.storageKey ?? "pureform-docs-theme";
+    const controlClass = useDocsClass("docsControl", "pf-docs-control");
     const [scheme, setScheme] = createSignal<"light" | "dark">("light");
 
     createEffect(
@@ -39,7 +41,7 @@ export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
     return (
         <button
             type="button"
-            class="pf-docs-control"
+            class={controlClass()}
             aria-label={`Switch to ${scheme() === "dark" ? "light" : "dark"} theme`}
             onClick={toggle}
         >
@@ -50,11 +52,12 @@ export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
 
 export function LocaleSelect(): JSX.Element {
     const ctx = useDocsContext();
+    const controlClass = useDocsClass("docsControl", "pf-docs-control");
 
     return (
         <Show when={ctx.languages().length > 1}>
             <select
-                class="pf-docs-control"
+                class={controlClass()}
                 aria-label="Select language"
                 value={ctx.locale() ?? ctx.languages()[0]}
                 onChange={(event) =>

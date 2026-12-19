@@ -1,6 +1,7 @@
 import { css } from "$css";
 import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
+import { PureformProvider } from "@pureform/solid";
 import {
     createRootRoute,
     HeadContent,
@@ -8,6 +9,7 @@ import {
     Outlet,
 } from "@tanstack/solid-router";
 
+import { registry } from "../../.pureform";
 import { docsTree, searchClient } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
@@ -39,13 +41,15 @@ export const Route = createRootRoute({
     component: () => (
         <>
             <HeadContent />
-            <DocsProvider
-                adapter={adapter}
-                tree={docsTree}
-                searchClient={searchClient}
-            >
-                <Outlet />
-            </DocsProvider>
+            <PureformProvider registry={registry}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={docsTree}
+                    searchClient={searchClient}
+                >
+                    <Outlet />
+                </DocsProvider>
+            </PureformProvider>
         </>
     ),
     notFoundComponent: () => (

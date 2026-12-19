@@ -3,17 +3,27 @@
 import type { TocEntry } from "@pureform-docs/core";
 import type { ReactNode } from "react";
 
+import { useDocsSlots } from "../styling.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { DocsFooter } from "./DocsFooter.js";
 import { Toc } from "./Toc.js";
 
+const PAGE_SLOTS = {
+    root: "pf-docs-page",
+    article: "pf-docs-article",
+    header: "pf-docs-page-header",
+    title: "pf-docs-page-title",
+    description: "pf-docs-page-description",
+    prose: "pf-docs-prose",
+} as const;
+
 export interface DocsPageProps {
     readonly title: string;
-    readonly description?: string;
-    readonly toc?: readonly TocEntry[];
-    readonly full?: boolean;
-    readonly editOnGithubUrl?: string;
-    readonly lastModified?: string;
+    readonly description?: string | undefined;
+    readonly toc?: readonly TocEntry[] | undefined;
+    readonly full?: boolean | undefined;
+    readonly editOnGithubUrl?: string | undefined;
+    readonly lastModified?: string | undefined;
     readonly children?: ReactNode;
 }
 
@@ -22,19 +32,19 @@ export interface DocsPageProps {
  * pagination footer, and optional right-rail Table of Contents.
  */
 export function DocsPage(props: DocsPageProps): ReactNode {
+    const slots = useDocsSlots("docsPage", PAGE_SLOTS);
+
     return (
-        <div className="pf-docs-page">
-            <article className="pf-docs-article">
+        <div className={slots.root}>
+            <article className={slots.article}>
                 <Breadcrumbs />
-                <header className="pf-docs-page-header">
-                    <h1 className="pf-docs-page-title">{props.title}</h1>
+                <header className={slots.header}>
+                    <h1 className={slots.title}>{props.title}</h1>
                     {props.description ? (
-                        <p className="pf-docs-page-description">
-                            {props.description}
-                        </p>
+                        <p className={slots.description}>{props.description}</p>
                     ) : null}
                 </header>
-                <div className="pf-docs-prose">{props.children}</div>
+                <div className={slots.prose}>{props.children}</div>
                 <DocsFooter
                     editOnGithubUrl={props.editOnGithubUrl}
                     lastModified={props.lastModified}

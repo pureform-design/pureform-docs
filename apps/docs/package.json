@@ -16,7 +16,7 @@
     },
     "dependencies": {
         "@pureform-docs/core": "workspace:*",
-        "@pureform-docs/preset-panda": "workspace:*",
+        "@pureform-docs/preset": "workspace:*",
         "@pureform-docs/solid": "workspace:*",
         "@pureform-docs/solid-start": "workspace:*",
         "@pureform-docs/tanstack-start": "workspace:*",
@@ -26,6 +26,9 @@
         "@pureform/material": "catalog:",
         "@pureform/panda-adapter": "catalog:",
         "@pureform/preset": "catalog:",
+        "@pureform/solid": "catalog:",
+        "@pureform/styling": "catalog:",
+        "@pureform/styling-web": "catalog:",
         "@pureform/theme": "catalog:",
         "@solidjs/web": "catalog:",
         "@tanstack/solid-router": "catalog:",

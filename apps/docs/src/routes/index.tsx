@@ -146,9 +146,9 @@ function HomePage() {
                         Panda CSS &amp; PureForm Tokens
                     </h2>
                     <p class={cardBodyStyles}>
-                        <code>@pureform-docs/preset-panda</code> styles both
-                        Solid 2 and React UI kits using PureForm Material tokens
-                        with zero runtime style overhead.
+                        <code>@pureform-docs/preset</code> styles both Solid 2
+                        and React UI kits using PureForm Material tokens with
+                        zero runtime style overhead.
                     </p>
                 </article>
                 <article class={cardStyles}>

@@ -52,10 +52,10 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@pureform-mdx/react": "^0.1.0-rc.2",
-        "@pureform/react": "^0.1.0-rc.1",
-        "@pureform/styling": "^0.1.0-rc.1",
-        "@pureform/styling-web": "^0.1.0-rc.1",
+        "@pureform-mdx/react": "^0.1.0-rc.3",
+        "@pureform/react": "^0.1.0-rc.3",
+        "@pureform/styling": "^0.1.0-rc.3",
+        "@pureform/styling-web": "^0.1.0-rc.3",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
     }

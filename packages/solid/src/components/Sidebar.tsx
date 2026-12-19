@@ -3,7 +3,14 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
 import { PageTree } from "./PageTree.js";
+
+const SIDEBAR_SLOTS = {
+    root: "pf-docs-sidebar",
+    tabs: "pf-docs-sidebar-tabs",
+    tab: "pf-docs-sidebar-tab",
+} as const;
 
 export interface SidebarProps {
     readonly class?: string | undefined;
@@ -11,6 +18,7 @@ export interface SidebarProps {
 
 export function Sidebar(props: SidebarProps): JSX.Element {
     const ctx = useDocsContext();
+    const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
     const pathname = ctx.adapter.usePathname();
     const Link = ctx.adapter.Link;
 
@@ -32,16 +40,14 @@ export function Sidebar(props: SidebarProps): JSX.Element {
         <aside
             aria-label="Documentation navigation"
             class={
-                props.class
-                    ? `pf-docs-sidebar ${props.class}`
-                    : "pf-docs-sidebar"
+                props.class ? `${slots().root} ${props.class}` : slots().root
             }
         >
             <Show when={tabs().length > 1}>
                 <div
                     role="tablist"
                     aria-label="Documentation sections"
-                    class="pf-docs-sidebar-tabs"
+                    class={slots().tabs}
                 >
                     <For each={tabs()}>
                         {(tab) => {
@@ -50,7 +56,7 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                             return (
                                 <Link
                                     href={tab.url}
-                                    class="pf-docs-sidebar-tab"
+                                    class={slots().tab}
                                     aria-current={
                                         isSelected() ? "location" : undefined
                                     }

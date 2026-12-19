@@ -3,6 +3,15 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
+import { useDocsSlots } from "../styling.js";
+
+const FOOTER_SLOTS = {
+    root: "pf-docs-footer",
+    card: "pf-docs-footer-card",
+    cardNext: "pf-docs-footer-card pf-docs-footer-card-next",
+    label: "pf-docs-footer-label",
+    title: "pf-docs-footer-title",
+} as const;
 
 export interface DocsFooterProps {
     readonly url?: string | undefined;
@@ -10,6 +19,7 @@ export interface DocsFooterProps {
 
 export function DocsFooter(props: DocsFooterProps): JSX.Element {
     const ctx = useDocsContext();
+    const slots = useDocsSlots("docsFooter", FOOTER_SLOTS);
     const pathname = ctx.adapter.usePathname();
     const Link = ctx.adapter.Link;
 
@@ -19,28 +29,21 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
 
     return (
         <Show when={neighbour().previous || neighbour().next}>
-            <nav aria-label="Page pagination" class="pf-docs-footer">
+            <nav aria-label="Page pagination" class={slots().root}>
                 <Show when={neighbour().previous}>
                     {(prev) => (
-                        <Link href={prev().url} class="pf-docs-footer-card">
-                            <span class="pf-docs-footer-label">Previous</span>
-                            <span class="pf-docs-footer-title">
-                                ← {prev().name}
-                            </span>
+                        <Link href={prev().url} class={slots().card}>
+                            <span class={slots().label}>Previous</span>
+                            <span class={slots().title}>← {prev().name}</span>
                         </Link>
                     )}
                 </Show>
 
                 <Show when={neighbour().next}>
                     {(next) => (
-                        <Link
-                            href={next().url}
-                            class="pf-docs-footer-card pf-docs-footer-card-next"
-                        >
-                            <span class="pf-docs-footer-label">Next</span>
-                            <span class="pf-docs-footer-title">
-                                {next().name} →
-                            </span>
+                        <Link href={next().url} class={slots().cardNext}>
+                            <span class={slots().label}>Next</span>
+                            <span class={slots().title}>{next().name} →</span>
                         </Link>
                     )}
                 </Show>

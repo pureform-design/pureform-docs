@@ -3,6 +3,15 @@
 import type { TocEntry } from "@pureform-docs/core";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { useDocsSlots } from "../styling.js";
+
+const TOC_SLOTS = {
+    root: "pf-docs-toc",
+    title: "pf-docs-toc-title",
+    list: "pf-docs-toc-list",
+    link: "pf-docs-toc-link",
+} as const;
+
 export interface TocProps {
     readonly items: readonly TocEntry[];
     readonly title?: string;
@@ -12,6 +21,7 @@ export interface TocProps {
  * Right-rail Table of Contents with IntersectionObserver scroll-spy.
  */
 export function Toc(props: TocProps): ReactNode {
+    const slots = useDocsSlots("docsToc", TOC_SLOTS);
     const [activeId, setActiveId] = useState<string | undefined>(undefined);
 
     useEffect(() => {
@@ -46,11 +56,9 @@ export function Toc(props: TocProps): ReactNode {
     if (props.items.length === 0) return null;
 
     return (
-        <aside aria-label="Table of contents" className="pf-docs-toc">
-            <div className="pf-docs-toc-title">
-                {props.title ?? "On this page"}
-            </div>
-            <ul className="pf-docs-toc-list">
+        <aside aria-label="Table of contents" className={slots.root}>
+            <div className={slots.title}>{props.title ?? "On this page"}</div>
+            <ul className={slots.list}>
                 {props.items.map((entry) => {
                     const isActive = activeId === entry.id;
                     return (
@@ -62,7 +70,7 @@ export function Toc(props: TocProps): ReactNode {
                         >
                             <a
                                 href={`#${entry.id}`}
-                                className="pf-docs-toc-link"
+                                className={slots.link}
                                 data-active={isActive ? "true" : undefined}
                                 aria-current={isActive ? "location" : undefined}
                             >
