@@ -34,7 +34,8 @@
     "dependencies": {
         "@pureform-docs/core": "workspace:^",
         "@pureform-mdx/core": "catalog:",
-        "@pureform-mdx/vite": "catalog:"
+        "@pureform-mdx/vite": "catalog:",
+        "@shikijs/rehype": "catalog:"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",

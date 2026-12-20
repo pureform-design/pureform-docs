@@ -53,6 +53,8 @@ describe("@pureform-docs/preset", () => {
             "var(--pf-components-docsLayout-headerHeight, 4rem)",
         );
         expect(css).toContain("var(--pf-components-docsPage-maxWidth, 80rem)");
+        expect(css).toContain("var(--shiki-light)");
+        expect(css).toContain("var(--shiki-dark)");
     });
 
     it("accepts helpers from extended pureform themes with custom fonts, text styles, and color groups", () => {

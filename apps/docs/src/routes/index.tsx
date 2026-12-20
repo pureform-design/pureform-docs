@@ -61,7 +61,12 @@ function HomePage() {
                 >
                     <Button variant="outlined" label="Getting Started" />
                 </Link>
-                <Button variant="outlined" href="/llms.txt" label="llms.txt" />
+                <Button
+                    as="a"
+                    variant="outlined"
+                    href="/llms.txt"
+                    label="llms.txt"
+                />
             </div>
             <section class={gridStyles}>
                 <Card

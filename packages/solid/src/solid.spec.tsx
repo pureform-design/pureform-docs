@@ -204,6 +204,7 @@ describe("@pureform-docs/solid", () => {
                 headerActions: { class: "" },
                 menuTrigger: { class: "" },
                 searchTrigger: { class: "" },
+                searchIconTrigger: { class: "" },
                 body: { class: "" },
                 main: { class: "" },
             }),

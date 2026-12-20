@@ -426,6 +426,7 @@ export function pureformDocs(
                 ...(options.framework !== undefined
                     ? { framework: options.framework }
                     : {}),
+                syntaxHighlighting: true,
                 ...options.mdx,
             }),
         );

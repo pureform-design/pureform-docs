@@ -241,6 +241,7 @@ describe("@pureform-docs/react", () => {
                 headerActions: { class: "" },
                 menuTrigger: { class: "" },
                 searchTrigger: { class: "" },
+                searchIconTrigger: { class: "" },
                 body: { class: "" },
                 main: { class: "" },
             }),

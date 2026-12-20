@@ -5,7 +5,6 @@ import { AppBar } from "@pureform/react/app-bar";
 import { Button } from "@pureform/react/button";
 import { IconButton } from "@pureform/react/icon-button";
 import { SideSheet } from "@pureform/react/side-sheet";
-import { Text } from "@pureform/react/text";
 import { Menu, Search } from "lucide";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -23,6 +22,7 @@ const LAYOUT_SLOTS = {
     headerActions: "pf-docs-header-actions",
     menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
+    searchIconTrigger: "pf-docs-search-icon-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
 } as const;
@@ -52,41 +52,48 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
     return (
         <div className={slots.root}>
             <AppBar.Root className={slots.header}>
-                <AppBar.Leading className={slots.menuTrigger}>
-                    <IconButton
-                        variant="standard"
-                        icon={<LucideIcon icon={Menu} />}
-                        aria-label="Toggle navigation menu"
-                        aria-expanded={sidebarOpen}
-                        onClick={() => setSidebarOpen((open) => !open)}
-                    />
-                </AppBar.Leading>
                 <AppBar.Content className={slots.headerBrand}>
-                    <Link href="/">
-                        <Text
-                            as="span"
-                            textStyle="titleMedium"
-                            className={slots.headerTitle}
-                        >
+                    <AppBar.Headline>
+                        <Link href="/" className={slots.headerTitle}>
                             {props.title ?? "Documentation"}
-                        </Text>
-                    </Link>
+                        </Link>
+                    </AppBar.Headline>
                 </AppBar.Content>
                 <AppBar.Trailing className={slots.headerActions}>
                     {ctx.searchClient ? (
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            className={{ root: slots.searchTrigger }}
-                            icon={<LucideIcon icon={Search} />}
-                            label="Search ⌘K"
-                            onClick={() => ctx.setSearchOpen(true)}
-                            aria-label="Open search"
-                        />
+                        <>
+                            <span className={slots.searchIconTrigger}>
+                                <IconButton
+                                    variant="standard"
+                                    icon={<LucideIcon icon={Search} />}
+                                    onClick={() => ctx.setSearchOpen(true)}
+                                    aria-label="Search"
+                                />
+                            </span>
+                            <span className={slots.searchTrigger}>
+                                <Button
+                                    variant="outlined"
+                                    size="small"
+                                    icon={<LucideIcon icon={Search} />}
+                                    label="Search ⌘K"
+                                    onClick={() => ctx.setSearchOpen(true)}
+                                    aria-label="Open search"
+                                />
+                            </span>
+                        </>
                     ) : null}
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.navExtra ?? null}
+                    <span className={slots.menuTrigger}>
+                        <IconButton
+                            variant="standard"
+                            icon={<LucideIcon icon={Menu} />}
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={sidebarOpen}
+                            onClick={() => setSidebarOpen((open) => !open)}
+                        />
+                    </span>
                 </AppBar.Trailing>
             </AppBar.Root>
             {sidebarOpen ? (

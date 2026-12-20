@@ -47,15 +47,20 @@ function App() {
         undefined,
     );
 
+    let requestId = 0;
+
     createEffect(
         () => activePage(),
         (page) => {
+            const current = ++requestId;
             if (!page) {
                 setContent(() => undefined);
                 return;
             }
             void (page.load() as Promise<MdxMod>).then((mod) => {
-                setContent(() => mod.default);
+                if (current === requestId) {
+                    setContent(() => mod.default);
+                }
             });
         },
     );
@@ -86,8 +91,8 @@ function App() {
                                 toc={page().toc}
                                 full={page().data.full}
                             >
-                                <Show when={Content()}>
-                                    {(Comp) => Comp()()}
+                                <Show when={Content()} keyed>
+                                    {(Comp) => <Comp />}
                                 </Show>
                             </DocsPage>
                         )}

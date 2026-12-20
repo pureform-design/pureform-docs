@@ -15,6 +15,7 @@ const FOOTER_SLOTS = {
     cardNext: "pf-docs-footer-card pf-docs-footer-card-next",
     label: "pf-docs-footer-label",
     title: "pf-docs-footer-title",
+    titleNext: "pf-docs-footer-title pf-docs-footer-title-next",
 } as const;
 
 export interface DocsFooterProps {
@@ -38,26 +39,21 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                     {(prev) => (
                         <Link href={prev().url} class={slots().card}>
                             <Card.Root variant="outlined">
-                                <Card.Content>
-                                    <Text
-                                        as="span"
-                                        textStyle="labelSmall"
-                                        class={slots().label}
-                                    >
-                                        Previous
-                                    </Text>
-                                    <Text
-                                        as="span"
-                                        textStyle="titleSmall"
-                                        class={slots().title}
-                                    >
-                                        <LucideIcon
-                                            icon={ArrowLeft}
-                                            size={16}
-                                        />
-                                        {prev().name}
-                                    </Text>
-                                </Card.Content>
+                                <Text
+                                    as="span"
+                                    textStyle="labelSmall"
+                                    class={slots().label}
+                                >
+                                    Previous
+                                </Text>
+                                <Text
+                                    as="span"
+                                    textStyle="titleSmall"
+                                    class={slots().title}
+                                >
+                                    <LucideIcon icon={ArrowLeft} size={16} />
+                                    {prev().name}
+                                </Text>
                             </Card.Root>
                         </Link>
                     )}
@@ -67,26 +63,21 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                     {(next) => (
                         <Link href={next().url} class={slots().cardNext}>
                             <Card.Root variant="outlined">
-                                <Card.Content>
-                                    <Text
-                                        as="span"
-                                        textStyle="labelSmall"
-                                        class={slots().label}
-                                    >
-                                        Next
-                                    </Text>
-                                    <Text
-                                        as="span"
-                                        textStyle="titleSmall"
-                                        class={slots().title}
-                                    >
-                                        {next().name}
-                                        <LucideIcon
-                                            icon={ArrowRight}
-                                            size={16}
-                                        />
-                                    </Text>
-                                </Card.Content>
+                                <Text
+                                    as="span"
+                                    textStyle="labelSmall"
+                                    class={slots().label}
+                                >
+                                    Next
+                                </Text>
+                                <Text
+                                    as="span"
+                                    textStyle="titleSmall"
+                                    class={slots().titleNext}
+                                >
+                                    {next().name}
+                                    <LucideIcon icon={ArrowRight} size={16} />
+                                </Text>
                             </Card.Root>
                         </Link>
                     )}

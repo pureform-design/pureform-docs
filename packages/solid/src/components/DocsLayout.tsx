@@ -3,7 +3,6 @@ import { AppBar } from "@pureform/solid/app-bar";
 import { Button } from "@pureform/solid/button";
 import { IconButton } from "@pureform/solid/icon-button";
 import { SideSheet } from "@pureform/solid/side-sheet";
-import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
 import { Menu, Search } from "lucide";
 import { createEffect, createSignal, Show } from "solid-js";
@@ -22,6 +21,7 @@ const LAYOUT_SLOTS = {
     headerActions: "pf-docs-header-actions",
     menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
+    searchIconTrigger: "pf-docs-search-icon-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
 } as const;
@@ -50,40 +50,48 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
     return (
         <div class={slots().root}>
             <AppBar.Root class={slots().header}>
-                <AppBar.Leading class={slots().menuTrigger}>
-                    <IconButton
-                        variant="standard"
-                        icon={<LucideIcon icon={Menu} />}
-                        aria-label="Toggle navigation menu"
-                        aria-expanded={sidebarOpen() ? "true" : "false"}
-                        onClick={() => setSidebarOpen((open) => !open)}
-                    />
-                </AppBar.Leading>
                 <AppBar.Content class={slots().headerBrand}>
-                    <Link href={props.homeUrl ?? "/docs"}>
-                        <Text
-                            as="span"
-                            textStyle="titleMedium"
+                    <AppBar.Headline>
+                        <Link
+                            href={props.homeUrl ?? "/docs"}
                             class={slots().headerTitle}
                         >
                             {props.title ?? ctx.tree().name}
-                        </Text>
-                    </Link>
+                        </Link>
+                    </AppBar.Headline>
                 </AppBar.Content>
                 <AppBar.Trailing class={slots().headerActions}>
                     <Show when={ctx.searchClient()}>
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            class={{ root: slots().searchTrigger }}
-                            icon={<LucideIcon icon={Search} />}
-                            label="Search ⌘K"
-                            onClick={() => ctx.setSearchOpen(true)}
-                        />
+                        <span class={slots().searchIconTrigger}>
+                            <IconButton
+                                variant="standard"
+                                icon={<LucideIcon icon={Search} />}
+                                aria-label="Search"
+                                onClick={() => ctx.setSearchOpen(true)}
+                            />
+                        </span>
+                        <span class={slots().searchTrigger}>
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                icon={<LucideIcon icon={Search} />}
+                                label="Search ⌘K"
+                                onClick={() => ctx.setSearchOpen(true)}
+                            />
+                        </span>
                     </Show>
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.headerExtra}
+                    <span class={slots().menuTrigger}>
+                        <IconButton
+                            variant="standard"
+                            icon={<LucideIcon icon={Menu} />}
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={sidebarOpen() ? "true" : "false"}
+                            onClick={() => setSidebarOpen((open) => !open)}
+                        />
+                    </span>
                 </AppBar.Trailing>
             </AppBar.Root>
 

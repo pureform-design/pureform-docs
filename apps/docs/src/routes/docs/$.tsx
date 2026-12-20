@@ -44,9 +44,12 @@ function DocsCatchAllPage() {
         undefined,
     );
 
+    let requestId = 0;
+
     createEffect(
         () => data()?.slugs,
         (slugs) => {
+            const current = ++requestId;
             if (!slugs) {
                 setContent(() => undefined);
                 return;
@@ -57,7 +60,9 @@ function DocsCatchAllPage() {
                 return;
             }
             void (page.load() as Promise<MdxMod>).then((mod) => {
-                setContent(() => mod.default);
+                if (current === requestId) {
+                    setContent(() => mod.default);
+                }
             });
         },
     );
@@ -74,9 +79,10 @@ function DocsCatchAllPage() {
                     >
                         <Show
                             when={Content()}
+                            keyed
                             fallback={<p>Loading document…</p>}
                         >
-                            {(Comp) => Comp()()}
+                            {(Comp) => <Comp />}
                         </Show>
                     </DocsPage>
                 )}

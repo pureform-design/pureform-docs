@@ -109,7 +109,6 @@ export function createDocsLayout(
     });
 
     const compact = viewportSize({ max: px(599) });
-    const belowExpanded = viewportSize({ max: px(839) });
     const expanded = viewportSize({ min: px(840) });
 
     return defineSlotComponent({
@@ -122,6 +121,7 @@ export function createDocsLayout(
             "headerActions",
             "menuTrigger",
             "searchTrigger",
+            "searchIconTrigger",
             "body",
             "main",
         ],
@@ -139,34 +139,16 @@ export function createDocsLayout(
                     position: literal("sticky"),
                     insetBlockStart: px(0),
                     zIndex: helpers.zIndex("raised"),
-                    height: ref("headerHeight"),
-                    display: flex,
-                    alignItems: center,
-                    justifyContent: spaceBetween,
-                    gap: helpers.spacing("2"),
-                    paddingInlineStart: when()
-                        .on(compact, helpers.spacing("3"))
-                        .on(belowExpanded, helpers.spacing("4"))
-                        .else(helpers.spacing("5")),
-                    paddingInlineEnd: when()
-                        .on(compact, helpers.spacing("3"))
-                        .on(belowExpanded, helpers.spacing("4"))
-                        .else(helpers.spacing("5")),
+                    minHeight: ref("headerHeight"),
                     borderStyle: solid,
                     borderWidth: px(0),
                     borderBlockEndWidth: px(1),
                     borderBlockEndColor: helpers.sys("outlineVariant"),
-                    backgroundColor: helpers.sys("surface"),
                 },
                 headerBrand: {
-                    display: flex,
-                    alignItems: center,
-                    gap: helpers.spacing("2"),
                     minWidth: px(0),
                 },
                 headerTitle: {
-                    textStyle: helpers.textStyle("titleMedium"),
-                    fontWeight: unitless(700),
                     color: helpers.sys("onSurface"),
                     overflow: hidden,
                 },
@@ -186,6 +168,11 @@ export function createDocsLayout(
                     flexShrink: unitless(0),
                 },
                 searchTrigger: {
+                    display: when(compact, none, literal("inline-flex")),
+                    flexShrink: unitless(0),
+                },
+                searchIconTrigger: {
+                    display: when(compact, literal("inline-flex"), none),
                     flexShrink: unitless(0),
                 },
                 body: {
@@ -221,9 +208,9 @@ export function createDocsSidebar(
                 root: {
                     display: when(belowExpanded, none, literal("block")),
                     position: literal("sticky"),
-                    insetBlockStart: rem(3.5),
+                    insetBlockStart: rem(4),
                     alignSelf: start,
-                    maxHeight: literal("calc(100dvh - 3.5rem)"),
+                    height: literal("calc(100dvh - 4rem)"),
                     width: ref("width"),
                     flexShrink: unitless(0),
                     ...padBlock(helpers.spacing("4")),
@@ -298,6 +285,7 @@ export function createDocsPageTree(helpers: DocsComponentHelpers) {
                 },
                 link: {
                     display: flex,
+                    flexGrow: unitless(1),
                     alignItems: center,
                     gap: helpers.spacing("2"),
                     ...padBlock(rem(0.375)),
@@ -428,6 +416,17 @@ export function createDocsPage(
                 },
                 prose: {
                     color: helpers.sys("onSurface"),
+                    rawRules: {
+                        css: {
+                            "& .shiki span": {
+                                color: when(
+                                    "dark",
+                                    literal("var(--shiki-dark)"),
+                                    literal("var(--shiki-light)"),
+                                ),
+                            },
+                        },
+                    },
                 },
             },
         },
@@ -525,18 +524,19 @@ export function createDocsToc(
 }
 
 export function createDocsFooter(helpers: DocsComponentHelpers) {
+    const compact = viewportSize({ max: px(599) });
+
     const cardStyle: StyleMap = {
         display: literal("block"),
-        flexGrow: unitless(1),
-        flexBasis: rem(14),
+        flexGrow: when(compact, unitless(0), unitless(1)),
+        flexBasis: when(compact, auto, rem(14)),
+        width: when(compact, pct(100), auto),
         color: helpers.sys("onSurface"),
     };
 
-    const compact = viewportSize({ max: px(599) });
-
     return defineSlotComponent({
         name: "docsFooter",
-        slots: ["root", "card", "cardNext", "label", "title"],
+        slots: ["root", "card", "cardNext", "label", "title", "titleNext"],
         recipe: {
             base: {
                 root: {
@@ -565,6 +565,13 @@ export function createDocsFooter(helpers: DocsComponentHelpers) {
                 title: {
                     display: flex,
                     alignItems: center,
+                    gap: helpers.spacing("1"),
+                    fontWeight: unitless(600),
+                },
+                titleNext: {
+                    display: flex,
+                    alignItems: center,
+                    justifyContent: end,
                     gap: helpers.spacing("1"),
                     fontWeight: unitless(600),
                 },
