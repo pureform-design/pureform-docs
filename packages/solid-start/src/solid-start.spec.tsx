@@ -28,6 +28,16 @@ import {
     resolveDocsRequest,
 } from "./index.js";
 
+if (
+    typeof Element !== "undefined" &&
+    typeof Element.prototype.animate !== "function"
+) {
+    Element.prototype.animate = (() => ({
+        cancel() {},
+        finished: Promise.resolve(),
+    })) as unknown as typeof Element.prototype.animate;
+}
+
 function createTestSource() {
     return createDocsSource({
         baseUrl: "/docs",
@@ -97,6 +107,7 @@ describe("@pureform-docs/solid-start", () => {
             separator: stubSlots,
             sideSheet: stubSlots,
             text: stubSlots,
+            tree: stubSlots,
         });
 
         render(() => (
@@ -111,7 +122,7 @@ describe("@pureform-docs/solid-start", () => {
             </PureformProvider>
         ));
 
-        const link = await screen.findByRole("link", { name: "Routing" });
+        const link = await screen.findByRole("treeitem", { name: "Routing" });
         fireEvent.click(link);
         await waitFor(() => {
             expect(pathname()).toBe("/docs/guides/routing");

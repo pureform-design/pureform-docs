@@ -50,6 +50,15 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
     return (
         <div class={slots().root}>
             <AppBar.Root class={slots().header}>
+                <AppBar.Leading class={slots().menuTrigger}>
+                    <IconButton
+                        variant="standard"
+                        icon={<LucideIcon icon={Menu} />}
+                        aria-label="Toggle navigation menu"
+                        aria-expanded={sidebarOpen() ? "true" : "false"}
+                        onClick={() => setSidebarOpen((open) => !open)}
+                    />
+                </AppBar.Leading>
                 <AppBar.Content class={slots().headerBrand}>
                     <AppBar.Headline>
                         <Link
@@ -83,20 +92,12 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.headerExtra}
-                    <span class={slots().menuTrigger}>
-                        <IconButton
-                            variant="standard"
-                            icon={<LucideIcon icon={Menu} />}
-                            aria-label="Toggle navigation menu"
-                            aria-expanded={sidebarOpen() ? "true" : "false"}
-                            onClick={() => setSidebarOpen((open) => !open)}
-                        />
-                    </span>
                 </AppBar.Trailing>
             </AppBar.Root>
 
             <Show when={sidebarOpen()}>
                 <SideSheet
+                    side="start"
                     open={sidebarOpen()}
                     onOpenChange={(details) => setSidebarOpen(details.open)}
                     headline={props.title ?? ctx.tree().name}

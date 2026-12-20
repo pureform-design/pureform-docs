@@ -68,6 +68,7 @@ function createTestRegistry(
         separator: stubSlots,
         sideSheet: stubSlots,
         text: stubSlots,
+        tree: stubSlots,
         ...extra,
     });
 }
@@ -280,5 +281,46 @@ describe("@pureform-docs/solid", () => {
         );
         expect(document.documentElement.classList.contains("dark")).toBe(false);
         expect(window.localStorage.getItem("pureform-docs-theme")).toBeNull();
+    });
+
+    it("renders PageTree with Pureform Tree links and opens SideSheet on start side", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        let capturedSide: string | undefined;
+        const registry = createTestRegistry({
+            sideSheet: ((selection?: { readonly side?: string }) => {
+                capturedSide = selection?.side;
+                return stubSlots();
+            }) as unknown as () => Record<string, { class: string }>,
+        });
+
+        render(() => (
+            <PureformProvider registry={registry}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const routingItem = screen.getByRole("treeitem", { name: "Routing" });
+        expect(routingItem.tagName).toBe("A");
+        expect(routingItem.getAttribute("href")).toBe("/docs/guides/routing");
+        fireEvent.click(routingItem);
+        await waitFor(() => {
+            expect(adapter.usePathname()()).toBe("/docs/guides/routing");
+        });
+
+        const menuButton = screen.getByRole("button", {
+            name: "Toggle navigation menu",
+        });
+        expect(menuButton.closest("[data-pf-part='leading']")).toBeTruthy();
+        fireEvent.click(menuButton);
+        await waitFor(() => {
+            expect(capturedSide).toBe("start");
+        });
     });
 });

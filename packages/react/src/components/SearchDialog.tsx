@@ -97,6 +97,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     return (
         <Dialog.Root
             open={ctx.searchOpen}
+            scrollable={false}
             onOpenChange={(details) => ctx.setSearchOpen(details.open)}
         >
             <Dialog.Backdrop className={slots.backdrop} />

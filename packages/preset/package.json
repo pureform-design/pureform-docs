@@ -27,8 +27,8 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@pureform/core": "^0.1.0-rc.3",
-        "@pureform/preset": "^0.1.0-rc.3",
-        "@pureform/theme": "^0.1.0-rc.3"
+        "@pureform/core": "^0.1.0-rc.4",
+        "@pureform/preset": "^0.1.0-rc.4",
+        "@pureform/theme": "^0.1.0-rc.4"
     }
 }

@@ -109,6 +109,7 @@ function createTestRegistry(
         separator: stubSlots,
         sideSheet: stubSlots,
         text: stubSlots,
+        tree: stubSlots,
         ...extra,
     });
 }
@@ -170,7 +171,9 @@ describe("@pureform-docs/react", () => {
             </PureformProvider>,
         );
 
-        const routingLink = screen.getByRole("link", { name: "Routing" });
+        const routingLink = screen.getByRole("treeitem", { name: "Routing" });
+        expect(routingLink.tagName).toBe("A");
+        expect(routingLink.getAttribute("href")).toBe("/docs/guides/routing");
         fireEvent.click(routingLink);
         expect(adapter.getPathname()).toBe("/docs/guides/routing");
     });
@@ -210,7 +213,7 @@ describe("@pureform-docs/react", () => {
         });
     });
 
-    it("collapses and expands folders in the sidebar", () => {
+    it("collapses and expands folders in the sidebar", async () => {
         const adapter = createMemoryAdapter("/docs");
 
         render(
@@ -225,9 +228,57 @@ describe("@pureform-docs/react", () => {
             </PureformProvider>,
         );
 
-        const toggle = screen.getByRole("button", { name: "Collapse Guides" });
-        fireEvent.click(toggle);
-        expect(screen.queryByRole("link", { name: "Routing" })).toBeNull();
+        const guidesBranch = screen.getByRole("treeitem", {
+            name: /Guides/i,
+        });
+        expect(guidesBranch.getAttribute("aria-expanded")).toBe("true");
+        const branchControl = guidesBranch.querySelector(
+            "[data-part='branch-control']",
+        );
+        expect(branchControl).toBeTruthy();
+        fireEvent.click(branchControl!);
+        await waitFor(() => {
+            expect(guidesBranch.getAttribute("aria-expanded")).toBe("false");
+            expect(
+                screen.queryByRole("treeitem", { name: "Routing" }),
+            ).toBeNull();
+        });
+    });
+
+    it("places the menu trigger in AppBar.Leading and opens SideSheet on start side", async () => {
+        const adapter = createMemoryAdapter("/docs");
+        let capturedSide: string | undefined;
+        const registry = createTestRegistry({
+            sideSheet: ((selection?: { readonly side?: string }) => {
+                capturedSide = selection?.side;
+                return stubSlots();
+            }) as unknown as () => Record<string, { class: string }>,
+        });
+
+        const { container } = render(
+            <PureformProvider registry={registry}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const menuButton = screen.getByRole("button", {
+            name: "Toggle navigation menu",
+        });
+        expect(menuButton.closest("[data-pf-part='leading']")).toBeTruthy();
+        expect(
+            container.querySelector("[data-pf-part='leading']"),
+        ).toBeTruthy();
+
+        fireEvent.click(menuButton);
+        await waitFor(() => {
+            expect(capturedSide).toBe("start");
+        });
     });
 
     it("applies custom component classes from PureformProvider registry", () => {

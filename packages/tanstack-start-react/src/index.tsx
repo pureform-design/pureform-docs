@@ -31,6 +31,7 @@ function isExternalHref(href: string): boolean {
 
 function TanStackReactDocsLink({
     href,
+    external: _external,
     children,
     className,
     onClick,
@@ -53,6 +54,7 @@ function TanStackReactDocsLink({
 
     return (
         <TanStackLink
+            {...(rest as Record<string, unknown>)}
             to={href}
             {...(className !== undefined ? { className } : {})}
             {...(onClick !== undefined ? { onClick } : {})}
