@@ -67,6 +67,7 @@ const TanStackSolidDocsLink: SolidDocsLink = (props) => {
         <TanStackLink
             {...(rest as Record<string, unknown>)}
             to={props.href}
+            activeOptions={{ exact: true }}
             class={props.class}
             aria-current={ariaCurrent()}
             onClick={props.onClick}
