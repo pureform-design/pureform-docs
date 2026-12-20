@@ -63,7 +63,7 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
             <nav aria-label="Page pagination" className={slots.root}>
                 {neighbours.previous ? (
                     <Link href={neighbours.previous.url} className={slots.card}>
-                        <Card.Root variant="outlined">
+                        <Card.Root variant="outlined" interactive>
                             <Text
                                 as="span"
                                 textStyle="labelSmall"
@@ -84,7 +84,7 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
                 ) : null}
                 {neighbours.next ? (
                     <Link href={neighbours.next.url} className={slots.cardNext}>
-                        <Card.Root variant="outlined">
+                        <Card.Root variant="outlined" interactive>
                             <Text
                                 as="span"
                                 textStyle="labelSmall"

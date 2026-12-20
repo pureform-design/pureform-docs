@@ -38,7 +38,7 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                 <Show when={neighbour().previous}>
                     {(prev) => (
                         <Link href={prev().url} class={slots().card}>
-                            <Card.Root variant="outlined">
+                            <Card.Root variant="outlined" interactive>
                                 <Text
                                     as="span"
                                     textStyle="labelSmall"
@@ -62,7 +62,7 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                 <Show when={neighbour().next}>
                     {(next) => (
                         <Link href={next().url} class={slots().cardNext}>
-                            <Card.Root variant="outlined">
+                            <Card.Root variant="outlined" interactive>
                                 <Text
                                     as="span"
                                     textStyle="labelSmall"
