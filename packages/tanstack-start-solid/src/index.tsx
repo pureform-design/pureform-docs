@@ -2,11 +2,13 @@ import type {
     SolidDocsLink,
     SolidFrameworkAdapter,
 } from "@pureform-docs/solid";
+import type { JSX } from "@solidjs/web";
 import {
     Link as TanStackLink,
     useLocation,
     useNavigate,
 } from "@tanstack/solid-router";
+import { omit } from "solid-js";
 
 export * from "@pureform-docs/tanstack-start";
 export {
@@ -18,6 +20,17 @@ export {
     type SolidFrameworkAdapter,
 } from "@pureform-docs/solid";
 
+const LINK_OWN_PROPS = [
+    "href",
+    "class",
+    "className",
+    "external",
+    "prefetch",
+    "aria-current",
+    "onClick",
+    "children",
+] as const;
+
 function isExternalHref(href: string): boolean {
     return (
         /^(?:[a-z][a-z\d+\-.]*:)?\/\//i.test(href) ||
@@ -27,6 +40,7 @@ function isExternalHref(href: string): boolean {
 }
 
 const TanStackSolidDocsLink: SolidDocsLink = (props) => {
+    const rest = omit(props, ...LINK_OWN_PROPS);
     const ariaCurrent = () => {
         const value = props["aria-current"];
         if (typeof value === "boolean") {
@@ -38,6 +52,7 @@ const TanStackSolidDocsLink: SolidDocsLink = (props) => {
     if (isExternalHref(props.href) || props.href.startsWith("#")) {
         return (
             <a
+                {...(rest as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
                 href={props.href}
                 class={props.class}
                 aria-current={ariaCurrent()}
@@ -50,6 +65,7 @@ const TanStackSolidDocsLink: SolidDocsLink = (props) => {
 
     return (
         <TanStackLink
+            {...(rest as Record<string, unknown>)}
             to={props.href}
             class={props.class}
             aria-current={ariaCurrent()}

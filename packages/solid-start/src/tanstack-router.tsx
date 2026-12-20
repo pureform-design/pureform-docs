@@ -8,12 +8,25 @@ import {
     useLocation,
     useNavigate,
 } from "@tanstack/solid-router";
+import { omit } from "solid-js";
+
+const LINK_OWN_PROPS = [
+    "href",
+    "class",
+    "className",
+    "external",
+    "prefetch",
+    "aria-current",
+    "onClick",
+    "children",
+] as const;
 
 /**
  * Solid Start adapter wired to `@tanstack/solid-router` (v2 / Solid 2).
  */
 export function createTanStackRouterAdapter(): SolidFrameworkAdapter {
     const TanStackLink: SolidDocsLink = (props): JSX.Element => {
+        const rest = omit(props, ...LINK_OWN_PROPS);
         const isExternal = () =>
             props.external ||
             props.href.startsWith("http://") ||
@@ -29,6 +42,7 @@ export function createTanStackRouterAdapter(): SolidFrameworkAdapter {
 
         return isExternal() ? (
             <a
+                {...(rest as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
                 href={props.href}
                 class={props.class}
                 aria-current={ariaCurrent()}
@@ -40,6 +54,7 @@ export function createTanStackRouterAdapter(): SolidFrameworkAdapter {
             </a>
         ) : (
             <RouterLink
+                {...(rest as Record<string, unknown>)}
                 to={props.href}
                 class={props.class}
                 aria-current={ariaCurrent()}

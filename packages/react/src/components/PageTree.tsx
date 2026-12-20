@@ -5,9 +5,9 @@ import {
     type PageTreeFolder,
     type PageTreeItem,
     type PageTreeNode,
-    type PageTreeSeparator,
 } from "@pureform-docs/core";
-import { useState, type ReactNode } from "react";
+import { Tree } from "@pureform/react/tree";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
@@ -26,170 +26,293 @@ export interface PageTreeViewProps {
     readonly depth?: number;
 }
 
-function TreeItemNode(props: {
-    readonly item: PageTreeItem;
-    readonly depth: number;
-    readonly linkClass: string;
-}): ReactNode {
-    const ctx = useDocsContext();
-    const pathname = ctx.adapter.usePathname()();
-    const active = isActiveUrl(pathname, props.item.url);
-    const Link = ctx.adapter.Link;
-
-    return (
-        <li
-            style={{
-                paddingLeft: `${props.depth * 0.75}rem`,
-            }}
-        >
-            <Link
-                href={props.item.url}
-                external={props.item.external}
-                aria-current={active ? "page" : undefined}
-                onClick={() => ctx.setSidebarOpen(false)}
-                className={props.linkClass}
-            >
-                {props.item.icon && ctx.iconResolver
-                    ? ctx.iconResolver(props.item.icon)
-                    : null}
-                <span>{props.item.name}</span>
-                {props.item.external ? (
-                    <span
-                        aria-hidden="true"
-                        style={{ marginLeft: "auto", fontSize: "0.75rem" }}
-                    >
-                        ↗
-                    </span>
-                ) : null}
-            </Link>
-        </li>
-    );
+interface DocsTreeNode {
+    readonly value: string;
+    readonly label: string;
+    readonly textValue: string;
+    readonly children?: readonly DocsTreeNode[] | undefined;
 }
 
-function TreeSeparatorNode(props: {
-    readonly separator: PageTreeSeparator;
-    readonly separatorClass: string;
-}): ReactNode {
-    return (
-        <li role="separator" className={props.separatorClass}>
-            {props.separator.name}
-        </li>
-    );
+type BuiltEntry =
+    | {
+          readonly kind: "separator";
+          readonly key: string;
+          readonly name: string | undefined;
+      }
+    | {
+          readonly kind: "page";
+          readonly key: string;
+          readonly page: PageTreeItem;
+          readonly treeNode: DocsTreeNode;
+          readonly indexPath: number[];
+      }
+    | {
+          readonly kind: "folder";
+          readonly key: string;
+          readonly folder: PageTreeFolder;
+          readonly treeNode: DocsTreeNode;
+          readonly indexPath: number[];
+          readonly children: readonly BuiltEntry[];
+      };
+
+interface BuiltTree {
+    readonly treeItems: readonly DocsTreeNode[];
+    readonly entries: readonly BuiltEntry[];
+    readonly defaultExpanded: readonly string[];
+    readonly lockedExpanded: readonly string[];
+    readonly urlNodes: readonly {
+        readonly value: string;
+        readonly url: string;
+        readonly external?: boolean | undefined;
+    }[];
 }
 
-function TreeFolderNode(props: {
-    readonly folder: PageTreeFolder;
-    readonly depth: number;
-    readonly slots: typeof PAGE_TREE_SLOTS;
-}): ReactNode {
-    const ctx = useDocsContext();
-    const pathname = ctx.adapter.usePathname()();
-    const collapsible = props.folder.collapsible !== false;
-    const [open, setOpen] = useState(props.folder.defaultOpen ?? true);
-    const Link = ctx.adapter.Link;
-    const indexNode = props.folder.index;
+function buildPageTreeData(
+    nodes: readonly PageTreeNode[],
+    parentPath: readonly number[] = [],
+): BuiltTree {
+    const treeItems: DocsTreeNode[] = [];
+    const entries: BuiltEntry[] = [];
+    const defaultExpanded: string[] = [];
+    const lockedExpanded: string[] = [];
+    const urlNodes: {
+        readonly value: string;
+        readonly url: string;
+        readonly external?: boolean | undefined;
+    }[] = [];
 
-    return (
-        <li>
-            <div
-                className={props.slots.folderRow}
-                style={{
-                    paddingLeft: `${0.625 + props.depth * 0.75}rem`,
-                }}
-            >
-                {indexNode ? (
-                    <Link
-                        href={indexNode.url}
-                        className={props.slots.link}
-                        aria-current={
-                            isActiveUrl(pathname, indexNode.url)
-                                ? "page"
-                                : undefined
-                        }
-                        onClick={() => ctx.setSidebarOpen(false)}
-                    >
-                        {props.folder.icon && ctx.iconResolver
-                            ? ctx.iconResolver(props.folder.icon)
-                            : null}
-                        <span>{props.folder.name}</span>
-                    </Link>
-                ) : (
-                    <button
-                        type="button"
-                        className={props.slots.folderTrigger}
-                        onClick={() => collapsible && setOpen((prev) => !prev)}
-                        aria-expanded={open}
-                    >
-                        {props.folder.icon && ctx.iconResolver
-                            ? ctx.iconResolver(props.folder.icon)
-                            : null}
-                        <span>{props.folder.name}</span>
-                    </button>
-                )}
-                {collapsible ? (
-                    <button
-                        type="button"
-                        className={props.slots.folderToggle}
-                        aria-label={
-                            open
-                                ? `Collapse ${props.folder.name}`
-                                : `Expand ${props.folder.name}`
-                        }
-                        aria-expanded={open}
-                        onClick={() => setOpen((prev) => !prev)}
-                    >
-                        {open ? "▾" : "▸"}
-                    </button>
-                ) : null}
-            </div>
-            {open && props.folder.children.length > 0 ? (
-                <PageTreeView
-                    nodes={props.folder.children}
-                    depth={props.depth + 1}
-                />
-            ) : null}
-        </li>
-    );
+    let treeIdx = 0;
+
+    for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i]!;
+        if (node.type === "separator") {
+            entries.push({
+                kind: "separator",
+                key: `sep-${parentPath.join(".")}-${i}-${node.name ?? ""}`,
+                name: node.name,
+            });
+            continue;
+        }
+
+        const indexPath = [...parentPath, treeIdx++];
+
+        if (node.type === "page") {
+            const treeNode: DocsTreeNode = {
+                value: node.url,
+                label: node.name,
+                textValue: node.name,
+            };
+            treeItems.push(treeNode);
+            urlNodes.push({
+                value: treeNode.value,
+                url: node.url,
+                external: node.external,
+            });
+            entries.push({
+                kind: "page",
+                key: `page-${indexPath.join(".")}-${node.url}`,
+                page: node,
+                treeNode,
+                indexPath,
+            });
+            continue;
+        }
+
+        const childData = buildPageTreeData(node.children, indexPath);
+        const value =
+            node.index?.url ?? `folder:${indexPath.join(".")}:${node.name}`;
+        const treeNode: DocsTreeNode = {
+            value,
+            label: node.name,
+            textValue: node.name,
+            children: childData.treeItems,
+        };
+        treeItems.push(treeNode);
+        if (node.index) {
+            urlNodes.push({
+                value,
+                url: node.index.url,
+                external: node.index.external,
+            });
+        }
+        urlNodes.push(...childData.urlNodes);
+        if (node.defaultOpen !== false || node.collapsible === false) {
+            defaultExpanded.push(value);
+        }
+        if (node.collapsible === false) {
+            lockedExpanded.push(value);
+        }
+        defaultExpanded.push(...childData.defaultExpanded);
+        lockedExpanded.push(...childData.lockedExpanded);
+        entries.push({
+            kind: "folder",
+            key: `folder-${indexPath.join(".")}-${node.name}`,
+            folder: node,
+            treeNode,
+            indexPath,
+            children: childData.entries,
+        });
+    }
+
+    return {
+        treeItems,
+        entries,
+        defaultExpanded,
+        lockedExpanded,
+        urlNodes,
+    };
 }
 
 /**
- * Recursive renderer for a `PageTree` node list.
+ * Recursive renderer for a `PageTree` node list powered by Pureform's `Tree`.
  */
 export function PageTreeView(props: PageTreeViewProps): ReactNode {
-    const depth = props.depth ?? 0;
+    const ctx = useDocsContext();
+    const pathname = ctx.adapter.usePathname()();
+    const Link = ctx.adapter.Link;
     const slots = useDocsSlots("docsPageTree", PAGE_TREE_SLOTS);
 
-    return (
-        <ul className={slots.root}>
-            {props.nodes.map((node, index) => {
-                if (node.type === "page") {
-                    return (
-                        <TreeItemNode
-                            key={node.url}
-                            item={node}
-                            depth={depth}
-                            linkClass={slots.link}
-                        />
-                    );
-                }
-                if (node.type === "separator") {
-                    return (
-                        <TreeSeparatorNode
-                            key={`sep-${index}-${node.name}`}
-                            separator={node}
-                            separatorClass={slots.separator}
-                        />
-                    );
-                }
+    const built = useMemo(() => buildPageTreeData(props.nodes), [props.nodes]);
+    const [expandedValue, setExpandedValue] = useState<string[]>(() => [
+        ...built.defaultExpanded,
+    ]);
+
+    const selectedValue = useMemo(
+        () =>
+            built.urlNodes
+                .filter(
+                    (entry) =>
+                        !entry.external && isActiveUrl(pathname, entry.url),
+                )
+                .map((entry) => entry.value),
+        [built.urlNodes, pathname],
+    );
+
+    const effectiveExpanded = useMemo(() => {
+        if (built.lockedExpanded.length === 0) return expandedValue;
+        const merged = new Set(expandedValue);
+        for (const value of built.lockedExpanded) {
+            merged.add(value);
+        }
+        return [...merged];
+    }, [expandedValue, built.lockedExpanded]);
+
+    const renderEntries = (entries: readonly BuiltEntry[]): ReactNode =>
+        entries.map((entry) => {
+            if (entry.kind === "separator") {
                 return (
-                    <TreeFolderNode
-                        key={`folder-${index}-${node.name}`}
-                        folder={node}
-                        depth={depth}
-                        slots={slots}
-                    />
+                    <div
+                        key={entry.key}
+                        role="separator"
+                        className={slots.separator}
+                    >
+                        {entry.name}
+                    </div>
                 );
-            })}
-        </ul>
+            }
+
+            if (entry.kind === "page") {
+                const active =
+                    !entry.page.external &&
+                    isActiveUrl(pathname, entry.page.url);
+                const icon =
+                    entry.page.icon && ctx.iconResolver
+                        ? ctx.iconResolver(entry.page.icon)
+                        : null;
+                const linkProps = {
+                    href: entry.page.url,
+                    external: entry.page.external,
+                } as Record<string, unknown>;
+
+                return (
+                    <Tree.Item
+                        key={entry.key}
+                        as={Link}
+                        node={entry.treeNode}
+                        indexPath={entry.indexPath}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => ctx.setSidebarOpen(false)}
+                        {...linkProps}
+                    >
+                        {icon ? <Tree.Leading>{icon}</Tree.Leading> : null}
+                        <Tree.Text>{entry.page.name}</Tree.Text>
+                        {entry.page.external ? (
+                            <span
+                                aria-hidden="true"
+                                style={{
+                                    marginLeft: "auto",
+                                    fontSize: "0.75rem",
+                                }}
+                            >
+                                ↗
+                            </span>
+                        ) : null}
+                    </Tree.Item>
+                );
+            }
+
+            const collapsible = entry.folder.collapsible !== false;
+            const icon =
+                entry.folder.icon && ctx.iconResolver
+                    ? ctx.iconResolver(entry.folder.icon)
+                    : null;
+            const indexNode = entry.folder.index;
+            const indexActive =
+                indexNode !== undefined &&
+                !indexNode.external &&
+                isActiveUrl(pathname, indexNode.url);
+            const branchLinkProps = indexNode
+                ? ({
+                      href: indexNode.url,
+                      external: indexNode.external,
+                  } as Record<string, unknown>)
+                : undefined;
+
+            return (
+                <Tree.Branch
+                    key={entry.key}
+                    node={entry.treeNode}
+                    indexPath={entry.indexPath}
+                >
+                    {indexNode ? (
+                        <Tree.BranchControl
+                            as={Link}
+                            aria-current={indexActive ? "page" : undefined}
+                            onClick={() => ctx.setSidebarOpen(false)}
+                            {...branchLinkProps}
+                        >
+                            {icon ? <Tree.Leading>{icon}</Tree.Leading> : null}
+                            <Tree.Text>{entry.folder.name}</Tree.Text>
+                            {collapsible ? <Tree.Indicator /> : null}
+                        </Tree.BranchControl>
+                    ) : (
+                        <Tree.BranchControl>
+                            {icon ? <Tree.Leading>{icon}</Tree.Leading> : null}
+                            <Tree.Text>{entry.folder.name}</Tree.Text>
+                            {collapsible ? <Tree.Indicator /> : null}
+                        </Tree.BranchControl>
+                    )}
+                    {entry.children.length > 0 ? (
+                        <Tree.Group>{renderEntries(entry.children)}</Tree.Group>
+                    ) : null}
+                </Tree.Branch>
+            );
+        });
+
+    return (
+        <Tree.Root
+            className={slots.root}
+            items={built.treeItems}
+            expandOnClick
+            expandedValue={effectiveExpanded}
+            onExpandedValueChange={(details) =>
+                setExpandedValue(details.expandedValue)
+            }
+            selectedValue={selectedValue}
+        >
+            <Tree.Tree aria-label="Documentation pages">
+                {renderEntries(built.entries)}
+            </Tree.Tree>
+        </Tree.Root>
     );
 }

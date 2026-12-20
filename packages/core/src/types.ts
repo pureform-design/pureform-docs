@@ -206,6 +206,7 @@ export interface DocsLinkProps {
         | undefined;
     readonly onClick?: ((event: MouseEvent) => void) | undefined;
     readonly children?: unknown;
+    readonly [key: string]: unknown;
 }
 
 export interface FrameworkAdapter<TLink = unknown> {

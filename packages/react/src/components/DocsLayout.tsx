@@ -53,6 +53,15 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
     return (
         <div className={slots.root}>
             <AppBar.Root className={slots.header}>
+                <AppBar.Leading className={slots.menuTrigger}>
+                    <IconButton
+                        variant="standard"
+                        icon={<LucideIcon icon={Menu} />}
+                        aria-label="Toggle navigation menu"
+                        aria-expanded={sidebarOpen}
+                        onClick={() => setSidebarOpen((open) => !open)}
+                    />
+                </AppBar.Leading>
                 <AppBar.Content className={slots.headerBrand}>
                     <AppBar.Headline>
                         <Link
@@ -89,19 +98,11 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.navExtra ?? null}
-                    <span className={slots.menuTrigger}>
-                        <IconButton
-                            variant="standard"
-                            icon={<LucideIcon icon={Menu} />}
-                            aria-label="Toggle navigation menu"
-                            aria-expanded={sidebarOpen}
-                            onClick={() => setSidebarOpen((open) => !open)}
-                        />
-                    </span>
                 </AppBar.Trailing>
             </AppBar.Root>
             {sidebarOpen ? (
                 <SideSheet
+                    side="start"
                     open={sidebarOpen}
                     onOpenChange={(details) => setSidebarOpen(details.open)}
                     headline={props.title ?? "Documentation"}

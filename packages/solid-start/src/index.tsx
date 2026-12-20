@@ -15,6 +15,18 @@ import type {
     SolidFrameworkAdapter,
 } from "@pureform-docs/solid";
 import type { JSX } from "@solidjs/web";
+import { omit } from "solid-js";
+
+const LINK_OWN_PROPS = [
+    "href",
+    "class",
+    "className",
+    "external",
+    "prefetch",
+    "aria-current",
+    "onClick",
+    "children",
+] as const;
 
 export interface CustomSolidRouterOptions {
     /** Display name for diagnostics/debugging. */
@@ -41,6 +53,7 @@ export function createSolidStartAdapter(
 ): SolidFrameworkAdapter {
     const DefaultLink: SolidDocsLink = (props): JSX.Element => {
         const navigate = options.useNavigate();
+        const rest = omit(props, ...LINK_OWN_PROPS);
 
         const isExternal = () =>
             props.external ||
@@ -57,6 +70,7 @@ export function createSolidStartAdapter(
 
         return (
             <a
+                {...(rest as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
                 href={props.href}
                 class={props.class}
                 aria-current={ariaCurrent()}

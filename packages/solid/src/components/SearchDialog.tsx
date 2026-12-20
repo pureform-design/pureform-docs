@@ -80,6 +80,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         <Show when={ctx.searchOpen()}>
             <Dialog.Root
                 open={ctx.searchOpen()}
+                scrollable={false}
                 onOpenChange={(details) => ctx.setSearchOpen(details.open)}
             >
                 <Dialog.Backdrop class={slots().backdrop} />

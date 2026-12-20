@@ -6,6 +6,9 @@ extends:
 
 dependencies:
   append:
+    - "@pureform-docs/core"
+    - "@pureform-docs/react"
+    - "@pureform-docs/tanstack-start"
     - "@pureform-docs/tsconfig"
     - "@pureform-docs/vite-config"
     - "@pureform-docs/vitest-config"
