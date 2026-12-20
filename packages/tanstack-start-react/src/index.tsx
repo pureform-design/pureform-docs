@@ -56,6 +56,7 @@ function TanStackReactDocsLink({
         <TanStackLink
             {...(rest as Record<string, unknown>)}
             to={href}
+            activeOptions={{ exact: true }}
             {...(className !== undefined ? { className } : {})}
             {...(onClick !== undefined ? { onClick } : {})}
             {...(ariaCurrent !== undefined
