@@ -53,7 +53,7 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                 <AppBar.Content class={slots().headerBrand}>
                     <AppBar.Headline>
                         <Link
-                            href={props.homeUrl ?? "/docs"}
+                            href={props.homeUrl ?? "/"}
                             class={slots().headerTitle}
                         >
                             {props.title ?? ctx.tree().name}

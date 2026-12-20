@@ -29,6 +29,7 @@ const LAYOUT_SLOTS = {
 
 export interface DocsLayoutProps {
     readonly title?: ReactNode;
+    readonly homeUrl?: string | undefined;
     readonly navExtra?: ReactNode;
     readonly sidebarHeader?: ReactNode;
     readonly sidebarFooter?: ReactNode;
@@ -54,7 +55,10 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
             <AppBar.Root className={slots.header}>
                 <AppBar.Content className={slots.headerBrand}>
                     <AppBar.Headline>
-                        <Link href="/" className={slots.headerTitle}>
+                        <Link
+                            href={props.homeUrl ?? "/"}
+                            className={slots.headerTitle}
+                        >
                             {props.title ?? "Documentation"}
                         </Link>
                     </AppBar.Headline>
