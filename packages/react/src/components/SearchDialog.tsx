@@ -1,6 +1,11 @@
 "use client";
 
-import type { CommandAction, SearchHit } from "@pureform-docs/core";
+import {
+    getNormalizedVersions,
+    switchVersionUrl,
+    type CommandAction,
+    type SearchHit,
+} from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Dialog } from "@pureform/react/dialog";
 import { SearchBar } from "@pureform/react/search-bar";
@@ -63,6 +68,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
     const navigate = ctx.adapter.useNavigate();
+    const pathname = ctx.adapter.usePathname();
     const [query, setQuery] = useState("");
     const [hits, setHits] = useState<readonly SearchHit[]>([]);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -136,8 +142,48 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
             }
         }
 
+        const versionsConfig = ctx.versions;
+        const versionList = getNormalizedVersions(versionsConfig);
+        if (versionsConfig && versionList.length > 1) {
+            const currentVer = ctx.version ?? versionsConfig.defaultVersion;
+            for (const ver of versionList) {
+                if (ver.id === currentVer) continue;
+                const label = ver.label ?? ver.id;
+                list.push({
+                    id: `builtin:version:${ver.id}`,
+                    title: `Switch version to ${label}`,
+                    keywords: ["version", "release", ver.id, label],
+                    group: "Actions",
+                    onSelect: () => {
+                        if (ctx.onVersionChange) {
+                            ctx.onVersionChange(ver.id);
+                        } else {
+                            navigate(
+                                switchVersionUrl(pathname(), ver.id, {
+                                    baseUrl: ctx.baseUrl,
+                                    i18n: ctx.i18n,
+                                    locale: ctx.locale,
+                                    versions: versionsConfig,
+                                }),
+                            );
+                        }
+                    },
+                });
+            }
+        }
+
         return list;
-    }, [props.enableBuiltinActions, ctx.i18n, ctx.locale, navigate]);
+    }, [
+        props.enableBuiltinActions,
+        ctx.i18n,
+        ctx.locale,
+        ctx.versions,
+        ctx.version,
+        ctx.baseUrl,
+        ctx.onVersionChange,
+        navigate,
+        pathname,
+    ]);
 
     const filteredActions = useMemo(() => {
         const all = [...(props.actions ?? []), ...builtinActions];

@@ -412,9 +412,11 @@ export {
     ThemeToggle,
     Toc,
     useDocsContext,
+    VersionSelect,
     type CodeTabItem,
     type CodeTabsProps,
     type PageFeedbackProps,
     type SolidDocsLink,
     type SolidFrameworkAdapter,
+    type VersionSelectProps,
 } from "@pureform-docs/solid";

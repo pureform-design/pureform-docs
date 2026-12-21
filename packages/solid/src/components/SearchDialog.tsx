@@ -1,4 +1,9 @@
-import type { CommandAction, SearchHit } from "@pureform-docs/core";
+import {
+    getNormalizedVersions,
+    switchVersionUrl,
+    type CommandAction,
+    type SearchHit,
+} from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Dialog } from "@pureform/solid/dialog";
 import { SearchBar } from "@pureform/solid/search-bar";
@@ -53,6 +58,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
     const navigate = ctx.adapter.useNavigate();
+    const pathname = ctx.adapter.usePathname();
 
     const [query, setQuery] = createSignal("");
     const [hits, setHits] = createSignal<readonly SearchHit[]>([]);
@@ -122,6 +128,36 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                     group: "Actions",
                     onSelect: () => {
                         ctx.onLocaleChange(lang);
+                    },
+                });
+            }
+        }
+
+        const versionsConfig = ctx.versions();
+        const versionList = getNormalizedVersions(versionsConfig);
+        if (versionsConfig && versionList.length > 1) {
+            const currentVer = ctx.version() ?? versionsConfig.defaultVersion;
+            for (const ver of versionList) {
+                if (ver.id === currentVer) continue;
+                const label = ver.label ?? ver.id;
+                list.push({
+                    id: `builtin:version:${ver.id}`,
+                    title: `Switch version to ${label}`,
+                    keywords: ["version", "release", ver.id, label],
+                    group: "Actions",
+                    onSelect: () => {
+                        if (ctx.onVersionChange) {
+                            ctx.onVersionChange(ver.id);
+                        } else {
+                            navigate(
+                                switchVersionUrl(pathname(), ver.id, {
+                                    baseUrl: ctx.baseUrl(),
+                                    i18n: ctx.i18n(),
+                                    locale: ctx.locale(),
+                                    versions: versionsConfig,
+                                }),
+                            );
+                        }
                     },
                 });
             }

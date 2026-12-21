@@ -26,6 +26,7 @@ import {
     type ReadingTimeOptions,
     type SearchEngine,
     type SitemapOptions,
+    type VersionsConfig,
 } from "@pureform-docs/core";
 import {
     pureformMdx,
@@ -81,6 +82,8 @@ export interface PureformDocsViteOptions {
     readonly title?: string | undefined;
     /** Optional i18n configuration. */
     readonly i18n?: I18nConfig | undefined;
+    /** Optional versioned docs configuration. */
+    readonly versions?: VersionsConfig | undefined;
     /**
      * Target UI framework (`"solid" | "react" | "auto"`).
      * Defaults to `"auto"`, which detects Solid or React from Vite's registered
@@ -117,6 +120,7 @@ interface ResolvedDocsSettings {
     readonly siteUrl?: string | undefined;
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
+    readonly versions?: VersionsConfig | undefined;
     readonly llms: false | LlmsOptions;
     readonly autoIndex: boolean;
     readonly readingTime: false | ReadingTimeOptions;
@@ -168,6 +172,7 @@ export const source = createDocsSource({
     baseUrl: ${JSON.stringify(settings.baseUrl)},
     ${settings.title !== undefined ? `title: ${JSON.stringify(settings.title)},` : ""}
     ${settings.i18n !== undefined ? `i18n: ${JSON.stringify(settings.i18n)},` : ""}
+    ${settings.versions !== undefined ? `versions: ${JSON.stringify(settings.versions)},` : ""}
     pages: [${pageEntries.join(",\n")}],
     metas: [${metaEntries.join(",\n")}],
 });
@@ -185,6 +190,9 @@ function buildSourceInstance(
         baseUrl: settings.baseUrl,
         ...(settings.title !== undefined ? { title: settings.title } : {}),
         ...(settings.i18n !== undefined ? { i18n: settings.i18n } : {}),
+        ...(settings.versions !== undefined
+            ? { versions: settings.versions }
+            : {}),
         pages: discovered.pages.map((page) => ({
             filePath: page.filePath,
             frontmatter: page.frontmatter,
@@ -309,6 +317,7 @@ export function pureformDocs(
         const siteUrl = options.siteUrl ?? fileConfig.siteUrl;
         const title = options.title ?? fileConfig.title;
         const i18n = options.i18n ?? fileConfig.i18n;
+        const versions = options.versions ?? fileConfig.versions;
 
         const rawLlms = options.llms ?? fileConfig.llms ?? true;
         const llms: false | LlmsOptions =
@@ -433,6 +442,7 @@ export function pureformDocs(
             ...(siteUrl !== undefined ? { siteUrl } : {}),
             ...(title !== undefined ? { title } : {}),
             ...(i18n !== undefined ? { i18n } : {}),
+            ...(versions !== undefined ? { versions } : {}),
             llms,
             autoIndex,
             readingTime,
@@ -530,6 +540,7 @@ export function pureformDocs(
                 baseUrl: resolved.baseUrl,
                 title: resolved.title,
                 i18n: resolved.i18n,
+                versions: resolved.versions,
                 autoIndex: resolved.autoIndex,
             });
             cachedDiscovery = {

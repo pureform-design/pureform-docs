@@ -1,4 +1,9 @@
-import type { PageTreeRoot, SearchClient } from "@pureform-docs/core";
+import type {
+    I18nConfig,
+    PageTreeRoot,
+    SearchClient,
+    VersionsConfig,
+} from "@pureform-docs/core";
 import {
     createMdxComponents,
     docsComponents,
@@ -29,6 +34,11 @@ export interface DocsContextValue {
     readonly locale: Accessor<string | undefined>;
     readonly languages: Accessor<readonly string[]>;
     readonly onLocaleChange: (locale: string) => void;
+    readonly i18n: Accessor<I18nConfig | undefined>;
+    readonly baseUrl: Accessor<string | undefined>;
+    readonly versions: Accessor<VersionsConfig | undefined>;
+    readonly version: Accessor<string | undefined>;
+    readonly onVersionChange: ((version: string) => void) | undefined;
     readonly searchOpen: Accessor<boolean>;
     readonly setSearchOpen: (open: boolean) => void;
     readonly sidebarOpen: Accessor<boolean>;
@@ -55,6 +65,11 @@ export interface DocsProviderProps {
     readonly locale?: string | undefined;
     readonly languages?: readonly string[] | undefined;
     readonly onLocaleChange?: ((locale: string) => void) | undefined;
+    readonly i18n?: I18nConfig | undefined;
+    readonly baseUrl?: string | undefined;
+    readonly versions?: VersionsConfig | undefined;
+    readonly version?: string | undefined;
+    readonly onVersionChange?: ((version: string) => void) | undefined;
     readonly mdxComponents?: MDXComponents | undefined;
     readonly children?: JSX.Element;
 }
@@ -72,6 +87,13 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
         locale: () => props.locale,
         languages: () => props.languages ?? [],
         onLocaleChange: (next) => props.onLocaleChange?.(next),
+        i18n: () => props.i18n,
+        baseUrl: () => props.baseUrl,
+        versions: () => props.versions,
+        version: () => props.version,
+        get onVersionChange() {
+            return props.onVersionChange;
+        },
         searchOpen,
         setSearchOpen,
         sidebarOpen,

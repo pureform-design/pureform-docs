@@ -11,7 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
-import { LocaleSelect, ThemeToggle } from "./Controls.js";
+import { LocaleSelect, ThemeToggle, VersionSelect } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
 import { Sidebar, SidebarNav } from "./Sidebar.js";
 
@@ -97,6 +97,7 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                             </span>
                         </>
                     ) : null}
+                    <VersionSelect />
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.navExtra ?? null}
