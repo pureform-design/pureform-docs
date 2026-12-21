@@ -447,10 +447,11 @@ describe("@pureform-docs/solid", () => {
             </PureformProvider>
         ));
 
-        expect(
-            screen.getAllByRole("progressbar", { name: "Reading progress" })
-                .length,
-        ).toBeGreaterThanOrEqual(1);
+        const progressbars = screen.getAllByRole("progressbar", {
+            name: "Reading progress",
+        });
+        expect(progressbars.length).toBeGreaterThanOrEqual(1);
+        expect(progressbars[0]?.getAttribute("aria-valuenow")).toBe("0");
 
         const tocFab = screen.getByRole("button", {
             name: "Open table of contents",

@@ -40,7 +40,7 @@ function computeScrollState(items: readonly TocEntry[]): {
     const maxScroll = doc.scrollHeight - window.innerHeight;
     const progress =
         maxScroll <= 0
-            ? 1
+            ? 0
             : Math.min(1, Math.max(0, window.scrollY / maxScroll));
 
     if (items.length === 0) {
@@ -87,10 +87,18 @@ export function Toc(props: TocProps): JSX.Element {
             };
 
             update();
+            const rafId = window.requestAnimationFrame(update);
+            const observer =
+                typeof ResizeObserver !== "undefined"
+                    ? new ResizeObserver(update)
+                    : undefined;
+            observer?.observe(document.documentElement);
             window.addEventListener("scroll", update, { passive: true });
             window.addEventListener("resize", update, { passive: true });
 
             return () => {
+                window.cancelAnimationFrame(rafId);
+                observer?.disconnect();
                 window.removeEventListener("scroll", update);
                 window.removeEventListener("resize", update);
             };
