@@ -1,3 +1,4 @@
+import { getNormalizedVersions, switchVersionUrl } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { IconButton } from "@pureform/solid/icon-button";
 import { Menu } from "@pureform/solid/menu";
@@ -156,6 +157,58 @@ export function LocaleSelect(): JSX.Element {
                 <NativeSelect.Select aria-label="Select language">
                     <For each={ctx.languages()}>
                         {(lang) => <option value={lang}>{lang}</option>}
+                    </For>
+                </NativeSelect.Select>
+            </NativeSelect.Root>
+        </Show>
+    );
+}
+
+export interface VersionSelectProps {
+    readonly onSelect?: ((version: string) => void) | undefined;
+}
+
+export function VersionSelect(props: VersionSelectProps): JSX.Element {
+    const ctx = useDocsContext();
+    const controlClass = useDocsClass("docsControl", "pf-docs-control");
+    const navigate = ctx.adapter.useNavigate();
+    const pathname = ctx.adapter.usePathname();
+
+    const list = () => getNormalizedVersions(ctx.versions());
+
+    return (
+        <Show when={list().length > 1}>
+            <NativeSelect.Root
+                class={controlClass()}
+                value={ctx.version() ?? ctx.versions()?.defaultVersion}
+                onValueChange={(details) => {
+                    const nextVersion = details.value;
+                    if (props.onSelect) {
+                        props.onSelect(nextVersion);
+                    } else if (ctx.onVersionChange) {
+                        ctx.onVersionChange(nextVersion);
+                    } else {
+                        const versions = ctx.versions();
+                        if (!versions) return;
+                        navigate(
+                            switchVersionUrl(pathname(), nextVersion, {
+                                baseUrl: ctx.baseUrl(),
+                                i18n: ctx.i18n(),
+                                locale: ctx.locale(),
+                                versions,
+                            }),
+                        );
+                    }
+                }}
+            >
+                <NativeSelect.Select aria-label="Select documentation version">
+                    <For each={list()}>
+                        {(entry) => (
+                            <option value={entry.id}>
+                                {entry.label ?? entry.id}
+                                {entry.deprecated ? " (deprecated)" : ""}
+                            </option>
+                        )}
                     </For>
                 </NativeSelect.Select>
             </NativeSelect.Root>

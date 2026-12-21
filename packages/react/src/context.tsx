@@ -5,6 +5,7 @@ import type {
     PageTreeRoot,
     SearchClient,
     SearchQuery,
+    VersionsConfig,
 } from "@pureform-docs/core";
 import {
     createMdxComponents,
@@ -33,6 +34,10 @@ export interface DocsContextValue {
     readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
+    readonly baseUrl?: string | undefined;
+    readonly versions?: VersionsConfig | undefined;
+    readonly version?: string | undefined;
+    readonly onVersionChange?: ((version: string) => void) | undefined;
     readonly iconResolver?: IconResolver | undefined;
     readonly searchOpen: boolean;
     readonly setSearchOpen: (open: boolean) => void;
@@ -59,6 +64,10 @@ export interface DocsProviderProps {
     readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
+    readonly baseUrl?: string | undefined;
+    readonly versions?: VersionsConfig | undefined;
+    readonly version?: string | undefined;
+    readonly onVersionChange?: ((version: string) => void) | undefined;
     readonly iconResolver?: IconResolver | undefined;
     readonly mdxComponents?: ComponentProps<typeof MDXProvider>["components"];
     readonly children?: ReactNode;
@@ -80,6 +89,10 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             searchOptions: props.searchOptions,
             i18n: props.i18n,
             locale: props.locale,
+            baseUrl: props.baseUrl,
+            versions: props.versions,
+            version: props.version,
+            onVersionChange: props.onVersionChange,
             iconResolver: props.iconResolver,
             searchOpen,
             setSearchOpen,
@@ -93,6 +106,10 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             props.searchOptions,
             props.i18n,
             props.locale,
+            props.baseUrl,
+            props.versions,
+            props.version,
+            props.onVersionChange,
             props.iconResolver,
             searchOpen,
             sidebarOpen,

@@ -80,6 +80,26 @@ export interface I18nConfig {
     readonly fallbackLanguage?: string | false | undefined;
 }
 
+export interface DocsVersionInfo {
+    readonly id: string;
+    readonly label?: string | undefined;
+    readonly deprecated?: boolean | undefined;
+}
+
+export interface VersionsConfig {
+    /** Ordered list of version identifiers or descriptors (e.g. `["v2", "v1"]`). */
+    readonly versions: readonly (string | DocsVersionInfo)[];
+    /** Default (latest) version identifier. Must be included in `versions`. */
+    readonly defaultVersion: string;
+    /**
+     * How the default version appears in URLs:
+     * - `"default-version"` (default): omit prefix for default version (`/docs/intro`, `/docs/v1/intro`)
+     * - `"never"`: always include version prefix (`/docs/v2/intro`, `/docs/v1/intro`)
+     * - `"always"`: omit version segment from URLs
+     */
+    readonly hideVersion?: "default-version" | "always" | "never" | undefined;
+}
+
 export interface DocsFrontmatter {
     readonly title: string;
     readonly description?: string | undefined;
@@ -117,6 +137,7 @@ export interface DocsPage<TModule = unknown> {
     readonly slugs: readonly string[];
     readonly url: string;
     readonly locale?: string | undefined;
+    readonly version?: string | undefined;
     readonly filePath: string;
     readonly data: DocsFrontmatter;
     readonly toc: readonly TocEntry[];
@@ -132,6 +153,7 @@ export interface DocsSourceInput<TModule = unknown> {
     readonly baseUrl?: string | undefined;
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
+    readonly versions?: VersionsConfig | undefined;
     readonly pages: readonly DocsRawPage<TModule>[];
     readonly metas?: readonly DocsRawMeta[] | undefined;
 }
@@ -139,16 +161,20 @@ export interface DocsSourceInput<TModule = unknown> {
 export interface DocsSource<TModule = unknown> {
     readonly baseUrl: string;
     readonly i18n?: I18nConfig | undefined;
+    readonly versions?: VersionsConfig | undefined;
     getPage(
         slugs?: readonly string[],
         locale?: string,
+        version?: string,
     ): DocsPage<TModule> | undefined;
-    getPages(locale?: string): readonly DocsPage<TModule>[];
-    getPageTree(locale?: string): PageTreeRoot;
+    getPages(locale?: string, version?: string): readonly DocsPage<TModule>[];
+    getPageTree(locale?: string, version?: string): PageTreeRoot;
     getLanguages(): readonly string[];
+    getVersions(): readonly DocsVersionInfo[];
     generateParams(): readonly {
         readonly slug: readonly string[];
         readonly lang?: string | undefined;
+        readonly version?: string | undefined;
     }[];
 }
 
@@ -288,6 +314,8 @@ export interface DocsConfig {
     readonly siteUrl?: string | undefined;
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
+    /** Optional versioned docs configuration (can be combined with `i18n`). */
+    readonly versions?: VersionsConfig | undefined;
     readonly llms?: boolean | LlmsOptions | undefined;
     /** Auto-generate folder index pages from child frontmatters when no `index.mdx`/`index.md` exists (default: `true`). */
     readonly autoIndex?: boolean | undefined;
@@ -322,7 +350,8 @@ export class DocsSourceError extends Error {
         | "INVALID_META_JSON"
         | "INVALID_FRONTMATTER"
         | "DUPLICATE_SLUG"
-        | "INVALID_I18N_CONFIG";
+        | "INVALID_I18N_CONFIG"
+        | "INVALID_VERSIONS_CONFIG";
     readonly filePath?: string | undefined;
 
     constructor(

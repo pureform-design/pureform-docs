@@ -1,4 +1,8 @@
-import { DocsSourceError, type I18nConfig } from "./types.js";
+import {
+    DocsSourceError,
+    type I18nConfig,
+    type VersionsConfig,
+} from "./types.js";
 
 export function validateI18nConfig(i18n: I18nConfig): void {
     if (i18n.languages.length === 0) {
@@ -26,6 +30,8 @@ export function buildPageUrl(
     slugs: readonly string[],
     locale?: string,
     i18n?: I18nConfig,
+    version?: string,
+    versions?: VersionsConfig,
 ): string {
     const normalizedBase = normalizeBaseUrl(baseUrl);
     const hideLocale = i18n?.hideLocale ?? "default-locale";
@@ -36,12 +42,23 @@ export function buildPageUrl(
             (hideLocale === "default-locale" &&
                 locale !== i18n.defaultLanguage));
 
+    const hideVersion = versions?.hideVersion ?? "default-version";
+    const includeVersion =
+        version !== undefined &&
+        versions !== undefined &&
+        (hideVersion === "never" ||
+            (hideVersion === "default-version" &&
+                version !== versions.defaultVersion));
+
     const parts: string[] = [];
     if (includeLocale) {
         parts.push(locale);
     }
     if (normalizedBase) {
         parts.push(normalizedBase.slice(1));
+    }
+    if (includeVersion) {
+        parts.push(version);
     }
     for (const segment of slugs) {
         if (segment) parts.push(segment);

@@ -94,6 +94,7 @@ export {
     type DocsRawPage,
     type DocsSource,
     type DocsSourceInput,
+    type DocsVersionInfo,
     type EditLinkConfig,
     type EditLinkOptions,
     type FrameworkAdapter,
@@ -114,4 +115,15 @@ export {
     type SearchHit,
     type SearchQuery,
     type SidebarTab,
+    type VersionsConfig,
 } from "./types.js";
+export {
+    extractVersionFromSegments,
+    getNormalizedVersions,
+    getVersionIds,
+    normalizeVersionInfo,
+    resolveVersion,
+    switchVersionUrl,
+    validateVersionsConfig,
+    type SwitchVersionUrlOptions,
+} from "./versions.js";

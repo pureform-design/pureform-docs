@@ -649,4 +649,51 @@ describe("@pureform-docs/react", () => {
             expect(onCustomAction).toHaveBeenCalledTimes(1);
         });
     });
+
+    it("renders VersionSelect and switches version URL when changed", async () => {
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+        const PathnameProbe = () => {
+            const pathname = adapter.usePathname()();
+            return <output data-testid="current-path">{pathname}</output>;
+        };
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={sampleTree}
+                    baseUrl="/docs"
+                    versions={{
+                        versions: [
+                            { id: "v2", label: "v2.0" },
+                            { id: "v1", label: "v1.x", deprecated: true },
+                        ],
+                        defaultVersion: "v2",
+                    }}
+                    version="v2"
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Routing">
+                            <PathnameProbe />
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const select = screen.getByLabelText(
+            "Select documentation version",
+        ) as HTMLSelectElement;
+        expect(select.value).toBe("v2");
+        expect(
+            screen.getByRole("option", { name: "v1.x (deprecated)" }),
+        ).toBeTruthy();
+
+        fireEvent.change(select, { target: { value: "v1" } });
+        await waitFor(() => {
+            expect(screen.getByTestId("current-path").textContent).toBe(
+                "/docs/v1/guides/routing",
+            );
+        });
+    });
 });

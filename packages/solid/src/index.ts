@@ -17,7 +17,9 @@ export {
 export {
     LocaleSelect,
     ThemeToggle,
+    VersionSelect,
     type ThemeToggleProps,
+    type VersionSelectProps,
 } from "./components/Controls.js";
 export { DocsFooter, type DocsFooterProps } from "./components/DocsFooter.js";
 export { DocsLayout, type DocsLayoutProps } from "./components/DocsLayout.js";

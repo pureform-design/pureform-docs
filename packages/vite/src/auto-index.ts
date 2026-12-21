@@ -1,12 +1,14 @@
 import {
     createDocsSource,
     extractLocaleFromSegments,
+    extractVersionFromSegments,
     humanizeSlug,
     parseMetaJson,
     type I18nConfig,
     type MetaJson,
     type PageTreeFolder,
     type PageTreeNode,
+    type VersionsConfig,
 } from "@pureform-docs/core";
 
 import {
@@ -21,6 +23,7 @@ export interface AutoIndexOptions {
     readonly baseUrl: string;
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
+    readonly versions?: VersionsConfig | undefined;
     readonly autoIndex: boolean;
 }
 
@@ -63,12 +66,21 @@ function isIndexFile(filePath: string): boolean {
     return /^index\.(mdx|md)$/i.test(base);
 }
 
-function isRootOrLocaleRoot(dirPath: string, i18n?: I18nConfig): boolean {
+function isRootOrLocaleRoot(
+    dirPath: string,
+    i18n?: I18nConfig,
+    versions?: VersionsConfig,
+): boolean {
     if (!dirPath) return true;
-    if (!i18n) return false;
     const segments = dirPath.split("/").filter(Boolean);
-    const { rest } = extractLocaleFromSegments(segments, i18n);
-    return rest.length === 0;
+    const afterLocale = i18n
+        ? extractLocaleFromSegments(segments, i18n).rest
+        : segments;
+    if (afterLocale.length === 0) return true;
+    const afterVersion = versions
+        ? extractVersionFromSegments(afterLocale, versions).rest
+        : afterLocale;
+    return afterVersion.length === 0;
 }
 
 function renderFolderMdxBody(children: readonly PageTreeNode[]): string {
@@ -151,7 +163,13 @@ export function buildAutoIndexPages(
             const parts = dir.split("/");
             for (let i = 1; i <= parts.length; i++) {
                 const ancestor = parts.slice(0, i).join("/");
-                if (!isRootOrLocaleRoot(ancestor, options.i18n)) {
+                if (
+                    !isRootOrLocaleRoot(
+                        ancestor,
+                        options.i18n,
+                        options.versions,
+                    )
+                ) {
                     candidateDirs.add(ancestor);
                 }
             }
@@ -198,6 +216,9 @@ export function buildAutoIndexPages(
         baseUrl: options.baseUrl,
         ...(options.title !== undefined ? { title: options.title } : {}),
         ...(options.i18n !== undefined ? { i18n: options.i18n } : {}),
+        ...(options.versions !== undefined
+            ? { versions: options.versions }
+            : {}),
         pages: [
             ...discovered.pages.map((p) => ({
                 filePath: p.filePath,

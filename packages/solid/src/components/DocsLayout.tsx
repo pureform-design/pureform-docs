@@ -10,7 +10,7 @@ import { createEffect, createSignal, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
-import { LocaleSelect, ThemeToggle } from "./Controls.js";
+import { LocaleSelect, ThemeToggle, VersionSelect } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
 import { Sidebar, SidebarNav } from "./Sidebar.js";
 
@@ -91,6 +91,7 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                             />
                         </span>
                     </Show>
+                    <VersionSelect />
                     <LocaleSelect />
                     <ThemeToggle />
                     {props.headerExtra}
