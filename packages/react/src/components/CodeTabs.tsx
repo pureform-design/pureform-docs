@@ -6,7 +6,7 @@ import {
     subscribeSyncedTab,
     writeSyncedTab,
 } from "@pureform-docs/core";
-import { Tabs } from "@pureform/react/tabs";
+import { MdxTab, MdxTabs, Tabs, useMdxTokens } from "@pureform-mdx/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useDocsSlots } from "../styling.js";
@@ -38,6 +38,7 @@ export interface CodeTabsProps {
  */
 export function CodeTabs(props: CodeTabsProps): ReactNode {
     const slots = useDocsSlots("docsCodeTabs", CODE_TABS_SLOTS);
+    const tokens = useMdxTokens();
     const values = props.items.map((item) => item.value);
 
     const [internalValue, setInternalValue] = useState<string>(() =>
@@ -74,9 +75,35 @@ export function CodeTabs(props: CodeTabsProps): ReactNode {
 
     if (props.items.length === 0) return null;
 
+    if (
+        props.value === undefined &&
+        !props.groupId &&
+        props.onValueChange === undefined
+    ) {
+        return (
+            <div className={slots.root}>
+                <MdxTabs
+                    items={props.items.map((item) => ({
+                        value: item.value,
+                        label: item.label ?? item.value,
+                    }))}
+                    defaultValue={props.defaultValue}
+                    aria-label={props["aria-label"] ?? "Code tabs"}
+                >
+                    {props.items.map((item) => (
+                        <MdxTab key={item.value} value={item.value}>
+                            <div className={slots.panel}>{item.content}</div>
+                        </MdxTab>
+                    ))}
+                </MdxTabs>
+            </div>
+        );
+    }
+
     return (
         <Tabs.Root
             variant="secondary"
+            scrollable
             value={activeValue}
             onValueChange={(details) => {
                 if (details.value) selectTab(details.value);
@@ -86,22 +113,28 @@ export function CodeTabs(props: CodeTabsProps): ReactNode {
         >
             <Tabs.List
                 aria-label={props["aria-label"] ?? props.groupId ?? "Code tabs"}
+                style={{
+                    width: "100%",
+                    justifyContent: "flex-start",
+                    paddingInlineStart: 0,
+                    borderBottom: `1px solid ${tokens.outlineVariant}`,
+                }}
             >
                 {props.items.map((item) => (
-                    <Tabs.Tab key={item.value} value={item.value}>
+                    <Tabs.Tab
+                        key={item.value}
+                        value={item.value}
+                        style={{ minWidth: 0, boxShadow: "none" }}
+                    >
                         <Tabs.Label>{item.label ?? item.value}</Tabs.Label>
                         <Tabs.Indicator />
                     </Tabs.Tab>
                 ))}
             </Tabs.List>
             {props.items.map((item) => (
-                <Tabs.Content
-                    key={item.value}
-                    value={item.value}
-                    className={slots.panel}
-                >
-                    {item.content}
-                </Tabs.Content>
+                <MdxTab key={item.value} value={item.value}>
+                    <div className={slots.panel}>{item.content}</div>
+                </MdxTab>
             ))}
         </Tabs.Root>
     );

@@ -5,6 +5,7 @@ import {
     type TypeTableInput,
     type TypeTableProperty,
 } from "@pureform-docs/core";
+import { Badge } from "@pureform-mdx/solid";
 import { Table } from "@pureform/solid/table";
 import { Text } from "@pureform/solid/text";
 import { For, Show, createMemo } from "solid-js";
@@ -91,7 +92,7 @@ export function TypeTable(props: TypeTableProps) {
                                             </span>
                                         </Show>
                                         <Show when={prop.deprecated}>
-                                            <span
+                                            <Badge
                                                 class="pf-docs-type-table-deprecated"
                                                 title={
                                                     typeof prop.deprecated ===
@@ -101,7 +102,7 @@ export function TypeTable(props: TypeTableProps) {
                                                 }
                                             >
                                                 Deprecated
-                                            </span>
+                                            </Badge>
                                         </Show>
                                     </Table.Cell>
                                     <Table.Cell>

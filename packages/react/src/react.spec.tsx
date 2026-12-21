@@ -110,6 +110,7 @@ function createTestRegistry(
         nativeSelect: stubSlots,
         plainTextarea: stubSlots,
         dataTable: stubSlots,
+        badge: stubSlots,
         scrim: stubSlots,
         searchBar: stubSlots,
         separator: stubSlots,

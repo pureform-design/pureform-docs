@@ -4,7 +4,7 @@ import {
     subscribeSyncedTab,
     writeSyncedTab,
 } from "@pureform-docs/core";
-import { Tabs } from "@pureform/solid/tabs";
+import { MdxTab, MdxTabs, Tabs, useMdxTokens } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 
@@ -37,6 +37,7 @@ export interface CodeTabsProps {
  */
 export function CodeTabs(props: CodeTabsProps): JSX.Element {
     const slots = useDocsSlots("docsCodeTabs", CODE_TABS_SLOTS);
+    const tokens = useMdxTokens();
 
     const [internalValue, setInternalValue] = createSignal(
         resolveInitialSyncedTab(
@@ -74,41 +75,87 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
         props.onValueChange?.(nextValue);
     };
 
+    const useUncontrolledMdxTabs = createMemo(
+        () =>
+            props.value === undefined &&
+            !props.groupId &&
+            props.onValueChange === undefined,
+    );
+
     return (
         <Show when={props.items.length > 0}>
-            <Tabs.Root
-                variant="secondary"
-                value={activeValue()}
-                onValueChange={(details) => {
-                    if (details.value) selectTab(details.value);
-                }}
-                class={slots().root}
-                data-group-id={props.groupId}
+            <Show
+                when={!useUncontrolledMdxTabs()}
+                fallback={
+                    <div class={slots().root}>
+                        <MdxTabs
+                            items={props.items.map((item) => ({
+                                value: item.value,
+                                label: item.label ?? item.value,
+                            }))}
+                            defaultValue={props.defaultValue}
+                            aria-label={props["aria-label"] ?? "Code tabs"}
+                        >
+                            <For each={props.items}>
+                                {(item) => (
+                                    <MdxTab value={item.value}>
+                                        <div class={slots().panel}>
+                                            {item.content}
+                                        </div>
+                                    </MdxTab>
+                                )}
+                            </For>
+                        </MdxTabs>
+                    </div>
+                }
             >
-                <Tabs.List
-                    aria-label={
-                        props["aria-label"] ?? props.groupId ?? "Code tabs"
-                    }
+                <Tabs.Root
+                    variant="secondary"
+                    scrollable
+                    value={activeValue()}
+                    onValueChange={(details) => {
+                        if (details.value) selectTab(details.value);
+                    }}
+                    class={slots().root}
+                    data-group-id={props.groupId}
                 >
+                    <Tabs.List
+                        aria-label={
+                            props["aria-label"] ?? props.groupId ?? "Code tabs"
+                        }
+                        style={{
+                            width: "100%",
+                            "justify-content": "flex-start",
+                            "padding-inline-start": "0",
+                            "border-bottom": `1px solid ${tokens().outlineVariant}`,
+                        }}
+                    >
+                        <For each={props.items}>
+                            {(item) => (
+                                <Tabs.Tab
+                                    value={item.value}
+                                    style={{
+                                        "min-width": "0",
+                                        "box-shadow": "none",
+                                    }}
+                                >
+                                    <Tabs.Label>
+                                        {item.label ?? item.value}
+                                    </Tabs.Label>
+                                    <Tabs.Indicator />
+                                </Tabs.Tab>
+                            )}
+                        </For>
+                    </Tabs.List>
                     <For each={props.items}>
                         {(item) => (
-                            <Tabs.Tab value={item.value}>
-                                <Tabs.Label>
-                                    {item.label ?? item.value}
-                                </Tabs.Label>
-                                <Tabs.Indicator />
-                            </Tabs.Tab>
+                            <MdxTab value={item.value}>
+                                <div class={slots().panel}>{item.content}</div>
+                            </MdxTab>
                         )}
                     </For>
-                </Tabs.List>
-                <For each={props.items}>
-                    {(item) => (
-                        <Tabs.Content value={item.value} class={slots().panel}>
-                            {item.content}
-                        </Tabs.Content>
-                    )}
-                </For>
-            </Tabs.Root>
+                </Tabs.Root>
+            </Show>
         </Show>
     );
 }
