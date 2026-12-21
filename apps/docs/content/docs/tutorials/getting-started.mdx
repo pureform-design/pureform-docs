@@ -1,0 +1,254 @@
+---
+title: Build your first docs site
+description: Go from an empty Vite project to a working Solid 2 documentation site with sidebar navigation, table of contents, and full-text search.
+---
+
+This tutorial walks a developer new to Pureform Docs through building a working Solid 2 single-page documentation site. By the end, you will have a local dev server rendering two MDX pages with automatic sidebar navigation, breadcrumbs, table of contents, dark-mode toggle, and `⌘K` search.
+
+## Prerequisites
+
+- **Bun 1.3+** or **Node.js 22+**
+- A Vite + TypeScript project with an `index.html` containing `<div id="root"></div>` and `<script type="module" src="/src/main.tsx"></script>`
+
+## 1. Install dependencies
+
+Install the Pureform Docs packages alongside `@pureform` and Solid 2:
+
+```sh
+bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset \
+  @pureform/solid @pureform/preset @pureform/bundler @pureform/css-adapter \
+  solid-js
+bun add -d vite @solidjs/vite-plugin typescript
+```
+
+## 2. Configure Pureform styling
+
+Create `pureform.config.ts` at the project root and register `docsComponents(helpers)` from `@pureform-docs/preset`:
+
+```ts
+import { docsComponents } from "@pureform-docs/preset";
+import { pureform } from "@pureform/preset";
+
+export default pureform({
+    components: ({ defaults, helpers }) => ({
+        ...defaults,
+        ...docsComponents(helpers),
+    }),
+});
+```
+
+Create `pureform.codegen.ts` next to it so Pureform's bundler keeps the docs component recipes:
+
+```ts
+import { DOCS_COMPONENT_NAMES } from "@pureform-docs/preset";
+import type { PureformPluginOptions } from "@pureform/bundler";
+import type { CssCodegenOptions } from "@pureform/css-adapter/codegen";
+
+export const codegen = {
+    target: "css",
+    imports: { allow: ["@pureform-docs/preset"] },
+    prune: { keep: DOCS_COMPONENT_NAMES },
+} satisfies PureformPluginOptions<CssCodegenOptions>;
+```
+
+## 3. Configure Vite and virtual module types
+
+Create `vite.config.ts`. Register `pureformDocs()` before `@solidjs/vite-plugin` and include `extensions: [".mdx", ".md"]` so Solid transforms compiled MDX JSX:
+
+```ts
+import { pureformDocs } from "@pureform-docs/vite";
+import pureform from "@pureform/bundler/vite";
+import solid from "@solidjs/vite-plugin";
+import { defineConfig } from "vite";
+
+import { codegen } from "./pureform.codegen.ts";
+
+export default defineConfig({
+    plugins: [
+        pureform(codegen),
+        pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            framework: "solid",
+        }),
+        solid({ extensions: [".mdx", ".md"] }),
+    ],
+});
+```
+
+Add `src/vite-env.d.ts` so TypeScript recognizes the `virtual:pureform-docs/*` modules:
+
+```ts
+/// <reference types="vite/client" />
+/// <reference types="@pureform-docs/vite/virtual" />
+```
+
+## 4. Write two MDX pages and `meta.json`
+
+Create `content/docs/meta.json` to control the sidebar order:
+
+```json
+{
+    "title": "My Docs",
+    "pages": ["index", "hello"]
+}
+```
+
+Create `content/docs/index.mdx`:
+
+```mdx
+---
+title: Welcome
+description: Landing page for my documentation site.
+---
+
+## Overview
+
+Your first Pureform Docs page is live.
+```
+
+Create `content/docs/hello.mdx`:
+
+```mdx
+---
+title: Hello World
+description: A second page to verify sidebar navigation and search.
+---
+
+## Next heading
+
+Open the search dialog with `⌘K` (or `Ctrl+K`) and type **heading** to jump here.
+```
+
+## 5. Render the docs shell
+
+Replace `src/main.tsx` with a Solid 2 entrypoint that wires `PureformProvider`, `DocsProvider`, `DocsLayout`, `DocsPage`, and static client-side search:
+
+```tsx
+import "@pureform/css-adapter/reset.css";
+import "../.pureform/styles.css";
+import {
+    createBuiltinSearchEngine,
+    createStaticSearchClient,
+    normalizeUrl,
+    type BuiltinSearchIndexData,
+} from "@pureform-docs/core";
+import {
+    createHashAdapter,
+    DocsLayout,
+    DocsPage,
+    DocsProvider,
+} from "@pureform-docs/solid";
+import { PureformProvider } from "@pureform/solid";
+import { render, type JSX } from "@solidjs/web";
+import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { serializedIndex } from "virtual:pureform-docs/search";
+import { source } from "virtual:pureform-docs/source";
+
+import { registry } from "../.pureform";
+
+interface MdxMod {
+    readonly default: () => JSX.Element;
+}
+
+const adapter = createHashAdapter("/docs");
+const searchClient = createStaticSearchClient(
+    () => serializedIndex as BuiltinSearchIndexData,
+    createBuiltinSearchEngine(),
+);
+
+function App() {
+    const pathname = adapter.usePathname();
+
+    const activePage = createMemo(() => {
+        const clean = normalizeUrl(pathname());
+        const rel = clean.startsWith(source.baseUrl)
+            ? clean.slice(source.baseUrl.length)
+            : clean;
+        const slugs = rel.split("/").filter(Boolean);
+        return source.getPage(slugs) ?? source.getPage([]);
+    });
+
+    const [Content, setContent] = createSignal<(() => JSX.Element) | undefined>(
+        undefined,
+    );
+
+    let requestId = 0;
+
+    createEffect(
+        () => activePage(),
+        (page) => {
+            const current = ++requestId;
+            if (!page) {
+                setContent(() => undefined);
+                return;
+            }
+            void (page.load() as Promise<MdxMod>).then((mod) => {
+                if (current === requestId) {
+                    setContent(() => mod.default);
+                }
+            });
+        },
+    );
+
+    return (
+        <PureformProvider registry={registry}>
+            <DocsProvider
+                adapter={adapter}
+                tree={source.getPageTree()}
+                searchClient={searchClient}
+            >
+                <DocsLayout title="My Docs">
+                    <Show
+                        when={activePage()}
+                        fallback={
+                            <DocsPage title="Not Found">
+                                <p>Page not found.</p>
+                            </DocsPage>
+                        }
+                    >
+                        {(page) => (
+                            <DocsPage
+                                title={page().data.title}
+                                description={page().data.description}
+                                toc={page().toc}
+                                full={page().data.full}
+                            >
+                                <Show when={Content()} keyed>
+                                    {(Comp) => <Comp />}
+                                </Show>
+                            </DocsPage>
+                        )}
+                    </Show>
+                </DocsLayout>
+            </DocsProvider>
+        </PureformProvider>
+    );
+}
+
+const root = document.getElementById("root");
+if (root) {
+    render(() => <App />, root);
+}
+```
+
+## 6. Run and verify
+
+Start the Vite dev server:
+
+```sh
+bun x vite
+```
+
+Open the printed local URL in your browser. You should see:
+
+1. **Welcome** rendered in the main column with **Overview** in the right-hand "On this page" table of contents.
+2. **Welcome** and **Hello World** in the left sidebar (or inside the slide-out menu drawer on mobile).
+3. Clicking **Hello World** updates the page, breadcrumbs, and previous/next footer links.
+4. Pressing `⌘K` (or `Ctrl+K`) opens the search dialog and returns **Hello World** when you search for `heading`.
+
+## Next steps
+
+- Learn how to structure folders, separators, and sidebar tabs in [Organize pages and navigation](/docs/how-to/organize-pages-and-navigation).
+- Deploy with SSR or a full-stack router using [Solid Start](/docs/how-to/use-with-solid-start) or [TanStack Start](/docs/how-to/use-with-tanstack-start).
+- Look up every Vite plugin and schema option in [Configuration and schemas](/docs/reference/configuration).

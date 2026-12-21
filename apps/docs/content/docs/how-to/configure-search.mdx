@@ -1,0 +1,124 @@
+---
+title: Configure full-text search
+description: Enable client-side static search or server-side search and swap between the built-in engine, Orama, and MiniSearch.
+---
+
+This guide shows how to wire search into `DocsProvider` and choose between static (client-side) search, remote (server-side) search, and third-party search engines.
+
+## Choose a search mode
+
+- **Static search** — Bundles or fetches the prebuilt search index in the browser. Works on any static host with zero server runtime.
+- **Server search** — Queries a `/api/search` endpoint handled by `createServerSearchHandler()` (or `createDocsMiddleware()`). Keeps large indexes off the client bundle.
+
+## Option A: Static client-side search (default)
+
+1. Ensure `search` is enabled in `vite.config.ts` (enabled by default as `"both"`):
+
+```ts
+pureformDocs({
+    dir: "content/docs",
+    baseUrl: "/docs",
+    search: { mode: "static" },
+});
+```
+
+2. Deserialize the virtual index and create a `SearchClient`:
+
+```ts
+import {
+    createBuiltinSearchEngine,
+    createStaticSearchClient,
+    type BuiltinSearchIndexData,
+} from "@pureform-docs/core";
+import { serializedIndex } from "virtual:pureform-docs/search";
+
+export const searchClient = createStaticSearchClient(
+    () => serializedIndex as BuiltinSearchIndexData,
+    createBuiltinSearchEngine(),
+);
+```
+
+3. Pass `searchClient` to `<DocsProvider searchClient={searchClient}>`.
+
+## Option B: Server-side search
+
+1. Expose the search handler on your server using `createDocsMiddleware()` (for Solid Start or TanStack Start) or `createServerSearchHandler()` directly:
+
+```ts
+import {
+    createBuiltinSearchEngine,
+    createServerSearchHandler,
+    type BuiltinSearchIndexData,
+} from "@pureform-docs/core";
+import { serializedIndex } from "virtual:pureform-docs/search";
+
+const engine = createBuiltinSearchEngine();
+void engine.deserialize(serializedIndex as BuiltinSearchIndexData);
+
+export const handleSearch = createServerSearchHandler(engine);
+```
+
+2. On the client, pass `createRemoteSearchClient()` to `<DocsProvider>`:
+
+```ts
+import { createRemoteSearchClient } from "@pureform-docs/core";
+
+export const searchClient = createRemoteSearchClient("/api/search");
+```
+
+## Swap the search engine (Orama or MiniSearch)
+
+Both `@pureform-docs/search-orama` and `@pureform-docs/search-minisearch` implement the same `SearchEngine` interface. You must use the **same engine** in `vite.config.ts` (to build and serialize the index) and at runtime (to deserialize and query it).
+
+### Using Orama
+
+1. Install the adapter:
+
+```sh
+bun add @pureform-docs/search-orama
+```
+
+2. Pass `createOramaSearchEngine()` in `vite.config.ts`:
+
+```ts
+import { createOramaSearchEngine } from "@pureform-docs/search-orama";
+import { pureformDocs } from "@pureform-docs/vite";
+
+pureformDocs({
+    dir: "content/docs",
+    search: {
+        engine: createOramaSearchEngine({ tolerance: 1 }),
+    },
+});
+```
+
+3. Use `createOramaSearchEngine()` when creating your client or server engine:
+
+```ts
+import { createStaticSearchClient } from "@pureform-docs/core";
+import { createOramaSearchEngine } from "@pureform-docs/search-orama";
+import { serializedIndex } from "virtual:pureform-docs/search";
+
+export const searchClient = createStaticSearchClient(
+    () => serializedIndex as any,
+    createOramaSearchEngine({ tolerance: 1 }),
+);
+```
+
+### Using MiniSearch
+
+1. Install the adapter:
+
+```sh
+bun add @pureform-docs/search-minisearch
+```
+
+2. Pass `createMiniSearchEngine({ fuzzy: 0.2, prefix: true })` to both `pureformDocs({ search: { engine } })` and `createStaticSearchClient(...)` (or `createServerSearchHandler(...)`).
+
+> **Common failure:** Mixing engines between build time and runtime (for example, indexing with the built-in engine in `vite.config.ts` and deserializing with Orama in the browser) throws a deserialization error or returns zero hits. Always instantiate the matching engine in both places.
+
+## Verify search
+
+Press `⌘K` (or `Ctrl+K`) in your running app and type a word from any page title or heading. Matching pages appear immediately and pressing Enter navigates to the selected hit.
+
+For full `SearchEngine`, `SearchClient`, and query parameter details, see [Core API](/docs/reference/core-api#search).

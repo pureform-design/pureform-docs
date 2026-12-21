@@ -1,0 +1,149 @@
+---
+title: Use Pureform Docs with Solid Start
+description: Integrate Pureform Docs with @solidjs/vite-plugin Start mode using TanStack Router, Solid Router, or a custom router.
+---
+
+This guide shows how to wire `@pureform-docs/solid-start` into a Solid 2 Start application with SSR, client-side routing, and server middleware for `/api/search`, `/llms.txt`, and raw `.md` routes.
+
+## 1. Install dependencies
+
+Install `@pureform-docs/solid-start` alongside `@pureform-docs/core`, `@pureform-docs/vite`, and `@pureform-docs/preset`:
+
+```sh
+bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid-start @pureform-docs/preset
+```
+
+## 2. Configure `vite.config.ts`
+
+Register `pureformDocs()` before `@solidjs/vite-plugin` and point `start.middleware` to your middleware module:
+
+```ts
+import { pureformDocs } from "@pureform-docs/vite";
+import pureform from "@pureform/bundler/vite";
+import solid from "@solidjs/vite-plugin";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { defineConfig } from "vite";
+
+import { codegen } from "./pureform.codegen.ts";
+
+export default defineConfig({
+    plugins: [
+        pureform(codegen),
+        pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            mdx: { framework: "solid" },
+            llms: { title: "My Docs" },
+        }),
+        tanstackRouter({ target: "solid", autoCodeSplitting: true }),
+        solid({
+            extensions: [".mdx", ".md"],
+            start: {
+                middleware: "./src/middleware.ts",
+                serverRenderSetup: "./src/setup.tsx",
+                renderMode: "async",
+                nodeServer: true,
+            },
+            ssr: true,
+        }),
+    ],
+});
+```
+
+> **Common failure:** If MDX files fail to compile with JSX syntax errors, verify that `extensions: [".mdx", ".md"]` is passed to `solid(...)` and that `pureformDocs()` runs **before** `solid(...)`.
+
+## 3. Create the shared docs module and server middleware
+
+Create `src/docs.ts`:
+
+```ts
+import {
+    createBuiltinSearchEngine,
+    createStaticSearchClient,
+    type BuiltinSearchIndexData,
+} from "@pureform-docs/core";
+import { serializedIndex } from "virtual:pureform-docs/search";
+import { source, tree } from "virtual:pureform-docs/source";
+
+export { source as docsSource, tree as docsTree };
+
+export const searchEngine = createBuiltinSearchEngine();
+void searchEngine.deserialize(serializedIndex as BuiltinSearchIndexData);
+
+export const searchClient = createStaticSearchClient(
+    () => serializedIndex as BuiltinSearchIndexData,
+    createBuiltinSearchEngine(),
+);
+```
+
+Create `src/middleware.ts` using `createDocsMiddleware()`:
+
+```ts
+import { createDocsMiddleware } from "@pureform-docs/solid-start";
+import type { StartMiddleware } from "@solidjs/vite-plugin";
+
+import { docsSource, searchEngine } from "./docs";
+
+const docsMiddleware = createDocsMiddleware({
+    source: docsSource,
+    searchEngine,
+    llmsOptions: { title: "My Docs" },
+});
+
+const middleware: StartMiddleware = async (event, next) => {
+    const response = await docsMiddleware(event, next);
+    return response ?? next();
+};
+
+export default [middleware] satisfies StartMiddleware[];
+```
+
+## 4. Choose your router adapter
+
+`@pureform-docs/solid-start` provides three adapter paths:
+
+### Branch A: `@tanstack/solid-router`
+
+```tsx
+import { DocsProvider } from "@pureform-docs/solid-start";
+import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
+
+const adapter = createTanStackRouterAdapter();
+// Pass adapter={adapter} to <DocsProvider>
+```
+
+### Branch B: `@solidjs/router`
+
+```tsx
+import { DocsProvider } from "@pureform-docs/solid-start";
+import { createSolidRouterAdapter } from "@pureform-docs/solid-start/solid-router";
+
+const adapter = createSolidRouterAdapter();
+// Pass adapter={adapter} to <DocsProvider>
+```
+
+### Branch C: Any other router
+
+```tsx
+import { createSolidStartAdapter } from "@pureform-docs/solid-start";
+
+const adapter = createSolidStartAdapter({
+    name: "my-router",
+    usePathname: () => () => myRouter.pathname(),
+    useNavigate: () => (url) => myRouter.push(url),
+});
+```
+
+## 5. Resolve pages and head tags
+
+In your catch-all docs route, use `resolveDocsRequest()` and `createDocsHeadTags()` (or `createDocsLoader()` / `createDocsHead()` when using TanStack Router) and render `<DocsLayout>` + `<DocsPage>`.
+
+## 6. Verify
+
+Run your dev server and check:
+
+1. `/docs` renders with SSR HTML and hydrates cleanly.
+2. `GET /api/search?query=docs` returns JSON hits.
+3. `GET /llms.txt` and `GET /docs.md` return plain-text Markdown.
+
+For every export in `@pureform-docs/solid-start`, see [Framework adapters](/docs/reference/framework-adapters#pureform-docssolid-start).

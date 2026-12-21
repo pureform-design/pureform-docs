@@ -1,0 +1,76 @@
+---
+title: Serve llms.txt and raw Markdown
+description: Emit build-time llms.txt, llms-full.txt, and per-page .md files or serve them dynamically through middleware.
+---
+
+This guide shows how to expose clean Markdown representations of your documentation for AI agents, crawlers, and CLI tools.
+
+## 1. Configure `llms` in Vite
+
+`llms` is enabled by default in `pureformDocs()`. Pass an `LlmsOptions` object to customize the title, description, and canonical `siteUrl`:
+
+```ts
+pureformDocs({
+    dir: "content/docs",
+    baseUrl: "/docs",
+    llms: {
+        title: "My Docs",
+        description: "Developer documentation for My Project.",
+        siteUrl: "https://docs.example.com",
+    },
+});
+```
+
+To disable emission completely, pass `llms: false`.
+
+## 2. Choose static emission or runtime handlers
+
+### Option A: Build-time static files (SPAs and static hosts)
+
+During `vite build`, `@pureform-docs/vite` emits the following files into your client output directory:
+
+- `/llms.txt` — Structured index of all pages in sidebar order with links to each `.md` file.
+- `/llms-full.txt` — Full concatenated Markdown corpus separated by `---`.
+- `/docs.md` and `/docs/<slug>.md` — Per-page raw Markdown files.
+
+You can also import the generated strings directly at build time via `virtual:pureform-docs/llms`:
+
+```ts
+import {
+    llmsFullTxt,
+    llmsTxt,
+    markdownBySlug,
+} from "virtual:pureform-docs/llms";
+```
+
+### Option B: Dynamic server middleware (Solid Start & TanStack Start)
+
+Mount `createDocsMiddleware()` from `@pureform-docs/solid-start` or `@pureform-docs/tanstack-start`, or wire `createLlmsHandler()` and `createMarkdownPageHandler()` from `@pureform-docs/core` into any Fetch-based server route:
+
+```ts
+import {
+    createLlmsHandler,
+    createMarkdownPageHandler,
+} from "@pureform-docs/core";
+import { source } from "virtual:pureform-docs/source";
+
+export const handleLlms = createLlmsHandler(source, {
+    title: "My Docs",
+    siteUrl: "https://docs.example.com",
+});
+
+export const handleMarkdown = createMarkdownPageHandler(source);
+```
+
+## 3. Verify
+
+After running `vite build` (or starting your Start dev server), check:
+
+```sh
+curl -s http://localhost:3000/llms.txt | head -n 20
+curl -s http://localhost:3000/docs.md | head -n 20
+```
+
+Confirm that `/llms.txt` lists your pages in `meta.json` order and each linked `.md` path returns HTTP 200 with `text/plain` or `text/markdown` content.
+
+For all `LlmsOptions` fields and core helpers, see [Core API](/docs/reference/core-api#llmstxt-and-markdown).

@@ -1,0 +1,119 @@
+---
+title: Customize styling, icons, and adapters
+description: Tune layout dimensions via @pureform-docs/preset, resolve frontmatter icons, override MDX components, or plug in a custom router adapter.
+---
+
+This guide shows how to customize the visual tokens, MDX component overrides, sidebar icons, and router integration of `@pureform-docs/solid` and `@pureform-docs/react`.
+
+## 1. Override layout dimensions in `pureform.config.ts`
+
+Pass `DocsPresetOptions` as the second argument to `docsComponents(helpers, options)`:
+
+```ts
+import { docsComponents } from "@pureform-docs/preset";
+import { pureform } from "@pureform/preset";
+
+export default pureform({
+    components: ({ defaults, helpers }) => ({
+        ...defaults,
+        ...docsComponents(helpers, {
+            sidebarWidth: "18rem",
+            tocWidth: "15rem",
+            headerHeight: "4rem",
+            maxWidth: "90rem",
+        }),
+    }),
+});
+```
+
+Keep `prune: { keep: DOCS_COMPONENT_NAMES }` in `pureform.codegen.ts` so Pureform's bundler never tree-shakes docs recipes when components are referenced dynamically.
+
+## 2. Resolve frontmatter and `meta.json` icons
+
+1. Set `icon: "book"` in page frontmatter or `meta.json`.
+2. Pass an `iconResolver` callback to `<DocsProvider>` that maps icon names to elements:
+
+```tsx
+import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { BookOpen, Rocket } from "lucide";
+
+const icons = {
+    book: BookOpen,
+    rocket: Rocket,
+};
+
+<DocsProvider
+    tree={tree}
+    iconResolver={(name) => {
+        const icon = icons[name as keyof typeof icons];
+        return icon ? <LucideIcon icon={icon} size={16} /> : null;
+    }}
+>
+    {children}
+</DocsProvider>;
+```
+
+`PageTree` renders the resolved icon inside `<Tree.Leading>` for both pages and folders.
+
+## 3. Add or override MDX components
+
+`DocsProvider` merges `@pureform-mdx`'s default components (`createMdxComponents()` and `docsComponents`) with any custom map you pass via `mdxComponents`:
+
+```tsx
+<DocsProvider
+    tree={tree}
+    mdxComponents={{
+        Callout: (props) => <MyCustomCallout {...props} />,
+    }}
+>
+    {children}
+</DocsProvider>
+```
+
+## 4. Customize the header actions
+
+Pass extra controls (such as a GitHub link or version badge) to `<DocsLayout headerExtra={...}>`:
+
+```tsx
+<DocsLayout
+    title="My Docs"
+    homeUrl="/docs"
+    headerExtra={<a href="https://github.com/my-org/my-repo">GitHub</a>}
+>
+    {children}
+</DocsLayout>
+```
+
+## 5. Implement a custom `FrameworkAdapter`
+
+If you use a router that does not have a built-in adapter, pass an object conforming to `FrameworkAdapter`:
+
+```tsx
+import type { SolidFrameworkAdapter } from "@pureform-docs/solid";
+
+const customAdapter: SolidFrameworkAdapter = {
+    name: "custom-router",
+    usePathname: () => () => myRouter.pathname(),
+    useNavigate: () => (href) => myRouter.navigate(href),
+    Link: (props) => (
+        <a
+            href={props.href}
+            class={props.class}
+            aria-current={props["aria-current"]}
+            onClick={(event) => {
+                props.onClick?.(event);
+                if (!event.defaultPrevented && !props.external) {
+                    event.preventDefault();
+                    myRouter.navigate(props.href);
+                }
+            }}
+        >
+            {props.children}
+        </a>
+    ),
+};
+```
+
+> **Common failure:** Forward `aria-current`, `class` (or `className` in React), `onClick`, and any spread rest attributes in your custom `Link`. Pureform's `Tree.Item` uses `as={Link}` and relies on forwarded attributes and event handlers for active styling and keyboard navigation.
+
+For all component props and preset options, see [UI components and preset](/docs/reference/ui-components).

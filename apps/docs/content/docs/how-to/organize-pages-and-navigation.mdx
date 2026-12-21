@@ -1,0 +1,76 @@
+---
+title: Organize pages and navigation
+description: Control sidebar ordering, folders, separators, external links, and root tabs with frontmatter and meta.json.
+---
+
+This guide shows how to structure a documentation directory so Pureform Docs builds the exact sidebar tree, breadcrumbs, and pagination order you want. It assumes you already have `pureformDocs()` configured in Vite.
+
+## 1. Add frontmatter to each MDX page
+
+Declare `title`, optional `description`, optional `icon`, and optional `full` (which hides the right-hand table of contents) at the top of each `.mdx` or `.md` file:
+
+```mdx
+---
+title: Authentication
+description: Issue and validate API tokens.
+icon: key
+full: false
+---
+```
+
+If you omit `title`, Pureform Docs humanizes the filename (for example, `api-tokens.mdx` becomes **Api Tokens**, and `index.mdx` becomes **Home**).
+
+## 2. Order pages with `meta.json`
+
+Place a `meta.json` file in any directory under your docs root to set its display title and explicit child order:
+
+```json
+{
+    "title": "Guides",
+    "defaultOpen": true,
+    "collapsible": true,
+    "pages": [
+        "index",
+        "getting-started",
+        "---Advanced---",
+        "...",
+        "!draft-notes",
+        "[GitHub](https://github.com/pureform-design/pureform-docs)"
+    ]
+}
+```
+
+Each entry in `pages` follows Fumadocs-compatible rules:
+
+- `"getting-started"` — Places a page or subfolder by slug.
+- `"..."` — Inserts all remaining unspecified pages and folders in alphabetical order.
+- `"!draft-notes"` — Excludes a page or folder from the sidebar tree.
+- `"---Advanced---"` — Renders a visual section separator.
+- `"[GitHub](https://...)"` — Adds an external link entry that opens in a new tab.
+
+> **Common failure:** `meta.json` is validated with a strict schema. Unknown keys throw `DocsSourceError` (`INVALID_META_JSON`) at dev/build time. See [Configuration and schemas](/docs/reference/configuration#metajson-schema) for the exact allowed fields.
+
+## 3. Group large docs into root sidebar tabs
+
+When a site covers multiple independent products or versions, mark each top-level folder's `meta.json` with `"root": true`:
+
+```json
+{
+    "title": "Core SDK",
+    "description": "Framework-agnostic primitives",
+    "root": true,
+    "pages": ["index", "source", "search"]
+}
+```
+
+When two or more root folders exist, `Sidebar` automatically renders a tab switcher at the top of the navigation panel and scopes the `PageTree` to the active root section.
+
+## 4. Verify your navigation tree
+
+Run `vite` and check:
+
+1. Pages appear in the exact order listed in `meta.json`.
+2. Breadcrumbs and the Previous/Next cards in `DocsFooter` follow the flattened tree order.
+3. Excluded (`!slug`) pages do not appear in the sidebar or pagination.
+
+For every `meta.json` and frontmatter field, see [Configuration and schemas](/docs/reference/configuration).

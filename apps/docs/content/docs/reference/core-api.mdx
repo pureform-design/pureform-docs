@@ -1,0 +1,78 @@
+---
+title: Core API
+description: Reference for @pureform-docs/core exports including source, page tree, navigation, search, i18n, and llms.txt helpers.
+---
+
+Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatures live in `@pureform-docs/core/dist/index.d.ts`.
+
+## Source and page tree
+
+- **`createDocsSource(input: DocsSourceInput): DocsSource`** — Validates frontmatter, `meta.json`, and `i18n`, indexes pages by slug and locale, and returns a `DocsSource`:
+  - `source.baseUrl` — Normalized base URL.
+  - `source.i18n` — Resolved `I18nConfig`, if configured.
+  - `source.getPage(slugs?, locale?)` — Resolves a `DocsPage` by slug array and optional locale (applying fallback rules).
+  - `source.getPages(locale?)` — Returns all pages for a locale.
+  - `source.getPageTree(locale?)` — Returns the `PageTreeRoot` for a locale.
+  - `source.getLanguages()` — Returns configured locale codes (or `[]` when i18n is disabled).
+  - `source.generateParams()` — Returns `{ slug, lang? }[]` for static prerendering.
+- **`buildPageTree(pages, metas, options?)`** — Standalone page tree builder used by `createDocsSource()`.
+- **`defineDocsConfig(config)`** — Identity helper providing TypeScript checking for `docs.config.ts`.
+
+## Schemas and errors
+
+- **`frontmatterSchema`**, **`metaJsonSchema`** — Zod schemas for MDX frontmatter and `meta.json`.
+- **`parseFrontmatter(input, filePath, fallbackSlug)`**, **`parseMetaJson(input, filePath)`** — Validators throwing `DocsSourceError` on failure.
+- **`humanizeSlug(slug)`** — Converts a filename or slug into a title-cased fallback label.
+- **`DocsSourceError`** — Error class with `code` (`"INVALID_META_JSON" | "INVALID_FRONTMATTER" | "DUPLICATE_SLUG" | "INVALID_I18N_CONFIG"`) and optional `filePath`.
+
+## Navigation helpers
+
+| Function | Description |
+| --- | --- |
+| `normalizeUrl(url)` | Strips trailing slashes while preserving `"/"`. |
+| `isActiveUrl(currentUrl, targetUrl, nested?)` | Checks exact equality by default; when `nested` is `true`, also matches child paths under `targetUrl`. |
+| `flattenTree(tree)` | Flattens a `PageTreeRoot` or node array into ordered internal `PageTreeItem[]`. |
+| `findBreadcrumbs(tree, url)` | Returns the ancestor trail (`BreadcrumbItem[]`) for `url`. |
+| `findNeighbour(tree, url)` | Returns `{ previous?, next? }` from the flattened tree order. |
+| `getSidebarTabs(tree)` | Extracts folders marked `root: true` into `SidebarTab[]`. |
+
+## Search
+
+- **`createBuiltinSearchEngine()`** — Zero-dependency inverted-index `SearchEngine<BuiltinSearchIndexData>` with title, heading, description, and body scoring.
+- **`extractSearchDocument(page, options?)`** — Converts a `DocsPage` into a `SearchDocument` (stripping Markdown syntax).
+- **`stripMarkdown(markdown)`** — Strips frontmatter, code fences, links, and formatting from raw Markdown.
+- **`createStaticSearchClient(loadIndex, engine)`** — Lazily deserializes a serialized index in the browser and returns a `SearchClient`.
+- **`createRemoteSearchClient(endpoint = "/api/search")`** — Queries a server search endpoint via `fetch` with `query`, `locale`, `tag`, and `limit` query params.
+- **`createServerSearchHandler(engine)`** — Returns a Web Fetch `(request: Request) => Promise<Response>` handler returning JSON `SearchHit[]` with `cache-control: public, max-age=60`.
+
+### Optional search engine packages
+
+| Package | Factory | Options |
+| --- | --- | --- |
+| `@pureform-docs/search-orama` | `createOramaSearchEngine(options?)` | `language?: string`, `tolerance?: number` |
+| `@pureform-docs/search-minisearch` | `createMiniSearchEngine(options?)` | `fuzzy?: number \| boolean` (default `0.2`), `prefix?: boolean` (default `true`) |
+
+## Internationalization
+
+- **`validateI18nConfig(i18n)`** — Validates that `languages` is non-empty and includes `defaultLanguage`.
+- **`resolveLocale(locale, i18n)`** — Resolves a requested locale to a supported code or `defaultLanguage`.
+- **`extractLocaleFromSegments(segments, i18n)`** — Splits a leading locale segment from a path segment array.
+- **`buildPageUrl(baseUrl, slugs, locale?, i18n?)`** — Builds a normalized URL honoring `hideLocale`.
+- **`normalizeBaseUrl(baseUrl?)`** — Normalizes a base URL prefix.
+
+## `llms.txt` and Markdown
+
+- **`buildLlmsTxt(source, options?)`** — Generates a Markdown index ordered by the page tree.
+- **`buildLlmsFullTxt(source, options?)`** — Generates the concatenated full-text corpus.
+- **`createLlmsHandler(source, options?)`** — Web Fetch handler serving `/llms.txt` and `/llms-full.txt` (`text/plain; charset=utf-8`, `max-age=300`), supporting `?locale=`.
+- **`createMarkdownPageHandler(source)`** — Web Fetch handler resolving `<page>.md` requests to raw Markdown (`404` when no page matches).
+
+### `LlmsOptions`
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | Root page tree title or `"Docs"` | Top-level `#` heading in `llms.txt`. |
+| `description` | `string` | `undefined` | Blockquote summary under the heading. |
+| `siteUrl` | `string` | `undefined` | Origin prepended to relative page and `.md` URLs. |
+| `locale` | `string` | Default locale | Locale to serialize. |
+| `markdownExtension` | `string` | `".md"` | Suffix appended to page URLs in `llms.txt`. |

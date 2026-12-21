@@ -1,0 +1,56 @@
+---
+title: Framework adapters
+description: Reference for @pureform-docs/solid-start, @pureform-docs/tanstack-start, @pureform-docs/tanstack-start-react, and @pureform-docs/tanstack-start-solid.
+---
+
+Hand-written summary of the meta-framework integration packages. Authoritative TypeScript types live in each package's `dist/index.d.ts`.
+
+## `@pureform-docs/solid-start`
+
+Router-agnostic Solid 2 Start integration. Re-exports all UI components and adapters from `@pureform-docs/solid`.
+
+### Root entrypoint (`@pureform-docs/solid-start`)
+
+| Export | Description |
+| --- | --- |
+| `createSolidStartAdapter(options)` | Builds a `SolidFrameworkAdapter` from `{ name?, usePathname, useNavigate, Link? }`. Generates a default `<a>` link wired to `useNavigate()` when `Link` is omitted. |
+| `createDocsMiddleware(options)` | Fetch-compatible middleware serving `GET`/`HEAD` requests for `searchPath` (default `"/api/search"`), `"/llms.txt"`, `"/llms-full.txt"`, and `<page>.md`. Calls `next()` otherwise. |
+| `resolveDocsRequest(source, requestOrUrl, locale?)` | Resolves a `Request`, `URL`, or pathname string into `{ pathname, slugs, locale?, page }`. |
+| `createDocsHeadTags(page, options?)` | Returns `DocsHeadTag[]` (`title`, `og:title`, `description`, `og:description`). Options: `{ siteTitle?, titleSeparator? }` (default `" — "`). |
+| `createDocsSearchRouteHandlers(engine)` | Returns `{ GET: ({ request }) => Response }` for search. |
+| `createDocsLlmsRouteHandlers(source, options?)` | Returns `{ GET: ({ request }) => Response }` for `llms.txt` / `llms-full.txt`. |
+| `createDocsMarkdownRouteHandlers(source)` | Returns `{ GET: ({ request }) => Response }` for per-page `.md`. |
+| `createDocsApiHandlers(options)` | Bundles `{ search?, llms, markdown }` route handlers. |
+
+### Router subpaths
+
+- **`@pureform-docs/solid-start/tanstack-router`** — Exports `createTanStackRouterAdapter()` wired to `@tanstack/solid-router` v2 with `activeOptions={{ exact: true }}`.
+- **`@pureform-docs/solid-start/solid-router`** — Exports `createSolidRouterAdapter()` wired to `@solidjs/router` v2.
+
+## `@pureform-docs/tanstack-start`
+
+Shared framework-agnostic TanStack Start helpers (re-exported by both `@pureform-docs/tanstack-start-react` and `@pureform-docs/tanstack-start-solid`).
+
+| Export | Description |
+| --- | --- |
+| `parseSplatSlug(splat?)` | Splits a TanStack Router `_splat` param into trimmed, non-empty slug segments. |
+| `createDocsLoader(source, options?)` | Returns a TanStack Router loader returning `{ page, slugs, url, neighbours, breadcrumbs }` with `page.load` stripped for SSR serialization. Calls `options.onNotFound(slugs)` or throws `DocsNotFoundError` (`status: 404`) when missing. |
+| `DocsNotFoundError` | Error class with `status = 404` and `slugs: readonly string[]`. |
+| `createDocsHead(page, options?)` | Returns `{ meta }` for TanStack Router `head()` (`title`, `og:title`, `description`, `og:description`, and `og:url` when `baseUrl` is set). Options: `{ siteTitle?, baseUrl? }`. |
+| `createDocsMiddleware(options)` | Middleware handler for `createMiddleware().server(...)` serving `/api/search`, `/llms.txt`, `/llms-full.txt`, and `<page>.md`. |
+| `createDocsSearchRouteHandlers(engine)` | `{ GET }` server route handler for search. |
+| `createDocsLlmsRouteHandlers(source, options?)` | `{ GET }` server route handler for `llms.txt` and `llms-full.txt`. |
+| `createDocsMarkdownRouteHandlers(source)` | `{ GET }` server route handler for raw `.md` pages. |
+| `createDocsApiHandlers(options)` | Bundles `{ search?, llms, markdown }` handlers. |
+
+## `@pureform-docs/tanstack-start-react`
+
+Re-exports `@pureform-docs/tanstack-start` plus `DocsProvider`, `DocsLayout`, `DocsPage`, `useDocsContext`, and adds:
+
+- **`createTanStackStartReactAdapter()`** — Returns a `ReactFrameworkAdapter` wired to `@tanstack/react-router` (`useRouterState`, `useNavigate`, and `<Link activeOptions={{ exact: true }}>`).
+
+## `@pureform-docs/tanstack-start-solid`
+
+Re-exports `@pureform-docs/tanstack-start` plus `DocsProvider`, `DocsLayout`, `DocsPage`, `useDocsContext`, and adds:
+
+- **`createTanStackStartSolidAdapter()`** — Returns a `SolidFrameworkAdapter` wired to `@tanstack/solid-router` (`useLocation`, `useNavigate`, and `<Link activeOptions={{ exact: true }}>`).

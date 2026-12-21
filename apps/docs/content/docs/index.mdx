@@ -1,17 +1,41 @@
 ---
-title: Introduction
-description: Overview of Pureform Docs — a framework-agnostic MDX documentation framework.
+title: Documentation
+description: Start learning, complete a task, look up an API, or understand how Pureform Docs works.
 ---
 
-Pureform Docs is a modular, Fumadocs-inspired documentation framework built on top of `@pureform/*` and `@pureform-mdx/*`.
+Pureform Docs is a framework-agnostic MDX documentation framework built on `@pureform` and `@pureform-mdx`. It targets Solid 2 (standalone SPA/SSR and Solid Start) and TanStack Start (React 19 and Solid 2).
 
-## Core Architecture
+Choose a section based on what you need right now:
 
-Pureform Docs separates content indexing, Vite bundling, search engines, UI kits, and router/start adapters into clean, composable packages:
+## Tutorials
 
-- **`@pureform-docs/core`** — Framework-agnostic source loader, page tree builder, navigation helpers, frontmatter/meta schemas, built-in search engine, i18n, and `llms.txt` generators.
-- **`@pureform-docs/vite`** — Vite plugin combining `@pureform-mdx/vite` with virtual modules (`virtual:pureform-docs/source`, `virtual:pureform-docs/search`, `virtual:pureform-docs/llms`) and build-time static artifacts.
-- **`@pureform-docs/search-orama` & `@pureform-docs/search-minisearch`** — Optional search engine adapters conforming to the core `SearchEngine` contract.
-- **`@pureform-docs/solid` & `@pureform-docs/react`** — Full documentation UI kits (`DocsProvider`, `DocsLayout`, `DocsPage`, `Sidebar`, `PageTree`, `Toc`, `Breadcrumbs`, `SearchDialog`, `DocsFooter`) parameterized over a tiny `FrameworkAdapter`.
-- **`@pureform-docs/solid-start`** — Router-agnostic Solid 2 Start integration with optional subpaths for `@tanstack/solid-router` and `@solidjs/router`.
-- **`@pureform-docs/tanstack-start`, `@pureform-docs/tanstack-start-react`, `@pureform-docs/tanstack-start-solid`** — Shared TanStack Start route loaders, head builders, and server handlers, re-exported by framework-specific entry packages.
+New to Pureform Docs and want a working site from scratch:
+
+- [Build your first docs site](/docs/tutorials/getting-started) — Install Pureform Docs, configure Vite and Pureform styling, write MDX pages, and enable full-text search.
+
+## How-to guides
+
+Already have a project and want to complete a specific task:
+
+- [Organize pages and navigation](/docs/how-to/organize-pages-and-navigation) — Configure frontmatter, `meta.json` ordering, separators, external links, and root sidebar tabs.
+- [Configure full-text search](/docs/how-to/configure-search) — Use static or server search and swap between the built-in engine, Orama, and MiniSearch.
+- [Use Pureform Docs with Solid Start](/docs/how-to/use-with-solid-start) — Integrate with `@tanstack/solid-router`, `@solidjs/router`, or a custom router plus `createDocsMiddleware()`.
+- [Use Pureform Docs with TanStack Start](/docs/how-to/use-with-tanstack-start) — Wire route loaders, head metadata, and middleware for React 19 or Solid 2.
+- [Customize styling, icons, and adapters](/docs/how-to/customize-styling-and-ui) — Override layout tokens, pass custom MDX components or icons, and build a custom `FrameworkAdapter`.
+- [Configure internationalization (i18n)](/docs/how-to/configure-i18n) — Serve multi-language documentation with locale fallbacks and `LocaleSelect`.
+- [Serve llms.txt and raw Markdown](/docs/how-to/serve-llms-txt-and-markdown) — Configure build-time emission or runtime handlers for AI agents and tooling.
+
+## Reference
+
+Look up exact options, schemas, components, and exports:
+
+- [Configuration and schemas](/docs/reference/configuration) — `pureformDocs()` Vite options, `docs.config.ts`, virtual modules, frontmatter, and `meta.json`.
+- [Core API](/docs/reference/core-api) — `@pureform-docs/core` source, navigation, search, i18n, and `llms.txt` exports.
+- [UI components and preset](/docs/reference/ui-components) — `@pureform-docs/solid`, `@pureform-docs/react`, and `@pureform-docs/preset`.
+- [Framework adapters](/docs/reference/framework-adapters) — `@pureform-docs/solid-start`, `@pureform-docs/tanstack-start`, `@pureform-docs/tanstack-start-react`, and `@pureform-docs/tanstack-start-solid`.
+
+## Explanation
+
+Understand how the pieces fit together and why they are designed that way:
+
+- [Architecture and design trade-offs](/docs/explanation/architecture) — Package layering, virtual modules, token-based styling, and current limits.

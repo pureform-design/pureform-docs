@@ -57,7 +57,7 @@ function HomePage() {
                 </Link>
                 <Link
                     to="/docs/$"
-                    params={{ _splat: "guides/getting-started" }}
+                    params={{ _splat: "tutorials/getting-started" }}
                 >
                     <Button variant="outlined" label="Getting Started" />
                 </Link>

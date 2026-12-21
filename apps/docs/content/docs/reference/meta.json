@@ -1,0 +1,9 @@
+{
+    "title": "Reference",
+    "pages": [
+        "configuration",
+        "core-api",
+        "ui-components",
+        "framework-adapters"
+    ]
+}

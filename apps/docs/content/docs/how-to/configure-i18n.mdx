@@ -1,0 +1,75 @@
+---
+title: Configure internationalization (i18n)
+description: Organize multi-language MDX content, configure locale URL prefixes and fallbacks, and render the locale switcher.
+---
+
+This guide shows how to serve documentation in multiple languages using `I18nConfig`, locale-prefixed directories, and `<LocaleSelect />`.
+
+## 1. Structure content by locale
+
+Place each language in a top-level folder named after its locale code under your docs directory:
+
+```text
+content/docs/
+  en/
+    meta.json
+    index.mdx
+    guides/
+      getting-started.mdx
+  ja/
+    meta.json
+    index.mdx
+```
+
+When a page exists in `en/` but not yet in `ja/`, Pureform Docs falls back to the default language automatically unless you set `fallbackLanguage: false`.
+
+## 2. Enable `i18n` in Vite or `docs.config.ts`
+
+Add the `i18n` block to `pureformDocs()` (or `defineDocsConfig()`):
+
+```ts
+pureformDocs({
+    dir: "content/docs",
+    baseUrl: "/docs",
+    i18n: {
+        languages: ["en", "ja"],
+        defaultLanguage: "en",
+        hideLocale: "default-locale",
+        fallbackLanguage: "en",
+    },
+});
+```
+
+With `hideLocale: "default-locale"` (the default), English pages resolve at `/docs/...` and Japanese pages resolve at `/ja/docs/...`.
+
+> **Common failure:** `defaultLanguage` must be present in `languages`. Otherwise `createDocsSource()` throws `DocsSourceError` (`INVALID_I18N_CONFIG`).
+
+## 3. Pass locale state to `DocsProvider`
+
+Load the locale-specific page tree from `source.getPageTree(locale)` and pass `locale`, `languages`, and `onLocaleChange` to `<DocsProvider>`:
+
+```tsx
+<DocsProvider
+    adapter={adapter}
+    tree={source.getPageTree(currentLocale())}
+    searchClient={searchClient}
+    locale={currentLocale()}
+    languages={source.getLanguages()}
+    onLocaleChange={(nextLocale) => {
+        const nextPage = source.getPage(currentSlugs(), nextLocale);
+        if (nextPage) navigate(nextPage.url);
+    }}
+>
+    {children}
+</DocsProvider>
+```
+
+When `languages` has more than one entry, `DocsLayout` automatically renders `<LocaleSelect />` in the header, and `SearchDialog` scopes queries to `ctx.locale()`.
+
+## 4. Verify
+
+1. Switch languages in the header selector and confirm the URL and sidebar tree update.
+2. Visit a page that only exists in the default language while viewing another locale and confirm it falls back cleanly.
+3. Open `⌘K` search and verify results are filtered to the active locale.
+
+For all `I18nConfig` fields and URL helpers, see [Configuration and schemas](/docs/reference/configuration) and [Core API](/docs/reference/core-api#internationalization).

@@ -1,0 +1,173 @@
+---
+title: Use Pureform Docs with TanStack Start
+description: Integrate Pureform Docs with TanStack Start for React 19 or Solid 2 using route loaders, head builders, and server middleware.
+---
+
+This guide shows how to add Pureform Docs to a TanStack Start application using `@pureform-docs/tanstack-start-react` (React 19) or `@pureform-docs/tanstack-start-solid` (Solid 2). Both entry packages re-export all shared helpers from `@pureform-docs/tanstack-start`.
+
+## 1. Install dependencies
+
+### Branch A: React 19
+
+```sh
+bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/tanstack-start-react @pureform-docs/preset
+```
+
+### Branch B: Solid 2
+
+```sh
+bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/tanstack-start-solid @pureform-docs/preset
+```
+
+## 2. Configure `vite.config.ts`
+
+Register `pureformDocs()` before `tanstackStart()` and your framework plugin:
+
+### React 19 (`vite.config.ts`)
+
+```ts
+import { pureformDocs } from "@pureform-docs/vite";
+import pureform from "@pureform/bundler/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+import { codegen } from "./pureform.codegen.ts";
+
+export default defineConfig({
+    plugins: [
+        pureform(codegen),
+        pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            framework: "react",
+        }),
+        tanstackStart(),
+        react(),
+    ],
+});
+```
+
+### Solid 2 (`vite.config.ts`)
+
+```ts
+import { pureformDocs } from "@pureform-docs/vite";
+import pureform from "@pureform/bundler/vite";
+import solid from "@solidjs/vite-plugin";
+import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
+import { defineConfig } from "vite";
+
+import { codegen } from "./pureform.codegen.ts";
+
+export default defineConfig({
+    plugins: [
+        pureform(codegen),
+        pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            framework: "solid",
+        }),
+        tanstackStart(),
+        solid({ extensions: [".mdx", ".md"] }),
+    ],
+});
+```
+
+## 3. Wrap your root layout in `DocsProvider`
+
+In `src/routes/__root.tsx`, wrap `<Outlet />` with `<PureformProvider registry={registry}>` and `<DocsProvider>`:
+
+- For React 19, pass `adapter={createTanStackStartReactAdapter()}` from `@pureform-docs/tanstack-start-react`.
+- For Solid 2, pass `adapter={createTanStackStartSolidAdapter()}` from `@pureform-docs/tanstack-start-solid`.
+
+## 4. Create the catch-all route (`src/routes/docs/$.tsx`)
+
+Use `createDocsLoader()` and `createDocsHead()` so TanStack Start serializes page metadata across SSR and populates `<title>` and Open Graph tags:
+
+```tsx
+import {
+    createDocsHead,
+    createDocsLoader,
+    DocsLayout,
+    DocsPage,
+} from "@pureform-docs/tanstack-start-react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { type ComponentType, type ReactNode, useEffect, useState } from "react";
+import { source } from "virtual:pureform-docs/source";
+
+const loadDocs = createDocsLoader(source, {
+    onNotFound: () => {
+        throw notFound();
+    },
+});
+
+export const Route = createFileRoute("/docs/$")({
+    loader: ({ params }) => loadDocs({ params }),
+    head: ({ loaderData }) =>
+        createDocsHead(loaderData?.page, {
+            siteTitle: "My Docs",
+        }),
+    component: DocsCatchAllPage,
+});
+
+function DocsCatchAllPage(): ReactNode {
+    const data = Route.useLoaderData();
+    const [Content, setContent] = useState<ComponentType | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        const page = source.getPage(data.slugs);
+        if (!page) return;
+        void page.load().then((mod: unknown) => {
+            if (!active) return;
+            const resolved = mod as { default?: ComponentType };
+            setContent(() => resolved.default ?? null);
+        });
+        return () => {
+            active = false;
+        };
+    }, [data.slugs]);
+
+    return (
+        <DocsLayout title="My Docs">
+            <DocsPage
+                title={data.page.data.title}
+                description={data.page.data.description}
+                toc={data.page.toc}
+            >
+                {Content ? <Content /> : null}
+            </DocsPage>
+        </DocsLayout>
+    );
+}
+```
+
+> **Common failure:** `DocsPage.load` is a function and cannot be serialized by TanStack Router loaders. `createDocsLoader()` strips `load` automatically; always look up `source.getPage(data.slugs)` in the component to load the MDX module.
+
+## 5. Add server middleware (optional)
+
+To serve `/api/search`, `/llms.txt`, `/llms-full.txt`, and `<page>.md` dynamically from TanStack Start's server runtime, wrap `createDocsMiddleware()` inside `createMiddleware().server(...)`:
+
+```ts
+import { createDocsMiddleware } from "@pureform-docs/tanstack-start";
+import { createMiddleware } from "@tanstack/react-start";
+import { source } from "virtual:pureform-docs/source";
+
+export const docsMiddleware = createMiddleware().server(
+    createDocsMiddleware({
+        source,
+        searchEngine,
+        llmsOptions: { title: "My Docs" },
+    }),
+);
+```
+
+## 6. Verify
+
+Run `vite dev` and navigate to `/docs` and a nested page like `/docs/guides/routing`. Confirm that:
+
+1. Only the active sidebar item is highlighted (the TanStack adapters use exact link matching).
+2. `<title>` updates on each route via `createDocsHead()`.
+3. Unknown slugs under `/docs/` render TanStack Router's `notFound()` boundary.
+
+For all TanStack Start exports, see [Framework adapters](/docs/reference/framework-adapters#pureform-docstanstack-start).

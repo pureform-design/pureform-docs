@@ -1,0 +1,12 @@
+{
+    "title": "How-to Guides",
+    "pages": [
+        "organize-pages-and-navigation",
+        "configure-search",
+        "use-with-solid-start",
+        "use-with-tanstack-start",
+        "customize-styling-and-ui",
+        "configure-i18n",
+        "serve-llms-txt-and-markdown"
+    ]
+}
