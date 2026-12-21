@@ -118,7 +118,6 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
                 }
             >
                 <Tabs.Root
-                    variant="secondary"
                     scrollable
                     value={activeValue()}
                     onValueChange={(details) => {
