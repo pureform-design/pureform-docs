@@ -1,5 +1,6 @@
 import {
     createBuiltinSearchEngine,
+    createChromeAskAiClient,
     createStaticSearchClient,
     type BuiltinSearchIndexData,
 } from "@pureform-docs/core";
@@ -15,3 +16,10 @@ export const searchClient = createStaticSearchClient(
     () => serializedIndex as BuiltinSearchIndexData,
     createBuiltinSearchEngine(),
 );
+
+export const chromeAiClient = createChromeAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown: (url) =>
+        source.getPages().find((page) => page.url === url)?.raw,
+});

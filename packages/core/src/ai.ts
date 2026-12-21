@@ -1,4 +1,5 @@
 import { normalizeUrl } from "./nav.js";
+import type { SearchClient } from "./types.js";
 
 export type AskAiRole = "user" | "assistant";
 
@@ -257,6 +258,356 @@ export function createFetchAskAiClient(
             }
 
             return { text, citations };
+        },
+    };
+}
+
+export type ChromeAiAvailability =
+    | "available"
+    | "downloadable"
+    | "downloading"
+    | "unavailable";
+
+export interface ChromeLanguageModelPromptMessage {
+    readonly role: "system" | "user" | "assistant";
+    readonly content: string;
+}
+
+export interface ChromeLanguageModelSession {
+    promptStreaming(
+        input: string,
+        options?: { readonly signal?: AbortSignal | undefined },
+    ): ReadableStream<string> | AsyncIterable<string>;
+    prompt?(
+        input: string,
+        options?: { readonly signal?: AbortSignal | undefined },
+    ): Promise<string>;
+    destroy?(): void;
+}
+
+export interface ChromeLanguageModelCreateOptions {
+    readonly initialPrompts?:
+        | readonly ChromeLanguageModelPromptMessage[]
+        | undefined;
+    readonly systemPrompt?: string | undefined;
+    readonly signal?: AbortSignal | undefined;
+    readonly temperature?: number | undefined;
+    readonly topK?: number | undefined;
+}
+
+export interface ChromeLanguageModelFactory {
+    availability?(): Promise<string>;
+    capabilities?(): Promise<{ readonly available?: string | undefined }>;
+    create(
+        options?: ChromeLanguageModelCreateOptions,
+    ): Promise<ChromeLanguageModelSession>;
+}
+
+interface ResolvedChromeLanguageModel {
+    readonly factory: ChromeLanguageModelFactory;
+    readonly legacy: boolean;
+}
+
+function resolveChromeLanguageModel(
+    override?: ChromeLanguageModelFactory,
+): ResolvedChromeLanguageModel | undefined {
+    if (override) {
+        return {
+            factory: override,
+            legacy:
+                typeof override.availability !== "function" &&
+                typeof override.capabilities === "function",
+        };
+    }
+
+    const g = globalThis as unknown as {
+        readonly LanguageModel?: ChromeLanguageModelFactory | undefined;
+        readonly ai?:
+            | {
+                  readonly languageModel?:
+                      | ChromeLanguageModelFactory
+                      | undefined;
+              }
+            | undefined;
+    };
+
+    if (g.LanguageModel && typeof g.LanguageModel.create === "function") {
+        return { factory: g.LanguageModel, legacy: false };
+    }
+
+    if (
+        g.ai?.languageModel &&
+        typeof g.ai.languageModel.create === "function"
+    ) {
+        return { factory: g.ai.languageModel, legacy: true };
+    }
+
+    return undefined;
+}
+
+function normalizeChromeAvailability(
+    raw: string | undefined,
+): ChromeAiAvailability {
+    if (raw === "available" || raw === "readily") return "available";
+    if (raw === "downloadable" || raw === "after-download") {
+        return "downloadable";
+    }
+    if (raw === "downloading") return "downloading";
+    return "unavailable";
+}
+
+/**
+ * Inspect Chrome's built-in Prompt API (`LanguageModel` / legacy `ai.languageModel`)
+ * availability in the current browser runtime.
+ */
+export async function getChromeAiAvailability(
+    languageModel?: ChromeLanguageModelFactory,
+): Promise<ChromeAiAvailability> {
+    const resolved = resolveChromeLanguageModel(languageModel);
+    if (!resolved) return "unavailable";
+
+    try {
+        if (typeof resolved.factory.availability === "function") {
+            return normalizeChromeAvailability(
+                await resolved.factory.availability(),
+            );
+        }
+        if (typeof resolved.factory.capabilities === "function") {
+            const caps = await resolved.factory.capabilities();
+            return normalizeChromeAvailability(caps?.available);
+        }
+        return "available";
+    } catch {
+        return "unavailable";
+    }
+}
+
+/**
+ * Returns `true` when Chrome's built-in Prompt API is usable (`"available"`,
+ * `"downloadable"`, or `"downloading"`).
+ */
+export async function isChromeAiAvailable(
+    languageModel?: ChromeLanguageModelFactory,
+): Promise<boolean> {
+    return (await getChromeAiAvailability(languageModel)) !== "unavailable";
+}
+
+export interface ChromeAskAiClientOptions {
+    /** Static or remote `SearchClient` used to retrieve relevant docs pages in the browser. */
+    readonly searchClient?: SearchClient | undefined;
+    /** Optional resolver returning raw markdown for a matched page URL. */
+    readonly getPageMarkdown?:
+        | ((url: string) => Promise<string | undefined> | string | undefined)
+        | undefined;
+    /** Site title injected into the grounding system prompt. */
+    readonly siteTitle?: string | undefined;
+    /** Additional instructions appended to the system prompt. */
+    readonly systemPrompt?: string | undefined;
+    /** Maximum number of documentation pages included in context (default `4`). */
+    readonly maxContextPages?: number | undefined;
+    /** Maximum total characters of documentation context (default `10000`). */
+    readonly maxContextChars?: number | undefined;
+    /** Sampling temperature override for `LanguageModel.create`. */
+    readonly temperature?: number | undefined;
+    /** Top-K override for `LanguageModel.create`. */
+    readonly topK?: number | undefined;
+    /** Optional `LanguageModel` implementation override (useful for tests). */
+    readonly languageModel?: ChromeLanguageModelFactory | undefined;
+}
+
+async function* iterateChunks(
+    source: ReadableStream<string> | AsyncIterable<string>,
+): AsyncGenerator<string> {
+    if (
+        typeof (source as ReadableStream<string>).getReader === "function" &&
+        !(Symbol.asyncIterator in source)
+    ) {
+        const reader = (source as ReadableStream<string>).getReader();
+        try {
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (typeof value === "string") yield value;
+            }
+        } finally {
+            reader.releaseLock();
+        }
+        return;
+    }
+
+    for await (const chunk of source as AsyncIterable<string>) {
+        if (typeof chunk === "string") yield chunk;
+    }
+}
+
+/**
+ * Create a zero-backend `AskAiClient` powered by Chrome's built-in Prompt API
+ * (`LanguageModel` / Gemini Nano) grounded with client-side documentation search.
+ */
+export function createChromeAskAiClient(
+    options: ChromeAskAiClientOptions = {},
+): AskAiClient {
+    const maxContextPages = options.maxContextPages ?? 4;
+    const maxContextChars = options.maxContextChars ?? 10_000;
+
+    return {
+        async ask(request, callOptions) {
+            const resolved = resolveChromeLanguageModel(options.languageModel);
+            if (!resolved) {
+                throw new Error(
+                    "Chrome Built-in AI (LanguageModel) is not available in this browser.",
+                );
+            }
+
+            const availability = await getChromeAiAvailability(
+                resolved.factory,
+            );
+            if (availability === "unavailable") {
+                throw new Error(
+                    "Chrome Built-in AI model is unavailable on this device.",
+                );
+            }
+
+            const latestUserMessage = [...request.messages]
+                .reverse()
+                .find((message) => message.role === "user");
+            const query = latestUserMessage?.content.trim() ?? "";
+
+            const citations: AskAiCitation[] = [];
+            const contextBlocks: string[] = [];
+            let usedChars = 0;
+
+            if (options.searchClient && query) {
+                const hits = await options.searchClient.search({
+                    query,
+                    limit: maxContextPages * 2,
+                    ...(request.locale ? { locale: request.locale } : {}),
+                });
+
+                const seen = new Set<string>();
+                for (const hit of hits) {
+                    const cleanUrl = normalizeUrl(hit.url);
+                    if (seen.has(cleanUrl)) continue;
+                    seen.add(cleanUrl);
+
+                    citations.push({
+                        title: hit.title,
+                        url: cleanUrl,
+                        ...(hit.breadcrumbs?.at(-1)
+                            ? { heading: hit.breadcrumbs.at(-1) }
+                            : {}),
+                    });
+
+                    let body = options.getPageMarkdown
+                        ? await options.getPageMarkdown(cleanUrl)
+                        : undefined;
+                    if (!body) {
+                        body = hit.content;
+                    }
+
+                    const remaining = maxContextChars - usedChars;
+                    if (remaining > 0 && body) {
+                        const excerpt =
+                            body.length > remaining
+                                ? `${body.slice(0, remaining)}…`
+                                : body;
+                        contextBlocks.push(
+                            `### ${hit.title} (${cleanUrl})\n${excerpt}`,
+                        );
+                        usedChars += excerpt.length;
+                    }
+
+                    if (citations.length >= maxContextPages) break;
+                }
+            }
+
+            callOptions?.onEvent?.({ type: "citations", citations });
+
+            const siteLabel = options.siteTitle ?? "this documentation";
+            const systemParts = [
+                `You are a helpful documentation assistant for ${siteLabel}.`,
+                "Answer concisely using the documentation excerpts below. Cite page paths when relevant, and say if the answer is not in the provided docs.",
+                options.systemPrompt,
+                contextBlocks.length > 0
+                    ? `Documentation context:\n\n${contextBlocks.join("\n\n---\n\n")}`
+                    : undefined,
+            ].filter((part): part is string => Boolean(part));
+            const systemPrompt = systemParts.join("\n\n");
+
+            const priorMessages = request.messages.slice(0, -1);
+            const createOptions: ChromeLanguageModelCreateOptions =
+                resolved.legacy
+                    ? {
+                          systemPrompt,
+                          ...(callOptions?.signal
+                              ? { signal: callOptions.signal }
+                              : {}),
+                          ...(options.temperature !== undefined
+                              ? { temperature: options.temperature }
+                              : {}),
+                          ...(options.topK !== undefined
+                              ? { topK: options.topK }
+                              : {}),
+                      }
+                    : {
+                          initialPrompts: [
+                              { role: "system", content: systemPrompt },
+                              ...priorMessages.map((m) => ({
+                                  role: m.role,
+                                  content: m.content,
+                              })),
+                          ],
+                          ...(callOptions?.signal
+                              ? { signal: callOptions.signal }
+                              : {}),
+                          ...(options.temperature !== undefined
+                              ? { temperature: options.temperature }
+                              : {}),
+                          ...(options.topK !== undefined
+                              ? { topK: options.topK }
+                              : {}),
+                      };
+
+            const session = await resolved.factory.create(createOptions);
+            let text = "";
+
+            try {
+                const promptText =
+                    resolved.legacy && priorMessages.length > 0
+                        ? [
+                              ...priorMessages.map(
+                                  (m) =>
+                                      `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`,
+                              ),
+                              `User: ${query}`,
+                          ].join("\n\n")
+                        : query;
+
+                const stream = session.promptStreaming(
+                    promptText,
+                    callOptions?.signal
+                        ? { signal: callOptions.signal }
+                        : undefined,
+                );
+
+                for await (const chunk of iterateChunks(stream)) {
+                    if (callOptions?.signal?.aborted) break;
+                    const delta =
+                        resolved.legacy &&
+                        text.length > 0 &&
+                        chunk.startsWith(text)
+                            ? chunk.slice(text.length)
+                            : chunk;
+                    if (!delta) continue;
+                    text += delta;
+                    callOptions?.onEvent?.({ type: "text", delta });
+                }
+
+                callOptions?.onEvent?.({ type: "done" });
+                return { text, citations };
+            } finally {
+                session.destroy?.();
+            }
         },
     };
 }

@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
     buildLlmProviderLinks,
     buildPageMarkdownUrl,
+    createChromeAskAiClient,
     createFetchAskAiClient,
     formatAskAiSseEvent,
+    getChromeAiAvailability,
+    isChromeAiAvailable,
     parseAskAiSseBuffer,
     type AskAiStreamEvent,
+    type ChromeLanguageModelFactory,
 } from "./ai.js";
 
 describe("LLM URL helpers", () => {
@@ -142,5 +146,102 @@ describe("AskAi SSE framing & fetch client", () => {
         await expect(
             client.ask({ messages: [{ role: "user", content: "hi" }] }),
         ).rejects.toThrow("Message too long");
+    });
+
+    it("detects Chrome Built-in AI availability and streams grounded answers", async () => {
+        const destroy = vi.fn<() => void>();
+        const create = vi.fn<ChromeLanguageModelFactory["create"]>(
+            async () => ({
+                promptStreaming: () => ({
+                    async *[Symbol.asyncIterator]() {
+                        yield "Use ";
+                        yield "createChromeAskAiClient().";
+                    },
+                }),
+                destroy,
+            }),
+        );
+        const factory: ChromeLanguageModelFactory = {
+            availability: async () => "available",
+            create,
+        };
+
+        expect(await getChromeAiAvailability(factory)).toBe("available");
+        expect(await isChromeAiAvailable(factory)).toBe(true);
+
+        const client = createChromeAskAiClient({
+            languageModel: factory,
+            siteTitle: "Pureform Docs",
+            searchClient: {
+                search: async () => [
+                    {
+                        id: "/docs/ai",
+                        url: "/docs/ai",
+                        title: "AI & MCP",
+                        content: "Client-side Chrome Prompt API support.",
+                        type: "page",
+                        score: 1,
+                    },
+                ],
+            },
+        });
+
+        const seen: AskAiStreamEvent[] = [];
+        const result = await client.ask(
+            { messages: [{ role: "user", content: "How does SPA AI work?" }] },
+            { onEvent: (e) => seen.push(e) },
+        );
+
+        expect(result.text).toBe("Use createChromeAskAiClient().");
+        expect(result.citations).toEqual([
+            { title: "AI & MCP", url: "/docs/ai" },
+        ]);
+        expect(seen.map((e) => e.type)).toEqual([
+            "citations",
+            "text",
+            "text",
+            "done",
+        ]);
+        expect(destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it("normalizes legacy Chrome capabilities and cumulative streaming chunks", async () => {
+        const factory: ChromeLanguageModelFactory = {
+            capabilities: async () => ({ available: "readily" }),
+            create: async () => ({
+                promptStreaming: () => ({
+                    async *[Symbol.asyncIterator]() {
+                        yield "Hello";
+                        yield "Hello world";
+                    },
+                }),
+            }),
+        };
+
+        expect(await getChromeAiAvailability(factory)).toBe("available");
+
+        const client = createChromeAskAiClient({ languageModel: factory });
+        const deltas: string[] = [];
+        const result = await client.ask(
+            { messages: [{ role: "user", content: "Say hello" }] },
+            {
+                onEvent: (e) => {
+                    if (e.type === "text") deltas.push(e.delta);
+                },
+            },
+        );
+
+        expect(deltas).toEqual(["Hello", " world"]);
+        expect(result.text).toBe("Hello world");
+    });
+
+    it("reports unavailable when Chrome Built-in AI is absent", async () => {
+        expect(await getChromeAiAvailability()).toBe("unavailable");
+        expect(await isChromeAiAvailable()).toBe(false);
+
+        const client = createChromeAskAiClient();
+        await expect(
+            client.ask({ messages: [{ role: "user", content: "Hi" }] }),
+        ).rejects.toThrow("Chrome Built-in AI");
     });
 });

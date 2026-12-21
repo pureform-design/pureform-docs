@@ -1,9 +1,11 @@
 import { css } from "$css";
+import { isChromeAiAvailable, type AskAiClient } from "@pureform-docs/core";
 import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
+import { createSignal, onSettled } from "solid-js";
 
-import { docsTree, searchClient } from "../docs";
+import { chromeAiClient, docsTree, searchClient } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
 
@@ -27,19 +29,36 @@ const backLinkStyles = css({
     color: "onSurface",
 });
 
-export const Route = createRootRoute({
-    head: () => ({
-        meta: [{ title: "Pureform Docs" }],
-    }),
-    component: () => (
+function RootComponent() {
+    const [aiClient, setAiClient] = createSignal<AskAiClient | undefined>(
+        undefined,
+    );
+
+    onSettled(() => {
+        void isChromeAiAvailable().then((available) => {
+            if (available) {
+                setAiClient(() => chromeAiClient);
+            }
+        });
+    });
+
+    return (
         <DocsProvider
             adapter={adapter}
             tree={docsTree}
             searchClient={searchClient}
+            aiClient={aiClient()}
         >
             <Outlet />
         </DocsProvider>
-    ),
+    );
+}
+
+export const Route = createRootRoute({
+    head: () => ({
+        meta: [{ title: "Pureform Docs" }],
+    }),
+    component: RootComponent,
     notFoundComponent: () => (
         <main class={notFoundStyles}>
             <h1>Page Not Found</h1>
