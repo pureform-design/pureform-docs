@@ -9,37 +9,31 @@ Hand-written summary of the public configuration surface. Authoritative TypeScri
 
 Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual modules, HMR on content/meta changes, and build-time static asset emission.
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `configFile` | `string` | Auto-discovered `docs.config.{ts,mts,js,mjs}` | Path to a `defineDocsConfig(...)` file. Throws if explicitly set and missing. |
-| `dir` | `string` | Required unless supplied via `configFile` | Root directory containing `.mdx`/`.md` files and `meta.json`. |
-| `baseUrl` | `string` | `"/docs"` | URL prefix for generated page URLs. |
-| `title` | `string` | `"Docs"` or root `meta.json` `title` | Fallback root page tree title. |
-| `i18n` | `I18nConfig` | `undefined` | Multi-language routing and fallback settings. |
-| `framework` | `"solid" \| "react" \| "auto"` | `"auto"` | Target JSX runtime for MDX compilation. `"auto"` detects Solid or React from Vite's registered plugins and `package.json` (forwarded to `@pureform-mdx/vite`). |
-| `search` | `boolean \| PureformDocsSearchOptions` | `true` (`mode: "both"`) | Controls search index generation and static JSON emission. Pass `false` to disable. |
-| `llms` | `boolean \| LlmsOptions` | `true` | Emits `/llms.txt`, `/llms-full.txt`, and per-page `.md` files during `vite build`. Pass `false` to disable. |
-| `mdx` | `false \| PureformMdxOptions` | `{}` | Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it. |
+- **`configFile`** (`string`, optional) — Path to a `defineDocsConfig(...)` file. Auto-discovers `docs.config.{ts,mts,js,mjs}` when omitted; throws if explicitly set and missing.
+- **`dir`** (`string`, required unless supplied via `configFile`) — Root directory containing `.mdx`/`.md` files and `meta.json`.
+- **`baseUrl`** (`string`, default `"/docs"`) — URL prefix for generated page URLs.
+- **`title`** (`string`, default `"Docs"` or root `meta.json` `title`) — Fallback root page tree title.
+- **`i18n`** (`I18nConfig`, optional) — Multi-language routing and fallback settings.
+- **`framework`** (`"solid" | "react" | "auto"`, default `"auto"`) — Target JSX runtime for MDX compilation. `"auto"` detects Solid or React from Vite's registered plugins and `package.json` (forwarded to `@pureform-mdx/vite`).
+- **`search`** (`boolean | PureformDocsSearchOptions`, default `true`) — Controls search index generation and static JSON emission (`mode: "both"` when `true`). Pass `false` to disable.
+- **`llms`** (`boolean | LlmsOptions`, default `true`) — Emits `/llms.txt`, `/llms-full.txt`, and per-page `.md` files during `vite build`. Pass `false` to disable.
+- **`mdx`** (`false | PureformMdxOptions`, default `{}`) — Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it.
 
 ### `PureformDocsSearchOptions`
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `mode` | `"static" \| "server" \| "both"` | `"both"` | Controls whether the serialized index is emitted as a static asset, exposed for server handlers, or both. |
-| `engine` | `SearchEngine` | `createBuiltinSearchEngine()` | Engine used to index and serialize documents at build time. |
-| `staticFileName` | `string` | `"pureform-docs-search.json"` | Output filename emitted into the client bundle when static mode is active. |
+- **`mode`** (`"static" | "server" | "both"`, default `"both"`) — Controls whether the serialized index is emitted as a static asset, exposed for server handlers, or both.
+- **`engine`** (`SearchEngine`, default `createBuiltinSearchEngine()`) — Engine used to index and serialize documents at build time.
+- **`staticFileName`** (`string`, default `"pureform-docs-search.json"`) — Output filename emitted into the client bundle when static mode is active.
 
 ## `docs.config.ts` (`defineDocsConfig`)
 
 Export a default config object from `docs.config.{ts,mts,js,mjs}` at the project root using `defineDocsConfig()` from `@pureform-docs/core`. Inline options passed to `pureformDocs()` override config file values.
 
-| Field | Type | Required | Description |
-| --- | --- | --- | --- |
-| `dir` | `string` | Yes | Docs content directory. |
-| `baseUrl` | `string` | No | URL prefix (default `"/docs"`). |
-| `title` | `string` | No | Root title fallback. |
-| `i18n` | `I18nConfig` | No | Internationalization configuration. |
-| `llms` | `boolean \| LlmsOptions` | No | `llms.txt` generation options. |
+- **`dir`** (`string`, required) — Docs content directory.
+- **`baseUrl`** (`string`, default `"/docs"`) — URL prefix.
+- **`title`** (`string`, optional) — Root title fallback.
+- **`i18n`** (`I18nConfig`, optional) — Internationalization configuration.
+- **`llms`** (`boolean | LlmsOptions`, optional) — `llms.txt` generation options.
 
 ## Virtual modules (`@pureform-docs/vite/virtual`)
 
@@ -53,32 +47,26 @@ Add `/// <reference types="@pureform-docs/vite/virtual" />` to `src/vite-env.d.t
 
 Validated with Zod (`frontmatterSchema`, passthrough enabled for custom fields). Invalid values throw `DocsSourceError` with code `INVALID_FRONTMATTER`.
 
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `title` | `string` (min length 1) | No | Humanized filename (`"Home"` for `index`) | Page heading and sidebar label. |
-| `description` | `string` | No | `undefined` | Subtitle, meta description, search snippet, and `llms.txt` summary. |
-| `icon` | `string` | No | `undefined` | Icon key passed to `DocsProvider`'s `iconResolver`. |
-| `full` | `boolean` | No | `false` | When `true`, hides the right-hand table of contents on `DocsPage`. |
+- **`title`** (`string`, min length 1, default humanized filename or `"Home"` for `index`) — Page heading and sidebar label.
+- **`description`** (`string`, optional) — Subtitle, meta description, search snippet, and `llms.txt` summary.
+- **`icon`** (`string`, optional) — Icon key passed to `DocsProvider`'s `iconResolver`.
+- **`full`** (`boolean`, default `false`) — When `true`, hides the right-hand table of contents on `DocsPage`.
 
 ## `meta.json` schema
 
 Validated with a **strict** Zod schema (`metaJsonSchema`). Malformed JSON or unknown keys throw `DocsSourceError` with code `INVALID_META_JSON`.
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `title` | `string` | Humanized folder name | Display label for the folder or root. |
-| `description` | `string` | `undefined` | Optional folder or root tab description. |
-| `icon` | `string` | `undefined` | Icon key passed to `iconResolver`. |
-| `root` | `boolean` | `false` | Marks a folder as a top-level `Sidebar` tab root. |
-| `defaultOpen` | `boolean` | `true` | Initial expanded state for the folder in `PageTree`. |
-| `collapsible` | `boolean` | `true` | When `false`, locks the folder open and hides its toggle indicator. |
-| `pages` | `string[]` | Alphabetical | Explicit ordering array supporting slugs, `"..."`, `"!slug"`, `"---Label---"`, and `"[Label](url)"`. |
+- **`title`** (`string`, default humanized folder name) — Display label for the folder or root.
+- **`description`** (`string`, optional) — Optional folder or root tab description.
+- **`icon`** (`string`, optional) — Icon key passed to `iconResolver`.
+- **`root`** (`boolean`, default `false`) — Marks a folder as a top-level `Sidebar` tab root.
+- **`defaultOpen`** (`boolean`, default `true`) — Initial expanded state for the folder in `PageTree`.
+- **`collapsible`** (`boolean`, default `true`) — When `false`, locks the folder open and hides its toggle indicator.
+- **`pages`** (`string[]`, default alphabetical) — Explicit ordering array supporting slugs, `"..."`, `"!slug"`, `"---Label---"`, and `"[Label](url)"`.
 
 ## `I18nConfig`
 
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `languages` | `readonly string[]` | Yes | — | Non-empty list of supported locale codes. |
-| `defaultLanguage` | `string` | Yes | — | Default locale; must be included in `languages`. |
-| `hideLocale` | `"default-locale" \| "always" \| "never"` | No | `"default-locale"` | Controls whether locale prefixes appear in URLs. |
-| `fallbackLanguage` | `string \| false` | No | `defaultLanguage` | Locale used when a page is missing in the active locale, or `false` to disable fallback. |
+- **`languages`** (`readonly string[]`, required) — Non-empty list of supported locale codes.
+- **`defaultLanguage`** (`string`, required) — Default locale; must be included in `languages`.
+- **`hideLocale`** (`"default-locale" | "always" | "never"`, default `"default-locale"`) — Controls whether locale prefixes appear in URLs.
+- **`fallbackLanguage`** (`string | false`, default `defaultLanguage`) — Locale used when a page is missing in the active locale, or `false` to disable fallback.

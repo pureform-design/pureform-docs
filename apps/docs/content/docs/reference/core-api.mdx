@@ -27,14 +27,12 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 
 ## Navigation helpers
 
-| Function | Description |
-| --- | --- |
-| `normalizeUrl(url)` | Strips trailing slashes while preserving `"/"`. |
-| `isActiveUrl(currentUrl, targetUrl, nested?)` | Checks exact equality by default; when `nested` is `true`, also matches child paths under `targetUrl`. |
-| `flattenTree(tree)` | Flattens a `PageTreeRoot` or node array into ordered internal `PageTreeItem[]`. |
-| `findBreadcrumbs(tree, url)` | Returns the ancestor trail (`BreadcrumbItem[]`) for `url`. |
-| `findNeighbour(tree, url)` | Returns `{ previous?, next? }` from the flattened tree order. |
-| `getSidebarTabs(tree)` | Extracts folders marked `root: true` into `SidebarTab[]`. |
+- **`normalizeUrl(url)`** — Strips trailing slashes while preserving `"/"`.
+- **`isActiveUrl(currentUrl, targetUrl, nested?)`** — Checks exact equality by default; when `nested` is `true`, also matches child paths under `targetUrl`.
+- **`flattenTree(tree)`** — Flattens a `PageTreeRoot` or node array into ordered internal `PageTreeItem[]`.
+- **`findBreadcrumbs(tree, url)`** — Returns the ancestor trail (`BreadcrumbItem[]`) for `url`.
+- **`findNeighbour(tree, url)`** — Returns `{ previous?, next? }` from the flattened tree order.
+- **`getSidebarTabs(tree)`** — Extracts folders marked `root: true` into `SidebarTab[]`.
 
 ## Search
 
@@ -47,10 +45,8 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 
 ### Optional search engine packages
 
-| Package | Factory | Options |
-| --- | --- | --- |
-| `@pureform-docs/search-orama` | `createOramaSearchEngine(options?)` | `language?: string`, `tolerance?: number` |
-| `@pureform-docs/search-minisearch` | `createMiniSearchEngine(options?)` | `fuzzy?: number \| boolean` (default `0.2`), `prefix?: boolean` (default `true`) |
+- **`@pureform-docs/search-orama`** — Exports `createOramaSearchEngine(options?)` with `{ language?: string, tolerance?: number }`.
+- **`@pureform-docs/search-minisearch`** — Exports `createMiniSearchEngine(options?)` with `{ fuzzy?: number | boolean, prefix?: boolean }` (defaults `0.2` and `true`).
 
 ## Internationalization
 
@@ -69,10 +65,8 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 
 ### `LlmsOptions`
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `title` | `string` | Root page tree title or `"Docs"` | Top-level `#` heading in `llms.txt`. |
-| `description` | `string` | `undefined` | Blockquote summary under the heading. |
-| `siteUrl` | `string` | `undefined` | Origin prepended to relative page and `.md` URLs. |
-| `locale` | `string` | Default locale | Locale to serialize. |
-| `markdownExtension` | `string` | `".md"` | Suffix appended to page URLs in `llms.txt`. |
+- **`title`** (`string`, default root page tree title or `"Docs"`) — Top-level `#` heading in `llms.txt`.
+- **`description`** (`string`, optional) — Blockquote summary under the heading.
+- **`siteUrl`** (`string`, optional) — Origin prepended to relative page and `.md` URLs.
+- **`locale`** (`string`, default default locale) — Locale to serialize.
+- **`markdownExtension`** (`string`, default `".md"`) — Suffix appended to page URLs in `llms.txt`.

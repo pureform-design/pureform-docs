@@ -11,16 +11,14 @@ description: Reference for @pureform-docs/solid, @pureform-docs/react, and @pure
 
 Provides routing, page tree, search client, locale state, icon resolution, and `@pureform-mdx` component defaults. Must be wrapped in `<PureformProvider registry={registry}>`.
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `tree` | `PageTreeRoot` | Required | Sidebar navigation tree from `source.getPageTree()`. |
-| `adapter` | `SolidFrameworkAdapter` / `ReactFrameworkAdapter` | `createBrowserAdapter()` | Router integration (`usePathname`, `useNavigate`, `Link`). |
-| `searchClient` | `SearchClient` | `undefined` | Enables header search trigger and `⌘K` / `Ctrl+K` `SearchDialog`. |
-| `iconResolver` | `(name: string) => Element` | `undefined` | Resolves `icon` names from frontmatter and `meta.json`. |
-| `locale` | `string` | `undefined` | Active locale passed to `LocaleSelect` and search queries. |
-| `languages` | `readonly string[]` | `[]` | Available locales; renders `LocaleSelect` when length > 1. |
-| `onLocaleChange` | `(locale: string) => void` | `undefined` | Callback fired when the user selects another locale. |
-| `mdxComponents` | `MDXComponents` | `undefined` | Merged on top of `@pureform-mdx` default components. |
+- **`tree`** (`PageTreeRoot`, required) — Sidebar navigation tree from `source.getPageTree()`.
+- **`adapter`** (`SolidFrameworkAdapter` / `ReactFrameworkAdapter`, default `createBrowserAdapter()`) — Router integration (`usePathname`, `useNavigate`, `Link`).
+- **`searchClient`** (`SearchClient`, optional) — Enables header search trigger and `⌘K` / `Ctrl+K` `SearchDialog`.
+- **`iconResolver`** (`(name: string) => Element`, optional) — Resolves `icon` names from frontmatter and `meta.json`.
+- **`locale`** (`string`, optional) — Active locale passed to `LocaleSelect` and search queries.
+- **`languages`** (`readonly string[]`, default `[]`) — Available locales; renders `LocaleSelect` when length > 1.
+- **`onLocaleChange`** (`(locale: string) => void`, optional) — Callback fired when the user selects another locale.
+- **`mdxComponents`** (`MDXComponents`, optional) — Merged on top of `@pureform-mdx` default components.
 
 ### `useDocsContext()`
 
@@ -28,18 +26,16 @@ Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResol
 
 ## Layout and navigation components
 
-| Component | Props | Description |
-| --- | --- | --- |
-| `DocsLayout` | `title?: string`, `homeUrl?: string` (default `"/"`), `headerExtra?: Element`, `children` | Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, and `SearchDialog`. |
-| `DocsPage` | `title: string` (required), `description?: string`, `toc?: readonly TocEntry[]`, `full?: boolean`, `url?: string`, `children` | Renders `Breadcrumbs`, page header, MDX prose container, `DocsFooter`, and right-hand `Toc` (unless `full` is `true` or `toc` is empty). |
-| `Sidebar` | `class?: string` (Solid) / `className?: string` (React) | Renders root section tabs (when 2+ `root: true` folders exist) and the page tree. |
-| `PageTree` (Solid) / `PageTreeView` (React) | `nodes: readonly PageTreeNode[]` | Recursive Pureform `Tree` rendering pages via `<Tree.Item as={Link}>`, collapsible folders, and separators. |
-| `Breadcrumbs` | `url?: string` | Ancestor trail computed with `findBreadcrumbs()`. |
-| `Toc` | `items: readonly TocEntry[]`, `title?: string` (default `"On this page"`) | Sticky heading list with `IntersectionObserver` scroll-spy highlighting. |
-| `DocsFooter` | `url?: string` | Previous and Next pagination cards computed with `findNeighbour()`. |
-| `SearchDialog` | `placeholder?: string` | Modal dialog bound to `⌘K` / `Ctrl+K` with keyboard navigation and result selection. |
-| `ThemeToggle` | `storageKey?: string` (default `"pureform-docs-theme"`) | Menu cycling `"system"`, `"light"`, and `"dark"`, persisting to `localStorage` and toggling `document.documentElement` classes/`data-color-scheme`. |
-| `LocaleSelect` | — (Solid) / `className?: string` (React) | Native `<select>` switching between `ctx.languages`. Renders nothing when fewer than 2 languages are configured. |
+- **`DocsLayout`** — Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, and `SearchDialog`. Props: `title?: string`, `homeUrl?: string` (default `"/"`), `headerExtra?: Element`, `children`.
+- **`DocsPage`** — Renders `Breadcrumbs`, page header, MDX prose container, `DocsFooter`, and right-hand `Toc` (unless `full` is `true` or `toc` is empty). Props: `title: string` (required), `description?: string`, `toc?: readonly TocEntry[]`, `full?: boolean`, `url?: string`, `children`.
+- **`Sidebar`** — Renders root section tabs (when 2+ `root: true` folders exist) and the page tree. Props: `class?: string` (Solid) / `className?: string` (React).
+- **`PageTree` (Solid) / `PageTreeView` (React)** — Recursive Pureform `Tree` rendering pages via `<Tree.Item as={Link}>`, collapsible folders, and separators. Props: `nodes: readonly PageTreeNode[]`.
+- **`Breadcrumbs`** — Ancestor trail computed with `findBreadcrumbs()`. Props: `url?: string`.
+- **`Toc`** — Sticky heading list with `IntersectionObserver` scroll-spy highlighting. Props: `items: readonly TocEntry[]`, `title?: string` (default `"On this page"`).
+- **`DocsFooter`** — Previous and Next pagination cards computed with `findNeighbour()`. Props: `url?: string`.
+- **`SearchDialog`** — Modal dialog bound to `⌘K` / `Ctrl+K` with keyboard navigation and result selection. Props: `placeholder?: string`.
+- **`ThemeToggle`** — Menu cycling `"system"`, `"light"`, and `"dark"`, persisting to `localStorage` and toggling `document.documentElement` classes/`data-color-scheme`. Props: `storageKey?: string` (default `"pureform-docs-theme"`).
+- **`LocaleSelect`** — Native `<select>` switching between `ctx.languages`; renders nothing when fewer than 2 languages are configured. Props: `className?: string` (React).
 
 ## Built-in router adapters
 
@@ -59,9 +55,7 @@ Provides target-agnostic Pureform component specs for Panda CSS and CSS codegen 
 
 ### `DocsPresetOptions`
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `sidebarWidth` | `string` | `"16rem"` | Desktop sidebar column width. |
-| `tocWidth` | `string` | `"14rem"` | Desktop table-of-contents column width. |
-| `headerHeight` | `string` | `"3.5rem"` | Sticky header height and scroll offset. |
-| `maxWidth` | `string` | `"88rem"` | Maximum width of the docs body container. |
+- **`sidebarWidth`** (`string`, default `"16rem"`) — Desktop sidebar column width.
+- **`tocWidth`** (`string`, default `"14rem"`) — Desktop table-of-contents column width.
+- **`headerHeight`** (`string`, default `"3.5rem"`) — Sticky header height and scroll offset.
+- **`maxWidth`** (`string`, default `"88rem"`) — Maximum width of the docs body container.
