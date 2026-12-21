@@ -1,11 +1,11 @@
-import type { SearchHit } from "@pureform-docs/core";
+import type { CommandAction, SearchHit } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Dialog } from "@pureform/solid/dialog";
 import { SearchBar } from "@pureform/solid/search-bar";
 import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
 import { Search } from "lucide";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
@@ -15,6 +15,7 @@ const SEARCH_DIALOG_SLOTS = {
     panel: "pf-docs-search-panel",
     input: "pf-docs-search-input",
     results: "pf-docs-search-results",
+    groupLabel: "pf-docs-search-group-label",
     empty: "pf-docs-search-empty",
     item: "pf-docs-search-item",
     itemTitle: "pf-docs-search-item-title",
@@ -23,6 +24,29 @@ const SEARCH_DIALOG_SLOTS = {
 
 export interface SearchDialogProps {
     readonly placeholder?: string | undefined;
+    /** Optional custom command palette actions surfaced alongside search results. */
+    readonly actions?: readonly CommandAction[] | undefined;
+    /** Include built-in quick actions (Toggle theme, Copy page URL, Switch locale). Defaults to `true`. */
+    readonly enableBuiltinActions?: boolean | undefined;
+}
+
+type PaletteEntry =
+    | { readonly kind: "hit"; readonly id: string; readonly hit: SearchHit }
+    | {
+          readonly kind: "action";
+          readonly id: string;
+          readonly action: CommandAction;
+      };
+
+function matchesAction(action: CommandAction, query: string): boolean {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    if (action.title.toLowerCase().includes(q)) return true;
+    if (action.description?.toLowerCase().includes(q)) return true;
+    if (action.keywords?.some((kw) => kw.toLowerCase().includes(q))) {
+        return true;
+    }
+    return false;
 }
 
 export function SearchDialog(props: SearchDialogProps): JSX.Element {
@@ -33,6 +57,94 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
     const [query, setQuery] = createSignal("");
     const [hits, setHits] = createSignal<readonly SearchHit[]>([]);
     const [activeIndex, setActiveIndex] = createSignal(0);
+
+    const builtinActions = createMemo<readonly CommandAction[]>(() => {
+        if (props.enableBuiltinActions === false) return [];
+        const isDark =
+            typeof document !== "undefined" &&
+            document.documentElement.classList.contains("dark");
+        const list: CommandAction[] = [
+            {
+                id: "builtin:toggle-theme",
+                title: isDark
+                    ? "Switch to light theme"
+                    : "Switch to dark theme",
+                description: "Toggle color scheme",
+                keywords: ["theme", "dark", "light", "mode"],
+                group: "Actions",
+                onSelect: () => {
+                    if (typeof document === "undefined") return;
+                    const nextDark =
+                        !document.documentElement.classList.contains("dark");
+                    document.documentElement.classList.toggle("dark", nextDark);
+                    document.documentElement.classList.toggle(
+                        "light",
+                        !nextDark,
+                    );
+                    try {
+                        window.localStorage.setItem(
+                            "pureform-docs-theme",
+                            nextDark ? "dark" : "light",
+                        );
+                    } catch {
+                        // Ignore storage failures
+                    }
+                },
+            },
+            {
+                id: "builtin:copy-url",
+                title: "Copy current page URL",
+                description: "Copy link to clipboard",
+                keywords: ["copy", "link", "url", "share"],
+                group: "Actions",
+                onSelect: () => {
+                    if (
+                        typeof window !== "undefined" &&
+                        typeof navigator !== "undefined" &&
+                        navigator.clipboard
+                    ) {
+                        void navigator.clipboard.writeText(
+                            window.location.href,
+                        );
+                    }
+                },
+            },
+        ];
+
+        const langs = ctx.languages();
+        if (langs.length > 1) {
+            for (const lang of langs) {
+                if (lang === ctx.locale()) continue;
+                list.push({
+                    id: `builtin:locale:${lang}`,
+                    title: `Switch language to ${lang}`,
+                    keywords: ["language", "locale", "i18n", lang],
+                    group: "Actions",
+                    onSelect: () => {
+                        ctx.onLocaleChange(lang);
+                    },
+                });
+            }
+        }
+
+        return list;
+    });
+
+    const filteredActions = createMemo<readonly CommandAction[]>(() => {
+        const all = [...(props.actions ?? []), ...builtinActions()];
+        return all.filter((action) => matchesAction(action, query()));
+    });
+
+    const entries = createMemo<readonly PaletteEntry[]>(() => {
+        const list: PaletteEntry[] = [];
+        for (const hit of hits()) {
+            list.push({ kind: "hit", id: `hit:${hit.id}`, hit });
+        }
+        for (const action of filteredActions()) {
+            list.push({ kind: "action", id: `action:${action.id}`, action });
+        }
+        return list;
+    });
 
     createEffect(
         () => undefined,
@@ -69,11 +181,15 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         setHits(results);
     };
 
-    const selectHit = (hit: SearchHit) => {
+    const selectEntry = (entry: PaletteEntry) => {
         ctx.setSearchOpen(false);
         setQuery("");
         setHits([]);
-        navigate(hit.url);
+        if (entry.kind === "hit") {
+            navigate(entry.hit.url);
+        } else {
+            void entry.action.onSelect();
+        }
     };
 
     return (
@@ -93,7 +209,8 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                             <SearchBar.Root
                                 value={query()}
                                 placeholder={
-                                    props.placeholder ?? "Search docs…"
+                                    props.placeholder ??
+                                    "Search docs or run a command…"
                                 }
                                 onValueChange={(details) => {
                                     void runSearch(details.value);
@@ -106,7 +223,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                     class={slots().input}
                                     aria-label="Search documentation"
                                     onKeyDown={(event) => {
-                                        const current = hits();
+                                        const current = entries();
                                         if (event.key === "ArrowDown") {
                                             event.preventDefault();
                                             setActiveIndex((i) =>
@@ -124,10 +241,11 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                                 Math.max(0, i - 1),
                                             );
                                         } else if (event.key === "Enter") {
-                                            const hit = current[activeIndex()];
-                                            if (hit) {
+                                            const entry =
+                                                current[activeIndex()];
+                                            if (entry) {
                                                 event.preventDefault();
-                                                selectHit(hit);
+                                                selectEntry(entry);
                                             }
                                         }
                                     }}
@@ -135,8 +253,11 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                             </SearchBar.Root>
 
                             <ul role="listbox" class={slots().results}>
-                                <For
-                                    each={hits()}
+                                <Show
+                                    when={
+                                        hits().length > 0 ||
+                                        filteredActions().length > 0
+                                    }
                                     fallback={
                                         <li class={slots().empty}>
                                             <Text
@@ -150,48 +271,141 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                         </li>
                                     }
                                 >
-                                    {(hit, idx) => (
-                                        <li
-                                            role="option"
-                                            aria-selected={
-                                                idx() === activeIndex()
-                                                    ? "true"
-                                                    : "false"
-                                            }
-                                        >
-                                            <button
-                                                type="button"
-                                                class={slots().item}
-                                                data-active={
+                                    <For each={hits()}>
+                                        {(hit, idx) => (
+                                            <li
+                                                role="option"
+                                                aria-selected={
                                                     idx() === activeIndex()
                                                         ? "true"
-                                                        : undefined
+                                                        : "false"
                                                 }
-                                                aria-current={
-                                                    idx() === activeIndex()
-                                                        ? "true"
-                                                        : undefined
-                                                }
-                                                onClick={() => selectHit(hit)}
                                             >
-                                                <Text
-                                                    as="div"
-                                                    textStyle="titleSmall"
-                                                    class={slots().itemTitle}
+                                                <button
+                                                    type="button"
+                                                    class={slots().item}
+                                                    data-active={
+                                                        idx() === activeIndex()
+                                                            ? "true"
+                                                            : undefined
+                                                    }
+                                                    data-selected={
+                                                        idx() === activeIndex()
+                                                            ? ""
+                                                            : undefined
+                                                    }
+                                                    aria-current={
+                                                        idx() === activeIndex()
+                                                            ? "true"
+                                                            : undefined
+                                                    }
+                                                    onClick={() =>
+                                                        selectEntry({
+                                                            kind: "hit",
+                                                            id: `hit:${hit.id}`,
+                                                            hit,
+                                                        })
+                                                    }
                                                 >
-                                                    {hit.title}
-                                                </Text>
-                                                <Text
-                                                    as="div"
-                                                    textStyle="bodySmall"
-                                                    class={slots().itemSnippet}
+                                                    <Text
+                                                        as="div"
+                                                        textStyle="titleSmall"
+                                                        class={
+                                                            slots().itemTitle
+                                                        }
+                                                    >
+                                                        {hit.title}
+                                                    </Text>
+                                                    <Text
+                                                        as="div"
+                                                        textStyle="bodySmall"
+                                                        class={
+                                                            slots().itemSnippet
+                                                        }
+                                                    >
+                                                        {hit.content}
+                                                    </Text>
+                                                </button>
+                                            </li>
+                                        )}
+                                    </For>
+                                    <For each={filteredActions()}>
+                                        {(action, idx) => {
+                                            const entryIndex = () =>
+                                                hits().length + idx();
+                                            return (
+                                                <li
+                                                    role="option"
+                                                    aria-selected={
+                                                        entryIndex() ===
+                                                        activeIndex()
+                                                            ? "true"
+                                                            : "false"
+                                                    }
                                                 >
-                                                    {hit.content}
-                                                </Text>
-                                            </button>
-                                        </li>
-                                    )}
-                                </For>
+                                                    <button
+                                                        type="button"
+                                                        class={slots().item}
+                                                        data-active={
+                                                            entryIndex() ===
+                                                            activeIndex()
+                                                                ? "true"
+                                                                : undefined
+                                                        }
+                                                        data-selected={
+                                                            entryIndex() ===
+                                                            activeIndex()
+                                                                ? ""
+                                                                : undefined
+                                                        }
+                                                        aria-current={
+                                                            entryIndex() ===
+                                                            activeIndex()
+                                                                ? "true"
+                                                                : undefined
+                                                        }
+                                                        onClick={() =>
+                                                            selectEntry({
+                                                                kind: "action",
+                                                                id: `action:${action.id}`,
+                                                                action,
+                                                            })
+                                                        }
+                                                    >
+                                                        <Text
+                                                            as="div"
+                                                            textStyle="titleSmall"
+                                                            class={
+                                                                slots()
+                                                                    .itemTitle
+                                                            }
+                                                        >
+                                                            {action.title}
+                                                        </Text>
+                                                        <Show
+                                                            when={
+                                                                action.description
+                                                            }
+                                                        >
+                                                            <Text
+                                                                as="div"
+                                                                textStyle="bodySmall"
+                                                                class={
+                                                                    slots()
+                                                                        .itemSnippet
+                                                                }
+                                                            >
+                                                                {
+                                                                    action.description
+                                                                }
+                                                            </Text>
+                                                        </Show>
+                                                    </button>
+                                                </li>
+                                            );
+                                        }}
+                                    </For>
+                                </Show>
                             </ul>
                         </Dialog.Body>
                     </Dialog.Content>

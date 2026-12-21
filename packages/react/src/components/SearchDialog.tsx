@@ -1,12 +1,18 @@
 "use client";
 
-import type { SearchHit } from "@pureform-docs/core";
+import type { CommandAction, SearchHit } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Dialog } from "@pureform/react/dialog";
 import { SearchBar } from "@pureform/react/search-bar";
 import { Text } from "@pureform/react/text";
 import { Search } from "lucide";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    type ReactNode,
+} from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
@@ -16,6 +22,7 @@ const SEARCH_DIALOG_SLOTS = {
     panel: "pf-docs-search-panel",
     input: "pf-docs-search-input",
     results: "pf-docs-search-results",
+    groupLabel: "pf-docs-search-group-label",
     empty: "pf-docs-search-empty",
     item: "pf-docs-search-item",
     itemTitle: "pf-docs-search-item-title",
@@ -23,11 +30,34 @@ const SEARCH_DIALOG_SLOTS = {
 } as const;
 
 export interface SearchDialogProps {
-    readonly placeholder?: string;
+    readonly placeholder?: string | undefined;
+    /** Optional custom command palette actions surfaced alongside search results. */
+    readonly actions?: readonly CommandAction[] | undefined;
+    /** Include built-in quick actions (Toggle theme, Copy page URL, Switch locale). Defaults to `true`. */
+    readonly enableBuiltinActions?: boolean | undefined;
+}
+
+type PaletteEntry =
+    | { readonly kind: "hit"; readonly id: string; readonly hit: SearchHit }
+    | {
+          readonly kind: "action";
+          readonly id: string;
+          readonly action: CommandAction;
+      };
+
+function matchesAction(action: CommandAction, query: string): boolean {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    if (action.title.toLowerCase().includes(q)) return true;
+    if (action.description?.toLowerCase().includes(q)) return true;
+    if (action.keywords?.some((kw) => kw.toLowerCase().includes(q))) {
+        return true;
+    }
+    return false;
 }
 
 /**
- * Keyboard-accessible (`Cmd+K` / `Ctrl+K`) search modal wired to `DocsProvider`'s `searchClient`.
+ * Keyboard-accessible (`Cmd+K` / `Ctrl+K`) search & command palette wired to `DocsProvider`.
  */
 export function SearchDialog(props: SearchDialogProps): ReactNode {
     const ctx = useDocsContext();
@@ -36,6 +66,94 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     const [query, setQuery] = useState("");
     const [hits, setHits] = useState<readonly SearchHit[]>([]);
     const [activeIndex, setActiveIndex] = useState(0);
+
+    const builtinActions = useMemo<readonly CommandAction[]>(() => {
+        if (props.enableBuiltinActions === false) return [];
+        const isDark =
+            typeof document !== "undefined" &&
+            document.documentElement.classList.contains("dark");
+        const list: CommandAction[] = [
+            {
+                id: "builtin:toggle-theme",
+                title: isDark
+                    ? "Switch to light theme"
+                    : "Switch to dark theme",
+                description: "Toggle color scheme",
+                keywords: ["theme", "dark", "light", "mode"],
+                group: "Actions",
+                onSelect: () => {
+                    if (typeof document === "undefined") return;
+                    const nextDark =
+                        !document.documentElement.classList.contains("dark");
+                    document.documentElement.classList.toggle("dark", nextDark);
+                    document.documentElement.classList.toggle(
+                        "light",
+                        !nextDark,
+                    );
+                    try {
+                        window.localStorage.setItem(
+                            "pureform-docs-theme",
+                            nextDark ? "dark" : "light",
+                        );
+                    } catch {
+                        // Ignore storage failures
+                    }
+                },
+            },
+            {
+                id: "builtin:copy-url",
+                title: "Copy current page URL",
+                description: "Copy link to clipboard",
+                keywords: ["copy", "link", "url", "share"],
+                group: "Actions",
+                onSelect: () => {
+                    if (
+                        typeof window !== "undefined" &&
+                        typeof navigator !== "undefined" &&
+                        navigator.clipboard
+                    ) {
+                        void navigator.clipboard.writeText(
+                            window.location.href,
+                        );
+                    }
+                },
+            },
+        ];
+
+        const langs = ctx.i18n?.languages ?? [];
+        if (langs.length > 1) {
+            for (const lang of langs) {
+                if (lang === ctx.locale) continue;
+                list.push({
+                    id: `builtin:locale:${lang}`,
+                    title: `Switch language to ${lang}`,
+                    keywords: ["language", "locale", "i18n", lang],
+                    group: "Actions",
+                    onSelect: () => {
+                        navigate(`/${lang}`);
+                    },
+                });
+            }
+        }
+
+        return list;
+    }, [props.enableBuiltinActions, ctx.i18n, ctx.locale, navigate]);
+
+    const filteredActions = useMemo(() => {
+        const all = [...(props.actions ?? []), ...builtinActions];
+        return all.filter((action) => matchesAction(action, query));
+    }, [props.actions, builtinActions, query]);
+
+    const entries = useMemo<readonly PaletteEntry[]>(() => {
+        const list: PaletteEntry[] = [];
+        for (const hit of hits) {
+            list.push({ kind: "hit", id: `hit:${hit.id}`, hit });
+        }
+        for (const action of filteredActions) {
+            list.push({ kind: "action", id: `action:${action.id}`, action });
+        }
+        return list;
+    }, [hits, filteredActions]);
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -55,7 +173,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     }, [ctx]);
 
     useEffect(() => {
-        if (!ctx.searchOpen || !ctx.searchClient) {
+        if (!ctx.searchOpen || !ctx.searchClient || !query.trim()) {
             setHits([]);
             return;
         }
@@ -83,11 +201,15 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
         query,
     ]);
 
-    const selectHit = useCallback(
-        (hit: SearchHit) => {
+    const selectEntry = useCallback(
+        (entry: PaletteEntry) => {
             ctx.setSearchOpen(false);
             setQuery("");
-            navigate(hit.url);
+            if (entry.kind === "hit") {
+                navigate(entry.hit.url);
+            } else {
+                void entry.action.onSelect();
+            }
         },
         [ctx, navigate],
     );
@@ -110,9 +232,13 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                         <SearchBar.Root
                             value={query}
                             placeholder={
-                                props.placeholder ?? "Search documentation..."
+                                props.placeholder ??
+                                "Search docs or run a command…"
                             }
-                            onValueChange={(details) => setQuery(details.value)}
+                            onValueChange={(details) => {
+                                setQuery(details.value);
+                                setActiveIndex(0);
+                            }}
                         >
                             <SearchBar.Leading>
                                 <LucideIcon icon={Search} />
@@ -126,7 +252,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                                         setActiveIndex((i) =>
                                             Math.min(
                                                 i + 1,
-                                                Math.max(0, hits.length - 1),
+                                                Math.max(0, entries.length - 1),
                                             ),
                                         );
                                     } else if (e.key === "ArrowUp") {
@@ -135,10 +261,10 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                                             Math.max(0, i - 1),
                                         );
                                     } else if (e.key === "Enter") {
-                                        const hit = hits[activeIndex];
-                                        if (hit) {
+                                        const entry = entries[activeIndex];
+                                        if (entry) {
                                             e.preventDefault();
-                                            selectHit(hit);
+                                            selectEntry(entry);
                                         }
                                     }
                                 }}
@@ -146,7 +272,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                             />
                         </SearchBar.Root>
                         <ul role="listbox" className={slots.results}>
-                            {hits.length === 0 ? (
+                            {entries.length === 0 ? (
                                 <li className={slots.empty}>
                                     <Text as="span" textStyle="bodyMedium">
                                         {query.trim()
@@ -155,48 +281,65 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                                     </Text>
                                 </li>
                             ) : (
-                                hits.map((hit, idx) => (
-                                    <li
-                                        key={hit.id}
-                                        role="option"
-                                        aria-selected={idx === activeIndex}
-                                    >
-                                        <button
-                                            type="button"
-                                            className={slots.item}
-                                            data-active={
-                                                idx === activeIndex
-                                                    ? "true"
-                                                    : undefined
-                                            }
-                                            aria-current={
-                                                idx === activeIndex
-                                                    ? "true"
-                                                    : undefined
-                                            }
-                                            onClick={() => selectHit(hit)}
+                                entries.map((entry, idx) => {
+                                    const title =
+                                        entry.kind === "hit"
+                                            ? entry.hit.title
+                                            : entry.action.title;
+                                    const snippet =
+                                        entry.kind === "hit"
+                                            ? entry.hit.content
+                                            : entry.action.description;
+                                    return (
+                                        <li
+                                            key={entry.id}
+                                            role="option"
+                                            aria-selected={idx === activeIndex}
                                         >
-                                            <Text
-                                                as="span"
-                                                textStyle="titleSmall"
-                                                className={slots.itemTitle}
+                                            <button
+                                                type="button"
+                                                className={slots.item}
+                                                data-active={
+                                                    idx === activeIndex
+                                                        ? "true"
+                                                        : undefined
+                                                }
+                                                data-selected={
+                                                    idx === activeIndex
+                                                        ? ""
+                                                        : undefined
+                                                }
+                                                aria-current={
+                                                    idx === activeIndex
+                                                        ? "true"
+                                                        : undefined
+                                                }
+                                                onClick={() =>
+                                                    selectEntry(entry)
+                                                }
                                             >
-                                                {hit.title}
-                                            </Text>
-                                            {hit.content ? (
                                                 <Text
                                                     as="span"
-                                                    textStyle="bodySmall"
-                                                    className={
-                                                        slots.itemSnippet
-                                                    }
+                                                    textStyle="titleSmall"
+                                                    className={slots.itemTitle}
                                                 >
-                                                    {hit.content}
+                                                    {title}
                                                 </Text>
-                                            ) : null}
-                                        </button>
-                                    </li>
-                                ))
+                                                {snippet ? (
+                                                    <Text
+                                                        as="span"
+                                                        textStyle="bodySmall"
+                                                        className={
+                                                            slots.itemSnippet
+                                                        }
+                                                    >
+                                                        {snippet}
+                                                    </Text>
+                                                ) : null}
+                                            </button>
+                                        </li>
+                                    );
+                                })
                             )}
                         </ul>
                     </Dialog.Body>

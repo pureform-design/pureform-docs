@@ -14,9 +14,10 @@ import {
     waitFor,
 } from "@testing-library/react";
 import type { ComponentType } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+    CodeTabs,
     createMemoryAdapter,
     DocsLayout,
     DocsPage,
@@ -203,7 +204,7 @@ describe("@pureform-docs/react", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Open search" }));
         const input = await screen.findByPlaceholderText(
-            "Search documentation...",
+            "Search docs or run a command…",
         );
         fireEvent.change(input, { target: { value: "Routing" } });
 
@@ -534,5 +535,118 @@ describe("@pureform-docs/react", () => {
             "https://github.com/pureform-design/pureform-docs/edit/main/docs/index.mdx",
         );
         expect(screen.getByText(/Last updated/i)).toBeTruthy();
+    });
+
+    it("syncs CodeTabs across instances sharing a groupId and persists selection", async () => {
+        window.localStorage.clear();
+        const adapter = createMemoryAdapter("/docs");
+        const items = [
+            { value: "npm", label: "npm", content: <code>npm i</code> },
+            { value: "bun", label: "bun", content: <code>bun add</code> },
+        ];
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <CodeTabs groupId="pkg" items={items} />
+                    <CodeTabs groupId="pkg" items={items} />
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const bunTabs = screen.getAllByRole("tab", { name: "bun" });
+        expect(bunTabs).toHaveLength(2);
+        expect(bunTabs[0]?.getAttribute("aria-selected")).toBe("false");
+        expect(bunTabs[1]?.getAttribute("aria-selected")).toBe("false");
+
+        fireEvent.click(bunTabs[0]!);
+        await waitFor(() => {
+            expect(bunTabs[0]?.getAttribute("aria-selected")).toBe("true");
+            expect(bunTabs[1]?.getAttribute("aria-selected")).toBe("true");
+        });
+        expect(window.localStorage.getItem("pureform-docs:tab:pkg")).toBe(
+            "bun",
+        );
+    });
+
+    it("submits PageFeedback vote and optional message from DocsPage", async () => {
+        const adapter = createMemoryAdapter("/docs");
+        const onFeedback = vi.fn<(payload: unknown) => void>();
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage
+                            title="Introduction"
+                            url="/docs"
+                            onFeedback={onFeedback}
+                        >
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+        const textarea = await screen.findByLabelText("Additional feedback");
+        fireEvent.change(textarea, { target: { value: "Very clear!" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+
+        await waitFor(() => {
+            expect(onFeedback).toHaveBeenCalledWith({
+                url: "/docs",
+                helpful: true,
+                comment: "Very clear!",
+            });
+        });
+        expect(screen.getByText("Thanks for your feedback!")).toBeTruthy();
+    });
+
+    it("runs custom and built-in command palette actions inside SearchDialog", async () => {
+        const adapter = createMemoryAdapter("/docs");
+        const onCustomAction = vi.fn<() => void>();
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={sampleTree}
+                    searchClient={createTestSearchClient()}
+                >
+                    <DocsLayout
+                        title="Pureform Docs"
+                        commandActions={[
+                            {
+                                id: "open-github",
+                                title: "Open GitHub repository",
+                                keywords: ["repo", "source"],
+                                onSelect: onCustomAction,
+                            },
+                        ]}
+                    >
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Open search" }));
+        const input = await screen.findByPlaceholderText(
+            "Search docs or run a command…",
+        );
+        fireEvent.change(input, { target: { value: "github" } });
+
+        const actionBtn = await screen.findByRole("button", {
+            name: /Open GitHub repository/i,
+        });
+        fireEvent.click(actionBtn);
+
+        await waitFor(() => {
+            expect(onCustomAction).toHaveBeenCalledTimes(1);
+        });
     });
 });

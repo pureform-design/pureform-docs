@@ -713,6 +713,7 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
             "panel",
             "input",
             "results",
+            "groupLabel",
             "empty",
             "item",
             "itemTitle",
@@ -733,6 +734,13 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
                     marginBlockStart: helpers.spacing("3"),
                     maxHeight: rem(24),
                     overflow: auto,
+                },
+                groupLabel: {
+                    ...padBlock(helpers.spacing("1")),
+                    ...padInline(helpers.spacing("3")),
+                    textStyle: helpers.textStyle("labelSmall"),
+                    color: helpers.sys("onSurfaceVariant"),
+                    fontWeight: unitless(600),
                 },
                 empty: {
                     ...padBlock(helpers.spacing("4")),
@@ -770,6 +778,153 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
     });
 }
 
+export function createDocsCodeTabs(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsCodeTabs",
+        slots: ["root", "list", "tab", "panel"],
+        recipe: {
+            base: {
+                root: {
+                    marginBlockStart: helpers.spacing("4"),
+                    marginBlockEnd: helpers.spacing("4"),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("medium"),
+                    overflow: literal("hidden"),
+                },
+                list: {
+                    display: flex,
+                    alignItems: center,
+                    gap: helpers.spacing("1"),
+                    ...padInline(helpers.spacing("2")),
+                    ...padBlock(helpers.spacing("1")),
+                    backgroundColor: helpers.sys("surfaceContainerLow"),
+                    borderStyle: solid,
+                    borderWidth: px(0),
+                    borderBlockEndWidth: px(1),
+                    borderBlockEndColor: helpers.sys("outlineVariant"),
+                },
+                tab: {
+                    ...padInline(helpers.spacing("3")),
+                    ...padBlock(helpers.spacing("1")),
+                    borderRadius: helpers.radius("small"),
+                    borderWidth: px(0),
+                    cursor: pointer,
+                    textStyle: helpers.textStyle("labelMedium"),
+                    fontWeight: unitless(500),
+                    backgroundColor: when()
+                        .on("selected", helpers.sys("secondaryContainer"))
+                        .on("hover", helpers.sys("surfaceContainer"))
+                        .else(transparent),
+                    color: when()
+                        .on("selected", helpers.on("secondaryContainer"))
+                        .on("hover", helpers.sys("onSurface"))
+                        .else(helpers.sys("onSurfaceVariant")),
+                },
+                panel: {
+                    ...padInline(helpers.spacing("4")),
+                    ...padBlock(helpers.spacing("3")),
+                },
+            },
+        },
+    });
+}
+
+export function createDocsFeedback(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsFeedback",
+        slots: [
+            "root",
+            "prompt",
+            "actions",
+            "button",
+            "form",
+            "textarea",
+            "submit",
+            "thanks",
+        ],
+        recipe: {
+            base: {
+                root: {
+                    marginBlockStart: helpers.spacing("8"),
+                    ...padBlock(helpers.spacing("4")),
+                    ...padInline(helpers.spacing("4")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("medium"),
+                    backgroundColor: helpers.sys("surfaceContainerLowest"),
+                },
+                prompt: {
+                    textStyle: helpers.textStyle("labelLarge"),
+                    fontWeight: unitless(600),
+                    color: helpers.sys("onSurface"),
+                },
+                actions: {
+                    display: flex,
+                    alignItems: center,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("3"),
+                },
+                button: {
+                    ...padInline(helpers.spacing("3")),
+                    ...padBlock(helpers.spacing("1")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("small"),
+                    cursor: pointer,
+                    textStyle: helpers.textStyle("labelMedium"),
+                    backgroundColor: when()
+                        .on("selected", helpers.sys("secondaryContainer"))
+                        .on("hover", helpers.sys("surfaceContainer"))
+                        .else(transparent),
+                    color: when()
+                        .on("selected", helpers.on("secondaryContainer"))
+                        .else(helpers.sys("onSurface")),
+                },
+                form: {
+                    display: flex,
+                    flexDirection: literal("column"),
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("3"),
+                },
+                textarea: {
+                    width: pct(100),
+                    minHeight: rem(4.5),
+                    ...padBlock(helpers.spacing("2")),
+                    ...padInline(helpers.spacing("3")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("small"),
+                    backgroundColor: helpers.sys("surface"),
+                    color: helpers.sys("onSurface"),
+                    textStyle: helpers.textStyle("bodyMedium"),
+                },
+                submit: {
+                    alignSelf: start,
+                    ...padInline(helpers.spacing("4")),
+                    ...padBlock(helpers.spacing("2")),
+                    borderWidth: px(0),
+                    borderRadius: helpers.radius("small"),
+                    cursor: pointer,
+                    textStyle: helpers.textStyle("labelMedium"),
+                    fontWeight: unitless(600),
+                    backgroundColor: helpers.sys("primary"),
+                    color: helpers.on("primary"),
+                },
+                thanks: {
+                    textStyle: helpers.textStyle("bodyMedium"),
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+            },
+        },
+    });
+}
+
 /**
  * Returns all pureform-docs custom components, ready to spread into
  * `pureform({ components: ({ defaults, helpers }) => ({ ...defaults, ...docsComponents(helpers) }) })`.
@@ -788,5 +943,7 @@ export function docsComponents(
         docsFooter: createDocsFooter(helpers),
         docsControl: createDocsControl(),
         docsSearchDialog: createDocsSearchDialog(helpers),
+        docsCodeTabs: createDocsCodeTabs(helpers),
+        docsFeedback: createDocsFeedback(helpers),
     };
 }

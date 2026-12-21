@@ -34,6 +34,13 @@ export {
     type OgImageOptions,
 } from "./og.js";
 export {
+    readSyncedTab,
+    subscribeSyncedTab,
+    TAB_SYNC_EVENT,
+    writeSyncedTab,
+    type TabSyncDetail,
+} from "./preferences.js";
+export {
     estimateReadingTime,
     formatReadingTime,
     type ReadingTime,
@@ -78,6 +85,7 @@ export { createDocsSource } from "./source.js";
 export {
     DocsSourceError,
     type BreadcrumbItem,
+    type CommandAction,
     type DocsConfig,
     type DocsFrontmatter,
     type DocsLinkProps,
@@ -93,6 +101,7 @@ export {
     type I18nConfig,
     type LlmsOptions,
     type MetaJson,
+    type PageFeedbackPayload,
     type PageTreeFolder,
     type PageTreeItem,
     type PageTreeNode,

@@ -1,3 +1,4 @@
+import type { CommandAction } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { AppBar } from "@pureform/solid/app-bar";
 import { Button } from "@pureform/solid/button";
@@ -30,6 +31,7 @@ export interface DocsLayoutProps {
     readonly title?: string | undefined;
     readonly homeUrl?: string | undefined;
     readonly headerExtra?: JSX.Element;
+    readonly commandActions?: readonly CommandAction[] | undefined;
     readonly children?: JSX.Element;
 }
 
@@ -109,7 +111,7 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                 <main class={slots().main}>{props.children}</main>
             </div>
 
-            <SearchDialog />
+            <SearchDialog actions={props.commandActions} />
         </div>
     );
 }

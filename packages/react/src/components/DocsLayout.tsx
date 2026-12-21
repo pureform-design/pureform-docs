@@ -1,5 +1,6 @@
 "use client";
 
+import type { CommandAction } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { AppBar } from "@pureform/react/app-bar";
 import { Button } from "@pureform/react/button";
@@ -33,6 +34,7 @@ export interface DocsLayoutProps {
     readonly navExtra?: ReactNode;
     readonly sidebarHeader?: ReactNode;
     readonly sidebarFooter?: ReactNode;
+    readonly commandActions?: readonly CommandAction[] | undefined;
     readonly children?: ReactNode;
 }
 
@@ -120,7 +122,7 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                 />
                 <main className={slots.main}>{props.children}</main>
             </div>
-            <SearchDialog />
+            <SearchDialog actions={props.commandActions} />
         </div>
     );
 }

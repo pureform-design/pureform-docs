@@ -396,6 +396,7 @@ export function createDocsHeadTags(
 
 export {
     Breadcrumbs,
+    CodeTabs,
     createBrowserAdapter,
     createHashAdapter,
     createMemoryAdapter,
@@ -404,12 +405,16 @@ export {
     DocsPage,
     DocsProvider,
     LocaleSelect,
+    PageFeedback,
     PageTree,
     SearchDialog,
     Sidebar,
     ThemeToggle,
     Toc,
     useDocsContext,
+    type CodeTabItem,
+    type CodeTabsProps,
+    type PageFeedbackProps,
     type SolidDocsLink,
     type SolidFrameworkAdapter,
 } from "@pureform-docs/solid";
