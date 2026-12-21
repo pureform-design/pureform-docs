@@ -19,6 +19,12 @@ export {
     type DiscoveredPage,
 } from "./discover.js";
 export {
+    getFsLastModified,
+    getGitLastModifiedMap,
+    parseGitLogTimestamps,
+    resolveEditUrl,
+} from "./git.js";
+export {
     pureformDocs,
     VIRTUAL_LLMS_ID,
     VIRTUAL_SEARCH_ID,

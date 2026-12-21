@@ -8,11 +8,24 @@ export {
     validateI18nConfig,
 } from "./i18n.js";
 export {
+    checkDocsLinks,
+    formatBrokenLinks,
+    type BrokenLink,
+    type BrokenLinkReason,
+    type LinkCheckOptions,
+} from "./link-check.js";
+export {
     buildLlmsFullTxt,
     buildLlmsTxt,
     createLlmsHandler,
     createMarkdownPageHandler,
 } from "./llms.js";
+export {
+    estimateReadingTime,
+    formatReadingTime,
+    type ReadingTime,
+    type ReadingTimeOptions,
+} from "./reading-time.js";
 export {
     findBreadcrumbs,
     findNeighbour,
@@ -52,7 +65,10 @@ export {
     type DocsRawPage,
     type DocsSource,
     type DocsSourceInput,
+    type EditLinkConfig,
+    type EditLinkOptions,
     type FrameworkAdapter,
+    type GitLastUpdatedOptions,
     type I18nConfig,
     type LlmsOptions,
     type MetaJson,

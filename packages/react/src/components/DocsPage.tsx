@@ -1,8 +1,14 @@
 "use client";
 
-import type { TocEntry } from "@pureform-docs/core";
+import {
+    formatReadingTime,
+    type ReadingTime,
+    type TocEntry,
+} from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Separator } from "@pureform/react/separator";
 import { Text } from "@pureform/react/text";
+import { Clock } from "lucide";
 import type { ReactNode } from "react";
 
 import { useDocsSlots } from "../styling.js";
@@ -16,6 +22,7 @@ const PAGE_SLOTS = {
     header: "pf-docs-page-header",
     title: "pf-docs-page-title",
     description: "pf-docs-page-description",
+    meta: "pf-docs-page-meta",
     prose: "pf-docs-prose",
 } as const;
 
@@ -24,6 +31,7 @@ export interface DocsPageProps {
     readonly description?: string | undefined;
     readonly toc?: readonly TocEntry[] | undefined;
     readonly full?: boolean | undefined;
+    readonly readingTime?: ReadingTime | undefined;
     readonly editOnGithubUrl?: string | undefined;
     readonly lastModified?: string | undefined;
     readonly children?: ReactNode;
@@ -56,6 +64,12 @@ export function DocsPage(props: DocsPageProps): ReactNode {
                         >
                             {props.description}
                         </Text>
+                    ) : null}
+                    {props.readingTime ? (
+                        <div className={slots.meta}>
+                            <LucideIcon icon={Clock} size={14} />
+                            <span>{formatReadingTime(props.readingTime)}</span>
+                        </div>
                     ) : null}
                 </header>
                 <Separator />

@@ -107,6 +107,21 @@ export function createDocsSource<TModule = unknown>(
 
         const url = buildPageUrl(baseUrl, slugs, locale, i18n);
 
+        const lastModified = data.lastModified ?? rawPage.lastModified;
+        const editUrl =
+            data.editUrl === false
+                ? undefined
+                : (data.editUrl ?? rawPage.editUrl);
+        const readingTime =
+            data.readingTime === false
+                ? undefined
+                : typeof data.readingTime === "number"
+                  ? {
+                        minutes: data.readingTime,
+                        words: rawPage.readingTime?.words ?? 0,
+                    }
+                  : rawPage.readingTime;
+
         bucket.set(key, {
             slugs,
             url,
@@ -118,6 +133,9 @@ export function createDocsSource<TModule = unknown>(
             ...(rawPage.markdown !== undefined
                 ? { markdown: rawPage.markdown }
                 : {}),
+            ...(readingTime !== undefined ? { readingTime } : {}),
+            ...(lastModified !== undefined ? { lastModified } : {}),
+            ...(editUrl !== undefined ? { editUrl } : {}),
         });
     }
 

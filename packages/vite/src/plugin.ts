@@ -4,13 +4,20 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import {
     buildLlmsFullTxt,
     buildLlmsTxt,
+    checkDocsLinks,
     createBuiltinSearchEngine,
     createDocsSource,
+    estimateReadingTime,
     extractSearchDocument,
+    formatBrokenLinks,
     normalizeBaseUrl,
     type DocsConfig,
+    type EditLinkConfig,
+    type GitLastUpdatedOptions,
     type I18nConfig,
+    type LinkCheckOptions,
     type LlmsOptions,
+    type ReadingTimeOptions,
     type SearchEngine,
 } from "@pureform-docs/core";
 import {
@@ -25,7 +32,16 @@ import {
     VIRTUAL_AUTO_INDEX_PREFIX,
 } from "./auto-index.js";
 import { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
-import { discoverDocsFiles, type DiscoveredDocs } from "./discover.js";
+import {
+    discoverDocsFiles,
+    type DiscoveredDocs,
+    type DiscoveredPage,
+} from "./discover.js";
+import {
+    getFsLastModified,
+    getGitLastModifiedMap,
+    resolveEditUrl,
+} from "./git.js";
 
 export const VIRTUAL_SOURCE_ID = "virtual:pureform-docs/source";
 export const VIRTUAL_SEARCH_ID = "virtual:pureform-docs/search";
@@ -67,6 +83,14 @@ export interface PureformDocsViteOptions {
     readonly llms?: boolean | LlmsOptions | undefined;
     /** Auto-generate folder index pages from child frontmatters when no `index.mdx`/`index.md` exists. Defaults to `true`. */
     readonly autoIndex?: boolean | undefined;
+    /** Compute build-time reading time estimates for each page. Defaults to `true`. */
+    readonly readingTime?: boolean | ReadingTimeOptions | undefined;
+    /** Compute git last-updated ISO timestamps for each page at build time. Defaults to `true`. */
+    readonly lastUpdated?: boolean | GitLastUpdatedOptions | undefined;
+    /** Generate "Edit this page" URLs from each page's relative file path. */
+    readonly editLink?: EditLinkConfig | undefined;
+    /** Validate internal links and `#heading` anchors at build time. Defaults to `true` (`"warn"`). */
+    readonly linkCheck?: boolean | LinkCheckOptions | undefined;
     /** Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing `pureformMdx`. */
     readonly mdx?: false | PureformMdxOptions | undefined;
 }
@@ -78,6 +102,10 @@ interface ResolvedDocsSettings {
     readonly i18n?: I18nConfig | undefined;
     readonly llms: false | LlmsOptions;
     readonly autoIndex: boolean;
+    readonly readingTime: false | ReadingTimeOptions;
+    readonly lastUpdated: false | Required<GitLastUpdatedOptions>;
+    readonly editLink?: EditLinkConfig | undefined;
+    readonly linkCheck: false | LinkCheckOptions;
     readonly searchMode: false | "static" | "server" | "both";
     readonly searchEngine: SearchEngine;
     readonly searchStaticFileName: string;
@@ -99,6 +127,9 @@ function generateSourceModule(
             frontmatter: ${JSON.stringify(page.frontmatter)},
             toc: ${JSON.stringify(page.toc)},
             markdown: ${JSON.stringify(page.markdown)},
+            ${page.readingTime !== undefined ? `readingTime: ${JSON.stringify(page.readingTime)},` : ""}
+            ${page.lastModified !== undefined ? `lastModified: ${JSON.stringify(page.lastModified)},` : ""}
+            ${page.editUrl !== undefined ? `editUrl: ${JSON.stringify(page.editUrl)},` : ""}
             load: () => import(${importPath}),
         }`;
     });
@@ -138,6 +169,13 @@ function buildSourceInstance(
             frontmatter: page.frontmatter,
             toc: page.toc,
             markdown: page.markdown,
+            ...(page.readingTime !== undefined
+                ? { readingTime: page.readingTime }
+                : {}),
+            ...(page.lastModified !== undefined
+                ? { lastModified: page.lastModified }
+                : {}),
+            ...(page.editUrl !== undefined ? { editUrl: page.editUrl } : {}),
             load: async () => ({}),
         })),
         metas: discovered.metas.map((meta) => ({
@@ -254,6 +292,45 @@ export function pureformDocs(
             rawLlms === false ? false : rawLlms === true ? {} : rawLlms;
         const autoIndex = options.autoIndex ?? fileConfig.autoIndex ?? true;
 
+        const rawReadingTime =
+            options.readingTime ?? fileConfig.readingTime ?? true;
+        const readingTime: false | ReadingTimeOptions =
+            rawReadingTime === false
+                ? false
+                : rawReadingTime === true
+                  ? {}
+                  : rawReadingTime;
+
+        const rawLastUpdated =
+            options.lastUpdated ?? fileConfig.lastUpdated ?? true;
+        const lastUpdated: false | Required<GitLastUpdatedOptions> =
+            rawLastUpdated === false
+                ? false
+                : rawLastUpdated === true
+                  ? { enabled: true, fallbackToFsMtime: false }
+                  : rawLastUpdated.enabled === false
+                    ? false
+                    : {
+                          enabled: true,
+                          fallbackToFsMtime:
+                              rawLastUpdated.fallbackToFsMtime ?? false,
+                      };
+
+        const editLink = options.editLink ?? fileConfig.editLink;
+
+        const rawLinkCheck = options.linkCheck ?? fileConfig.linkCheck ?? true;
+        const linkCheck: false | LinkCheckOptions =
+            rawLinkCheck === false
+                ? false
+                : rawLinkCheck === true
+                  ? { onBrokenLinks: "warn" }
+                  : {
+                        onBrokenLinks: rawLinkCheck.onBrokenLinks ?? "warn",
+                        ...(rawLinkCheck.ignore !== undefined
+                            ? { ignore: rawLinkCheck.ignore }
+                            : {}),
+                    };
+
         const rawSearch = options.search ?? true;
         const searchMode: false | "static" | "server" | "both" =
             rawSearch === false
@@ -277,12 +354,56 @@ export function pureformDocs(
             ...(i18n !== undefined ? { i18n } : {}),
             llms,
             autoIndex,
+            readingTime,
+            lastUpdated,
+            ...(editLink !== undefined ? { editLink } : {}),
+            linkCheck,
             searchMode,
             searchEngine,
             searchStaticFileName,
             ...(configFilePath !== undefined ? { configFilePath } : {}),
         };
         return settings;
+    };
+
+    const enrichPages = (
+        pages: readonly DiscoveredPage[],
+        resolved: ResolvedDocsSettings,
+    ): readonly DiscoveredPage[] => {
+        const gitMap =
+            resolved.lastUpdated !== false
+                ? getGitLastModifiedMap(resolved.docsDir)
+                : undefined;
+
+        return pages.map((page) => {
+            const isVirtual = page.absolutePath.startsWith(
+                VIRTUAL_AUTO_INDEX_PREFIX,
+            );
+
+            const readingTime =
+                resolved.readingTime !== false
+                    ? estimateReadingTime(page.markdown, resolved.readingTime)
+                    : undefined;
+
+            let lastModified: string | undefined;
+            if (!isVirtual && resolved.lastUpdated !== false) {
+                lastModified = gitMap?.get(page.filePath);
+                if (!lastModified && resolved.lastUpdated.fallbackToFsMtime) {
+                    lastModified = getFsLastModified(page.absolutePath);
+                }
+            }
+
+            const editUrl = !isVirtual
+                ? resolveEditUrl(page.filePath, resolved.editLink)
+                : undefined;
+
+            return {
+                ...page,
+                ...(readingTime !== undefined ? { readingTime } : {}),
+                ...(lastModified !== undefined ? { lastModified } : {}),
+                ...(editUrl !== undefined ? { editUrl } : {}),
+            };
+        });
     };
 
     const getDiscovered = async (): Promise<{
@@ -299,7 +420,7 @@ export function pureformDocs(
                 autoIndex: resolved.autoIndex,
             });
             cachedDiscovery = {
-                pages: autoIndexed.pages,
+                pages: enrichPages(autoIndexed.pages, resolved),
                 metas: raw.metas,
             };
             cachedAutoIndexModules = autoIndexed.virtualModules;
@@ -333,6 +454,26 @@ export function pureformDocs(
         async configResolved(config) {
             viteConfig = config;
             await resolveSettings(config.root);
+        },
+
+        async buildStart() {
+            const { discovered, resolved } = await getDiscovered();
+            if (
+                resolved.linkCheck === false ||
+                resolved.linkCheck.onBrokenLinks === "ignore"
+            ) {
+                return;
+            }
+            const source = buildSourceInstance(discovered, resolved);
+            const broken = checkDocsLinks(source, resolved.linkCheck);
+            if (broken.length === 0) return;
+
+            const message = `[@pureform-docs/vite] ${formatBrokenLinks(broken)}`;
+            if (resolved.linkCheck.onBrokenLinks === "error") {
+                this.error(message);
+            } else {
+                this.warn(message);
+            }
         },
 
         resolveId(id) {

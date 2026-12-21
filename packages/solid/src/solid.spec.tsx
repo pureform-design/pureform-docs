@@ -464,4 +464,33 @@ describe("@pureform-docs/solid", () => {
             expect(capturedSides).toContain("end");
         });
     });
+
+    it("renders readingTime, editOnGithubUrl, and lastModified metadata", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage
+                            title="Introduction"
+                            readingTime={{ minutes: 4, words: 820 }}
+                            editOnGithubUrl="https://github.com/pureform-design/pureform-docs/edit/main/docs/index.mdx"
+                            lastModified="2026-04-10T12:00:00Z"
+                        >
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(screen.getByText("4 min read")).toBeTruthy();
+        const editLink = screen.getByRole("link", { name: /Edit this page/i });
+        expect(editLink.getAttribute("href")).toBe(
+            "https://github.com/pureform-design/pureform-docs/edit/main/docs/index.mdx",
+        );
+        expect(screen.getByText(/Last updated/i)).toBeTruthy();
+    });
 });
