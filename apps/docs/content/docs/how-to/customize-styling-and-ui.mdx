@@ -116,4 +116,16 @@ const customAdapter: SolidFrameworkAdapter = {
 
 > **Common failure:** Forward `aria-current`, `class` (or `className` in React), `onClick`, and any spread rest attributes in your custom `Link`. Pureform's `Tree.Item` uses `as={Link}` and relies on forwarded attributes and event handlers for active styling and keyboard navigation.
 
+## 6. Coexist with an existing CSS reset
+
+`@pureform/css-adapter` supports two reset modes, both placed in `@layer pureform.reset` ahead of `pureform.tokens` and `pureform.components`:
+
+- **Page-wide reset (`@pureform/css-adapter/reset.css`):** Opt-in global reset for apps that do not bring their own reset.
+- **Component-scoped reset (`reset: "components"`):** Pass `reset: "components"` in `CssCodegenOptions` / `compileCss` (or call `compileComponentReset(config, options)`) to emit component-critical rules scoped strictly to Pureform's generated component and slot classes (`:is(.pf-button__root, ...)`) without affecting non-Pureform elements or arbitrary children inside containers.
+
+Because CSS cascade layers take precedence over selector specificity:
+
+- **Unlayered host resets override layered Pureform styles:** If your app loads an unlayered reset (such as Normalize or a custom global stylesheet), its rules beat both `@layer pureform.reset` and `@layer pureform.components`. Place the host reset in an earlier layer (for example `@layer app-reset, pureform.reset, pureform.tokens, pureform.components;`) or compile `@pureform/css-adapter` with `layer: false` and import the reset before Pureform's generated stylesheet.
+- **Skipping `reset.css`:** If your app already supplies its own layered reset (for example Tailwind Preflight or Panda CSS preflight), you can omit `@pureform/css-adapter/reset.css` (or enable `reset: "components"` for self-contained Pureform components) as long as `box-sizing: border-box`, `border: 0 solid`, and inherited form-control typography/backgrounds are preserved.
+
 For all component props and preset options, see [UI components and preset](/docs/reference/ui-components).
