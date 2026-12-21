@@ -158,6 +158,7 @@ function buildPageTreeData(
 function PageTreeEntries(props: {
     readonly entries: readonly BuiltEntry[];
     readonly separatorClass: string;
+    readonly onToggleFolder: (value: string) => void;
 }): JSX.Element {
     const ctx = useDocsContext();
     const pathname = ctx.adapter.usePathname();
@@ -242,7 +243,15 @@ function PageTreeEntries(props: {
                         <Show
                             when={indexNode}
                             fallback={
-                                <Tree.BranchControl>
+                                <Tree.BranchControl
+                                    onClick={() => {
+                                        if (collapsible) {
+                                            props.onToggleFolder(
+                                                entry.treeNode.value,
+                                            );
+                                        }
+                                    }}
+                                >
                                     <Show
                                         when={
                                             entry.folder.icon
@@ -286,7 +295,20 @@ function PageTreeEntries(props: {
                                 </Show>
                                 <Tree.Text>{entry.folder.name}</Tree.Text>
                                 <Show when={collapsible}>
-                                    <Tree.Indicator />
+                                    <Tree.Indicator
+                                        style={{
+                                            cursor: "pointer",
+                                            padding: "4px",
+                                            margin: "-4px",
+                                        }}
+                                        onClick={(event: MouseEvent) => {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            props.onToggleFolder(
+                                                entry.treeNode.value,
+                                            );
+                                        }}
+                                    />
                                 </Show>
                             </Tree.BranchControl>
                         </Show>
@@ -295,6 +317,7 @@ function PageTreeEntries(props: {
                                 <PageTreeEntries
                                     entries={entry.children}
                                     separatorClass={props.separatorClass}
+                                    onToggleFolder={props.onToggleFolder}
                                 />
                             </Tree.Group>
                         </Show>
@@ -326,6 +349,15 @@ export function PageTree(props: PageTreeProps): JSX.Element {
         return [...merged];
     });
 
+    const toggleFolder = (value: string) => {
+        const current = effectiveExpanded();
+        if (current.includes(value)) {
+            setExpandedValue(current.filter((item) => item !== value));
+        } else {
+            setExpandedValue([...current, value]);
+        }
+    };
+
     const selectedValue = createMemo(() => {
         const current = pathname();
         return built()
@@ -339,7 +371,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
         <Tree.Root
             class={slots().root}
             items={built().treeItems}
-            expandOnClick
+            expandOnClick={false}
             expandedValue={effectiveExpanded()}
             onExpandedValueChange={(details) =>
                 setExpandedValue(details.expandedValue)
@@ -350,6 +382,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
                 <PageTreeEntries
                     entries={built().entries}
                     separatorClass={slots().separator}
+                    onToggleFolder={toggleFolder}
                 />
             </Tree.Tree>
         </Tree.Root>

@@ -197,6 +197,14 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
         return [...merged];
     }, [expandedValue, built.lockedExpanded]);
 
+    const toggleFolder = (value: string) => {
+        setExpandedValue((prev) =>
+            prev.includes(value)
+                ? prev.filter((item) => item !== value)
+                : [...prev, value],
+        );
+    };
+
     const renderEntries = (entries: readonly BuiltEntry[]): ReactNode =>
         entries.map((entry) => {
             if (entry.kind === "separator") {
@@ -283,10 +291,29 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                         >
                             {icon ? <Tree.Leading>{icon}</Tree.Leading> : null}
                             <Tree.Text>{entry.folder.name}</Tree.Text>
-                            {collapsible ? <Tree.Indicator /> : null}
+                            {collapsible ? (
+                                <Tree.Indicator
+                                    style={{
+                                        cursor: "pointer",
+                                        padding: "4px",
+                                        margin: "-4px",
+                                    }}
+                                    onClick={(event) => {
+                                        event.preventDefault();
+                                        event.stopPropagation();
+                                        toggleFolder(entry.treeNode.value);
+                                    }}
+                                />
+                            ) : null}
                         </Tree.BranchControl>
                     ) : (
-                        <Tree.BranchControl>
+                        <Tree.BranchControl
+                            onClick={() => {
+                                if (collapsible) {
+                                    toggleFolder(entry.treeNode.value);
+                                }
+                            }}
+                        >
                             {icon ? <Tree.Leading>{icon}</Tree.Leading> : null}
                             <Tree.Text>{entry.folder.name}</Tree.Text>
                             {collapsible ? <Tree.Indicator /> : null}
@@ -303,7 +330,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
         <Tree.Root
             className={slots.root}
             items={built.treeItems}
-            expandOnClick
+            expandOnClick={false}
             expandedValue={effectiveExpanded}
             onExpandedValueChange={(details) =>
                 setExpandedValue(details.expandedValue)

@@ -3,6 +3,7 @@ import {
     createMdxComponents,
     docsComponents,
     MDXProvider,
+    type LinkComponentProps,
     type MDXComponents,
 } from "@pureform-mdx/solid";
 import type { JSX } from "@solidjs/web";
@@ -77,8 +78,27 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
         setSidebarOpen,
     };
 
+    const MdxLink = (linkProps: LinkComponentProps): JSX.Element => {
+        const href = linkProps.href;
+        if (!href || href.startsWith("#")) {
+            return (
+                <a
+                    {...(linkProps as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
+                >
+                    {linkProps.children}
+                </a>
+            );
+        }
+        const Link = adapter.Link;
+        return (
+            <Link {...(linkProps as Record<string, unknown>)} href={href}>
+                {linkProps.children}
+            </Link>
+        );
+    };
+
     const components: MDXComponents = {
-        ...createMdxComponents(),
+        ...createMdxComponents({ linkComponent: MdxLink }),
         ...docsComponents,
         ...props.mdxComponents,
     };

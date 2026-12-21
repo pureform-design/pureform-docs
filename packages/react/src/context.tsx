@@ -6,7 +6,13 @@ import type {
     SearchClient,
     SearchQuery,
 } from "@pureform-docs/core";
-import { MDXProvider } from "@pureform-mdx/react";
+import {
+    createMdxComponents,
+    docsComponents,
+    MDXProvider,
+    type LinkComponentProps,
+    type MDXComponents,
+} from "@pureform-mdx/react";
 import {
     createContext,
     useContext,
@@ -93,11 +99,33 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
         ],
     );
 
+    const components = useMemo<MDXComponents>(() => {
+        const AdapterLink = props.adapter.Link;
+        const MdxLink = (linkProps: LinkComponentProps): ReactNode => {
+            const { href, children, ...rest } = linkProps;
+            if (!href || href.startsWith("#")) {
+                return (
+                    <a {...rest} href={href}>
+                        {children}
+                    </a>
+                );
+            }
+            return (
+                <AdapterLink {...rest} href={href}>
+                    {children}
+                </AdapterLink>
+            );
+        };
+        return {
+            ...createMdxComponents({ linkComponent: MdxLink }),
+            ...docsComponents,
+            ...props.mdxComponents,
+        };
+    }, [props.adapter.Link, props.mdxComponents]);
+
     return (
         <DocsContext.Provider value={value}>
-            <MDXProvider components={props.mdxComponents}>
-                {props.children}
-            </MDXProvider>
+            <MDXProvider components={components}>{props.children}</MDXProvider>
         </DocsContext.Provider>
     );
 }

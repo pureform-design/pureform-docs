@@ -3,6 +3,7 @@ import {
     createStaticSearchClient,
     type PageTreeRoot,
 } from "@pureform-docs/core";
+import { useMDXComponents } from "@pureform-mdx/react";
 import { PureformProvider } from "@pureform/react";
 import { createWebRegistry } from "@pureform/styling-web";
 import {
@@ -12,6 +13,7 @@ import {
     screen,
     waitFor,
 } from "@testing-library/react";
+import type { ComponentType } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -369,5 +371,87 @@ describe("@pureform-docs/react", () => {
         );
         expect(document.documentElement.classList.contains("dark")).toBe(false);
         expect(window.localStorage.getItem("pureform-docs-theme")).toBeNull();
+    });
+
+    it("routes internal MDX links through adapter.Link and toggles indexed folders via indicator without navigating", async () => {
+        const adapter = createMemoryAdapter("/docs");
+        const indexedTree: PageTreeRoot = {
+            name: "Docs",
+            children: [
+                {
+                    type: "folder",
+                    name: "Tutorials",
+                    defaultOpen: false,
+                    index: {
+                        type: "page",
+                        name: "Tutorials",
+                        url: "/docs/tutorials",
+                    },
+                    children: [
+                        {
+                            type: "page",
+                            name: "Getting Started",
+                            url: "/docs/tutorials/getting-started",
+                        },
+                    ],
+                },
+            ],
+        };
+
+        const MdxLinkProbe = () => {
+            const components = useMDXComponents();
+            const Anchor = components.a as ComponentType<{
+                href: string;
+                children: string;
+            }>;
+            return (
+                <Anchor href="/docs/tutorials/getting-started">
+                    Start tutorial
+                </Anchor>
+            );
+        };
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={indexedTree}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <MdxLinkProbe />
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const tutorialsBranch = screen.getByRole("treeitem", {
+            name: /Tutorials/i,
+        });
+        expect(tutorialsBranch.getAttribute("aria-expanded")).toBe("false");
+
+        const indicator = tutorialsBranch.querySelector(
+            "[data-part='branch-indicator']",
+        );
+        expect(indicator).toBeTruthy();
+        fireEvent.click(indicator!);
+        await waitFor(() => {
+            expect(tutorialsBranch.getAttribute("aria-expanded")).toBe("true");
+            expect(adapter.getPathname()).toBe("/docs");
+        });
+
+        const branchControl = tutorialsBranch.querySelector(
+            "[data-part='branch-control']",
+        );
+        fireEvent.click(branchControl!);
+        await waitFor(() => {
+            expect(adapter.getPathname()).toBe("/docs/tutorials");
+            expect(tutorialsBranch.getAttribute("aria-expanded")).toBe("true");
+        });
+
+        fireEvent.click(screen.getByRole("link", { name: "Start tutorial" }));
+        await waitFor(() => {
+            expect(adapter.getPathname()).toBe(
+                "/docs/tutorials/getting-started",
+            );
+        });
     });
 });
