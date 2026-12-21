@@ -218,4 +218,34 @@ describe("@pureform-docs/tanstack-start", () => {
         });
         expect(otherRes).toEqual({ passedThrough: true });
     });
+
+    it("routes POST requests to optional aiHandler and mcpHandler in createDocsMiddleware", async () => {
+        const source = createTestSource();
+        const middleware = createDocsMiddleware({
+            source,
+            aiHandler: () => new Response("ai-ok", { status: 200 }),
+            mcpHandler: () => new Response("mcp-ok", { status: 200 }),
+        });
+        const next = () => ({ passedThrough: true as const });
+
+        const aiRes = await middleware({
+            request: new Request("http://localhost/api/ai", {
+                method: "POST",
+                body: "{}",
+            }),
+            next,
+        });
+        expect(aiRes).toBeInstanceOf(Response);
+        expect(await (aiRes as Response).text()).toBe("ai-ok");
+
+        const mcpRes = await middleware({
+            request: new Request("http://localhost/api/mcp", {
+                method: "POST",
+                body: "{}",
+            }),
+            next,
+        });
+        expect(mcpRes).toBeInstanceOf(Response);
+        expect(await (mcpRes as Response).text()).toBe("mcp-ok");
+    });
 });

@@ -1,4 +1,5 @@
 import type {
+    AskAiClient,
     I18nConfig,
     PageTreeRoot,
     SearchClient,
@@ -32,6 +33,7 @@ export interface DocsContextValue {
     readonly adapter: SolidFrameworkAdapter;
     readonly tree: Accessor<PageTreeRoot>;
     readonly searchClient: Accessor<SearchClient | undefined>;
+    readonly aiClient: Accessor<AskAiClient | undefined>;
     readonly iconResolver: Accessor<IconResolver | undefined>;
     readonly locale: Accessor<string | undefined>;
     readonly languages: Accessor<readonly string[]>;
@@ -43,6 +45,8 @@ export interface DocsContextValue {
     readonly onVersionChange: ((version: string) => void) | undefined;
     readonly searchOpen: Accessor<boolean>;
     readonly setSearchOpen: (open: boolean) => void;
+    readonly aiOpen: Accessor<boolean>;
+    readonly setAiOpen: (open: boolean) => void;
     readonly sidebarOpen: Accessor<boolean>;
     readonly setSidebarOpen: (open: boolean) => void;
 }
@@ -63,6 +67,7 @@ export interface DocsProviderProps {
     readonly adapter?: SolidFrameworkAdapter | undefined;
     readonly tree: PageTreeRoot;
     readonly searchClient?: SearchClient | undefined;
+    readonly aiClient?: AskAiClient | undefined;
     readonly iconResolver?: IconResolver | undefined;
     readonly locale?: string | undefined;
     readonly languages?: readonly string[] | undefined;
@@ -79,12 +84,14 @@ export interface DocsProviderProps {
 export function DocsProvider(props: DocsProviderProps): JSX.Element {
     const adapter = props.adapter ?? createBrowserAdapter();
     const [searchOpen, setSearchOpen] = createSignal(false);
+    const [aiOpen, setAiOpen] = createSignal(false);
     const [sidebarOpen, setSidebarOpen] = createSignal(false);
 
     const value: DocsContextValue = {
         adapter,
         tree: () => props.tree,
         searchClient: () => props.searchClient,
+        aiClient: () => props.aiClient,
         iconResolver: () => props.iconResolver,
         locale: () => props.locale,
         languages: () => props.languages ?? [],
@@ -98,6 +105,8 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
         },
         searchOpen,
         setSearchOpen,
+        aiOpen,
+        setAiOpen,
         sidebarOpen,
         setSidebarOpen,
     };

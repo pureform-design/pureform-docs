@@ -5,6 +5,7 @@ export {
     type AdapterLinkProps,
     type ReactFrameworkAdapter,
 } from "./adapters.js";
+export { AskAiSheet, type AskAiSheetProps } from "./components/AskAiSheet.js";
 export { Breadcrumbs } from "./components/Breadcrumbs.js";
 export {
     CodeTabs,
@@ -26,6 +27,10 @@ export {
     PageFeedback,
     type PageFeedbackProps,
 } from "./components/PageFeedback.js";
+export {
+    PageLlmActions,
+    type PageLlmActionsProps,
+} from "./components/PageLlmActions.js";
 export { PageTreeView, type PageTreeViewProps } from "./components/PageTree.js";
 export {
     SearchDialog,

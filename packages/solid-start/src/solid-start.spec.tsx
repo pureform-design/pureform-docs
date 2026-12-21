@@ -256,4 +256,29 @@ describe("@pureform-docs/solid-start", () => {
         expect(combined.llms).toBeDefined();
         expect(combined.markdown).toBeDefined();
     });
+
+    it("routes POST requests to optional aiHandler and mcpHandler in createDocsMiddleware", async () => {
+        const source = createTestSource();
+        const middleware = createDocsMiddleware({
+            source,
+            aiHandler: () => new Response("ai-ok", { status: 200 }),
+            mcpHandler: () => new Response("mcp-ok", { status: 200 }),
+        });
+
+        const aiRes = await middleware({
+            request: new Request("https://example.com/api/ai", {
+                method: "POST",
+                body: "{}",
+            }),
+        });
+        expect(await aiRes?.text()).toBe("ai-ok");
+
+        const mcpRes = await middleware({
+            request: new Request("https://example.com/api/mcp", {
+                method: "POST",
+                body: "{}",
+            }),
+        });
+        expect(await mcpRes?.text()).toBe("mcp-ok");
+    });
 });

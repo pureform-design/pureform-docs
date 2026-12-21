@@ -16,6 +16,7 @@ import { useDocsSlots } from "../styling.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { DocsFooter } from "./DocsFooter.js";
 import { PageFeedback } from "./PageFeedback.js";
+import { PageLlmActions, type PageLlmActionsProps } from "./PageLlmActions.js";
 import { Toc } from "./Toc.js";
 
 const PAGE_SLOTS = {
@@ -40,6 +41,7 @@ export interface DocsPageProps {
     readonly onFeedback?:
         | ((payload: PageFeedbackPayload) => void | Promise<void>)
         | undefined;
+    readonly llmActions?: boolean | PageLlmActionsProps | undefined;
     readonly children?: ReactNode;
 }
 
@@ -76,6 +78,15 @@ export function DocsPage(props: DocsPageProps): ReactNode {
                             <LucideIcon icon={Clock} size={14} />
                             <span>{formatReadingTime(props.readingTime)}</span>
                         </div>
+                    ) : null}
+                    {props.llmActions ? (
+                        <PageLlmActions
+                            pageUrl={props.url}
+                            title={props.title}
+                            {...(typeof props.llmActions === "object"
+                                ? props.llmActions
+                                : {})}
+                        />
                     ) : null}
                 </header>
                 <Separator />

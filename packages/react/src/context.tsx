@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+    AskAiClient,
     I18nConfig,
     PageTreeRoot,
     SearchClient,
@@ -34,6 +35,7 @@ export interface DocsContextValue {
     readonly tree: PageTreeRoot;
     readonly searchClient?: SearchClient | undefined;
     readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
+    readonly aiClient?: AskAiClient | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
     readonly baseUrl?: string | undefined;
@@ -43,6 +45,8 @@ export interface DocsContextValue {
     readonly iconResolver?: IconResolver | undefined;
     readonly searchOpen: boolean;
     readonly setSearchOpen: (open: boolean) => void;
+    readonly aiOpen: boolean;
+    readonly setAiOpen: (open: boolean) => void;
     readonly sidebarOpen: boolean;
     readonly setSidebarOpen: (open: boolean) => void;
 }
@@ -64,6 +68,7 @@ export interface DocsProviderProps {
     readonly tree: PageTreeRoot;
     readonly searchClient?: SearchClient | undefined;
     readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
+    readonly aiClient?: AskAiClient | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
     readonly baseUrl?: string | undefined;
@@ -81,6 +86,7 @@ export interface DocsProviderProps {
  */
 export function DocsProvider(props: DocsProviderProps): ReactNode {
     const [searchOpen, setSearchOpen] = useState(false);
+    const [aiOpen, setAiOpen] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const value = useMemo<DocsContextValue>(
@@ -89,6 +95,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             tree: props.tree,
             searchClient: props.searchClient,
             searchOptions: props.searchOptions,
+            aiClient: props.aiClient,
             i18n: props.i18n,
             locale: props.locale,
             baseUrl: props.baseUrl,
@@ -98,6 +105,8 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             iconResolver: props.iconResolver,
             searchOpen,
             setSearchOpen,
+            aiOpen,
+            setAiOpen,
             sidebarOpen,
             setSidebarOpen,
         }),
@@ -106,6 +115,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             props.tree,
             props.searchClient,
             props.searchOptions,
+            props.aiClient,
             props.i18n,
             props.locale,
             props.baseUrl,
@@ -114,6 +124,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             props.onVersionChange,
             props.iconResolver,
             searchOpen,
+            aiOpen,
             sidebarOpen,
         ],
     );

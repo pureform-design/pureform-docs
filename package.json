@@ -107,6 +107,7 @@
         "@pandacss/preset-typography": "^2.7.0",
         "satori": "^0.67.1",
         "@resvg/resvg-js": "^2.6.2",
-        "@fontsource/inter": "^5.3.2"
+        "@fontsource/inter": "^5.3.2",
+        "ai": "^7.1.16"
     }
 }

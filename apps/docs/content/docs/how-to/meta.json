@@ -7,6 +7,7 @@
         "use-with-tanstack-start",
         "customize-styling-and-ui",
         "configure-i18n",
-        "serve-llms-txt-and-markdown"
+        "serve-llms-txt-and-markdown",
+        "add-ai-and-mcp"
     ]
 }

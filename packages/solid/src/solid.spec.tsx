@@ -3,6 +3,7 @@ import {
     createDocsSource,
     createStaticSearchClient,
     extractSearchDocument,
+    type AskAiClient,
     type PageTreeRoot,
 } from "@pureform-docs/core";
 import { useMDXComponents } from "@pureform-mdx/solid";
@@ -705,6 +706,107 @@ describe("@pureform-docs/solid", () => {
         await waitFor(() => {
             expect(adapter.usePathname()()).toBe("/docs/v1/guides/routing");
         });
+    });
+
+    it("renders PageLlmActions on DocsPage, copies markdown, and links to LLM providers", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+        const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+            Promise.resolve(),
+        );
+        Object.defineProperty(navigator, "clipboard", {
+            value: { writeText },
+            configurable: true,
+        });
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsPage
+                        title="Routing"
+                        url="/docs/guides/routing"
+                        llmActions={{
+                            markdown: "# Routing\n\nBody text.",
+                            siteUrl: "https://docs.example.com",
+                        }}
+                    >
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const chatgptLink = screen.getByRole("link", {
+            name: /Open in ChatGPT/i,
+        });
+        expect(chatgptLink.getAttribute("href")).toContain(
+            encodeURIComponent(
+                "https://docs.example.com/docs/guides/routing.md",
+            ),
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy Markdown" }));
+        await waitFor(() => {
+            expect(writeText).toHaveBeenCalledWith("# Routing\n\nBody text.");
+        });
+        expect(
+            await screen.findByRole("button", { name: "Copied" }),
+        ).toBeTruthy();
+    });
+
+    it("opens AskAiSheet from DocsLayout and streams answer with citations", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const aiClient: AskAiClient = {
+            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+                const citations = [
+                    { title: "Installation", url: "/docs/install" },
+                ];
+                options?.onEvent?.({ type: "citations", citations });
+                options?.onEvent?.({ type: "text", delta: "Run " });
+                options?.onEvent?.({
+                    type: "text",
+                    delta: "bun add pureform.",
+                });
+                options?.onEvent?.({ type: "done" });
+                return { text: "Run bun add pureform.", citations };
+            }),
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+        const textarea = await screen.findByLabelText(
+            "Ask a documentation question",
+        );
+        fireEvent.input(textarea, { target: { value: "How do I install?" } });
+        const askButton = await screen.findByRole("button", {
+            name: "Ask",
+            hidden: true,
+        });
+        fireEvent.click(askButton);
+
+        await waitFor(() => {
+            expect(screen.getByText("Run bun add pureform.")).toBeTruthy();
+        });
+        expect(screen.getByRole("link", { name: "Installation" })).toBeTruthy();
+        expect(aiClient.ask).toHaveBeenCalledTimes(1);
     });
 
     it("renders TypeTable on Pureform Table from array and record inputs", () => {

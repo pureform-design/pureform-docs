@@ -1,6 +1,7 @@
 import {
     createBuiltinSearchEngine,
     createStaticSearchClient,
+    type AskAiClient,
     type PageTreeRoot,
 } from "@pureform-docs/core";
 import { useMDXComponents } from "@pureform-mdx/react";
@@ -701,6 +702,99 @@ describe("@pureform-docs/react", () => {
                 "/docs/v1/guides/routing",
             );
         });
+    });
+
+    it("renders PageLlmActions on DocsPage, copies markdown, and links to LLM providers", async () => {
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+        const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+            Promise.resolve(),
+        );
+        Object.defineProperty(navigator, "clipboard", {
+            value: { writeText },
+            configurable: true,
+        });
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={sampleTree}>
+                    <DocsPage
+                        title="Routing"
+                        url="/docs/guides/routing"
+                        llmActions={{
+                            markdown: "# Routing\n\nBody text.",
+                            siteUrl: "https://docs.example.com",
+                        }}
+                    >
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const chatgptLink = screen.getByRole("link", {
+            name: /Open in ChatGPT/i,
+        });
+        expect(chatgptLink.getAttribute("href")).toContain(
+            encodeURIComponent(
+                "https://docs.example.com/docs/guides/routing.md",
+            ),
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy Markdown" }));
+        await waitFor(() => {
+            expect(writeText).toHaveBeenCalledWith("# Routing\n\nBody text.");
+        });
+        expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+    });
+
+    it("opens AskAiSheet from DocsLayout and streams answer with citations", async () => {
+        const adapter = createMemoryAdapter("/docs");
+        const aiClient: AskAiClient = {
+            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+                const citations = [
+                    { title: "Installation", url: "/docs/install" },
+                ];
+                options?.onEvent?.({ type: "citations", citations });
+                options?.onEvent?.({ type: "text", delta: "Run " });
+                options?.onEvent?.({
+                    type: "text",
+                    delta: "bun add pureform.",
+                });
+                options?.onEvent?.({ type: "done" });
+                return { text: "Run bun add pureform.", citations };
+            }),
+        };
+
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={sampleTree}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+        const textarea = await screen.findByLabelText(
+            "Ask a documentation question",
+        );
+        fireEvent.change(textarea, { target: { value: "How do I install?" } });
+        fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+
+        await waitFor(() => {
+            expect(screen.getByText("Run bun add pureform.")).toBeTruthy();
+        });
+        expect(screen.getByRole("link", { name: "Installation" })).toBeTruthy();
+        expect(aiClient.ask).toHaveBeenCalledTimes(1);
     });
 
     it("renders TypeTable on Pureform Table from array and record inputs", () => {

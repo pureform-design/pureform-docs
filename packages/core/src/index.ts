@@ -1,4 +1,22 @@
 export type { TocEntry } from "@pureform-mdx/core";
+export {
+    buildLlmProviderLinks,
+    buildPageMarkdownUrl,
+    createFetchAskAiClient,
+    DEFAULT_LLM_PROVIDERS,
+    formatAskAiSseEvent,
+    parseAskAiSseBuffer,
+    type AskAiCitation,
+    type AskAiClient,
+    type AskAiMessage,
+    type AskAiRequest,
+    type AskAiRole,
+    type AskAiStreamEvent,
+    type BuildLlmProviderLinksOptions,
+    type FetchAskAiClientOptions,
+    type LlmProviderLink,
+    type LlmProviderPreset,
+} from "./ai.js";
 export { defineDocsConfig } from "./config.js";
 export {
     buildAtomFeed,

@@ -93,6 +93,10 @@ export const DOCS_COMPONENT_NAMES = [
     "docsFooter",
     "docsControl",
     "docsSearchDialog",
+    "docsCodeTabs",
+    "docsFeedback",
+    "docsPageActions",
+    "docsAskAi",
 ] as const;
 
 export type DocsComponentName = (typeof DOCS_COMPONENT_NAMES)[number];
@@ -836,6 +840,150 @@ export function createDocsFeedback(helpers: DocsComponentHelpers) {
     });
 }
 
+export function createDocsPageActions(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsPageActions",
+        slots: ["root", "link"],
+        recipe: {
+            base: {
+                root: {
+                    display: flex,
+                    alignItems: center,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("3"),
+                },
+                link: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    gap: helpers.spacing("1"),
+                    ...padBlock(helpers.spacing("1")),
+                    ...padInline(helpers.spacing("2")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("small"),
+                    textStyle: helpers.textStyle("labelMedium"),
+                    color: when(
+                        "hover",
+                        helpers.sys("onSurface"),
+                        helpers.sys("onSurfaceVariant"),
+                    ),
+                    backgroundColor: when(
+                        "hover",
+                        helpers.sys("surfaceContainer"),
+                        transparent,
+                    ),
+                },
+            },
+        },
+    });
+}
+
+export function createDocsAskAi(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsAskAi",
+        slots: [
+            "body",
+            "messages",
+            "empty",
+            "message",
+            "messageUser",
+            "messageAssistant",
+            "messageRole",
+            "messageContent",
+            "citations",
+            "citationLink",
+            "error",
+            "form",
+            "formActions",
+        ],
+        recipe: {
+            base: {
+                body: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("3"),
+                    height: pct(100),
+                },
+                messages: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("3"),
+                    flexGrow: unitless(1),
+                    overflow: auto,
+                },
+                empty: {
+                    ...marginZero,
+                    color: helpers.sys("onSurfaceVariant"),
+                    textStyle: helpers.textStyle("bodyMedium"),
+                },
+                message: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("1"),
+                    ...padBlock(helpers.spacing("3")),
+                    ...padInline(helpers.spacing("3")),
+                    borderRadius: helpers.radius("medium"),
+                },
+                messageUser: {
+                    backgroundColor: helpers.sys("secondaryContainer"),
+                    color: helpers.on("secondaryContainer"),
+                },
+                messageAssistant: {
+                    backgroundColor: helpers.sys("surfaceContainerLow"),
+                    color: helpers.sys("onSurface"),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                },
+                messageRole: {
+                    textStyle: helpers.textStyle("labelSmall"),
+                    fontWeight: unitless(600),
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+                messageContent: {
+                    textStyle: helpers.textStyle("bodyMedium"),
+                },
+                citations: {
+                    display: flex,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("2"),
+                },
+                citationLink: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    ...padBlock(px(2)),
+                    ...padInline(helpers.spacing("2")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("small"),
+                    textStyle: helpers.textStyle("labelSmall"),
+                    color: helpers.sys("primary"),
+                },
+                error: {
+                    ...marginZero,
+                    color: helpers.sys("error"),
+                    textStyle: helpers.textStyle("bodySmall"),
+                },
+                form: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("2"),
+                },
+                formActions: {
+                    display: flex,
+                    alignItems: center,
+                    justifyContent: spaceBetween,
+                    gap: helpers.spacing("2"),
+                },
+            },
+        },
+    });
+}
+
 /**
  * Returns all pureform-docs custom components, ready to spread into
  * `pureform({ components: ({ defaults, helpers }) => ({ ...defaults, ...docsComponents(helpers) }) })`.
@@ -856,5 +1004,7 @@ export function docsComponents(
         docsSearchDialog: createDocsSearchDialog(helpers),
         docsCodeTabs: createDocsCodeTabs(helpers),
         docsFeedback: createDocsFeedback(helpers),
+        docsPageActions: createDocsPageActions(helpers),
+        docsAskAi: createDocsAskAi(helpers),
     };
 }

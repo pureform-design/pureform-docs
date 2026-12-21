@@ -225,6 +225,18 @@ export interface DocsMiddlewareOptions<TModule = unknown> {
     readonly source: DocsSource<TModule>;
     readonly searchEngine?: SearchEngine | undefined;
     readonly searchPath?: string | undefined;
+    /** Optional Web Fetch handler from `createDocsAiHandler` in `@pureform-docs/ai`. */
+    readonly aiHandler?:
+        | ((request: Request) => Promise<Response> | Response)
+        | undefined;
+    /** Path for the AI chat endpoint. Defaults to `"/api/ai"`. */
+    readonly aiPath?: string | undefined;
+    /** Optional Web Fetch handler from `createDocsMcpHandler` in `@pureform-docs/ai`. */
+    readonly mcpHandler?:
+        | ((request: Request) => Promise<Response> | Response)
+        | undefined;
+    /** Path for the Streamable HTTP MCP endpoint. Defaults to `"/api/mcp"`. */
+    readonly mcpPath?: string | undefined;
     readonly llmsOptions?: LlmsOptions | undefined;
     readonly sitemapOptions?: SitemapOptions | undefined;
     readonly feedOptions?: FeedOptions | undefined;
@@ -239,12 +251,14 @@ export interface TanStackMiddlewareContext<TNextResult = unknown> {
  * Request middleware handler compatible with TanStack Start's
  * `createMiddleware().server(createDocsMiddleware({ ... }))`.
  *
- * Serves `GET`/`HEAD` requests for:
- * - `<searchPath>` (default `/api/search`) via `createServerSearchHandler`
- * - `/llms.txt` and `/llms-full.txt` via `createLlmsHandler`
- * - `/sitemap.xml` when `sitemapOptions` is provided
- * - `/rss.xml` and `/atom.xml` when `feedOptions` is provided
- * - `<page>.md` via `createMarkdownPageHandler`
+ * Serves:
+ * - `<aiPath>` (default `/api/ai`) when `aiHandler` is provided
+ * - `<mcpPath>` (default `/api/mcp`) when `mcpHandler` is provided
+ * - `GET`/`HEAD` `<searchPath>` (default `/api/search`) via `createServerSearchHandler`
+ * - `GET`/`HEAD` `/llms.txt` and `/llms-full.txt` via `createLlmsHandler`
+ * - `GET`/`HEAD` `/sitemap.xml` when `sitemapOptions` is provided
+ * - `GET`/`HEAD` `/rss.xml` and `/atom.xml` when `feedOptions` is provided
+ * - `GET`/`HEAD` `<page>.md` via `createMarkdownPageHandler`
  *
  * Calls `next()` for all other requests.
  */
@@ -254,6 +268,8 @@ export function createDocsMiddleware<TModule = unknown>(
     ctx: TanStackMiddlewareContext<TNextResult>,
 ) => Promise<Response | TNextResult> {
     const searchPath = normalizeUrl(options.searchPath ?? "/api/search");
+    const aiPath = normalizeUrl(options.aiPath ?? "/api/ai");
+    const mcpPath = normalizeUrl(options.mcpPath ?? "/api/mcp");
     const searchHandler = options.searchEngine
         ? createServerSearchHandler(options.searchEngine)
         : undefined;
@@ -272,11 +288,19 @@ export function createDocsMiddleware<TModule = unknown>(
     }: TanStackMiddlewareContext<TNextResult>): Promise<
         Response | TNextResult
     > => {
+        const pathname = normalizeUrl(new URL(request.url).pathname);
+
+        if (options.aiHandler && pathname === aiPath) {
+            return options.aiHandler(request);
+        }
+
+        if (options.mcpHandler && pathname === mcpPath) {
+            return options.mcpHandler(request);
+        }
+
         if (request.method !== "GET" && request.method !== "HEAD") {
             return next();
         }
-
-        const pathname = normalizeUrl(new URL(request.url).pathname);
 
         if (searchHandler && pathname === searchPath) {
             return searchHandler(request);

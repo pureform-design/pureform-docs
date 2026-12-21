@@ -129,6 +129,10 @@ function DocsCatchAllPage() {
                         editOnGithubUrl={loaded().page.editUrl}
                         lastModified={loaded().page.lastModified}
                         onFeedback={handlePageFeedback}
+                        llmActions={{
+                            markdown: loaded().page.raw,
+                            siteUrl: SITE_URL,
+                        }}
                     >
                         <Show
                             when={Content()}

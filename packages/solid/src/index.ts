@@ -5,6 +5,7 @@ export {
     type SolidDocsLink,
     type SolidFrameworkAdapter,
 } from "./adapters.js";
+export { AskAiSheet, type AskAiSheetProps } from "./components/AskAiSheet.js";
 export {
     Breadcrumbs,
     type BreadcrumbsProps,
@@ -28,6 +29,10 @@ export {
     PageFeedback,
     type PageFeedbackProps,
 } from "./components/PageFeedback.js";
+export {
+    PageLlmActions,
+    type PageLlmActionsProps,
+} from "./components/PageLlmActions.js";
 export { PageTree, type PageTreeProps } from "./components/PageTree.js";
 export {
     SearchDialog,

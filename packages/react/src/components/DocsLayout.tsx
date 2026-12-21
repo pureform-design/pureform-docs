@@ -6,11 +6,12 @@ import { AppBar } from "@pureform/react/app-bar";
 import { Button } from "@pureform/react/button";
 import { IconButton } from "@pureform/react/icon-button";
 import { SideSheet } from "@pureform/react/side-sheet";
-import { Menu, Search } from "lucide";
+import { Menu, Search, Sparkles } from "lucide";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
+import { AskAiSheet } from "./AskAiSheet.js";
 import { LocaleSelect, ThemeToggle, VersionSelect } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
 import { Sidebar, SidebarNav } from "./Sidebar.js";
@@ -97,6 +98,16 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                             </span>
                         </>
                     ) : null}
+                    {ctx.aiClient ? (
+                        <Button
+                            variant="outlined"
+                            size="small"
+                            icon={<LucideIcon icon={Sparkles} />}
+                            label="Ask AI"
+                            onClick={() => ctx.setAiOpen(true)}
+                            aria-label="Open Ask Docs AI"
+                        />
+                    ) : null}
                     <VersionSelect />
                     <LocaleSelect />
                     <ThemeToggle />
@@ -124,6 +135,7 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                 <main className={slots.main}>{props.children}</main>
             </div>
             <SearchDialog actions={props.commandActions} />
+            <AskAiSheet />
         </div>
     );
 }

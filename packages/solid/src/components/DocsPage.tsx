@@ -15,6 +15,7 @@ import { useDocsSlots } from "../styling.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { DocsFooter } from "./DocsFooter.js";
 import { PageFeedback } from "./PageFeedback.js";
+import { PageLlmActions, type PageLlmActionsProps } from "./PageLlmActions.js";
 import { Toc } from "./Toc.js";
 
 const PAGE_SLOTS = {
@@ -39,6 +40,7 @@ export interface DocsPageProps {
     readonly onFeedback?:
         | ((payload: PageFeedbackPayload) => void | Promise<void>)
         | undefined;
+    readonly llmActions?: boolean | PageLlmActionsProps | undefined;
     readonly children?: JSX.Element;
 }
 
@@ -73,6 +75,21 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                                 <span>{formatReadingTime(rt())}</span>
                             </div>
                         )}
+                    </Show>
+                    <Show when={props.llmActions}>
+                        {(actions) => {
+                            const extra = () => {
+                                const value = actions();
+                                return typeof value === "object" ? value : {};
+                            };
+                            return (
+                                <PageLlmActions
+                                    pageUrl={props.url}
+                                    title={props.title}
+                                    {...extra()}
+                                />
+                            );
+                        }}
                     </Show>
                 </header>
                 <Separator />
