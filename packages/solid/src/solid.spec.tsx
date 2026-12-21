@@ -15,11 +15,12 @@ import {
     screen,
     waitFor,
 } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
 
 import {
+    CodeTabs,
     createMemoryAdapter,
     DocsLayout,
     DocsPage,
@@ -186,14 +187,18 @@ describe("@pureform-docs/solid", () => {
         ));
 
         fireEvent.click(screen.getByText("Search ⌘K"));
-        const input = await screen.findByPlaceholderText("Search docs…");
+        const input = await screen.findByPlaceholderText(
+            "Search docs or run a command…",
+        );
         fireEvent.input(input, { target: { value: "routing" } });
 
         await waitFor(() => {
-            expect(screen.getByRole("option")).toBeTruthy();
+            expect(
+                screen.getByRole("button", { name: /Routing/i }),
+            ).toBeTruthy();
         });
 
-        fireEvent.click(screen.getByRole("option").querySelector("button")!);
+        fireEvent.click(screen.getByRole("button", { name: /Routing/i }));
         await waitFor(() => {
             expect(adapter.usePathname()()).toBe("/docs/guides/routing");
         });
@@ -492,5 +497,123 @@ describe("@pureform-docs/solid", () => {
             "https://github.com/pureform-design/pureform-docs/edit/main/docs/index.mdx",
         );
         expect(screen.getByText(/Last updated/i)).toBeTruthy();
+    });
+
+    it("syncs CodeTabs across instances sharing a groupId and persists selection", async () => {
+        window.localStorage.clear();
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const items = [
+            { value: "npm", label: "npm", content: <code>npm i</code> },
+            { value: "bun", label: "bun", content: <code>bun add</code> },
+        ];
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <CodeTabs groupId="pkg" items={items} />
+                    <CodeTabs groupId="pkg" items={items} />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const bunTabs = screen.getAllByRole("tab", { name: "bun" });
+        expect(bunTabs).toHaveLength(2);
+        expect(bunTabs[0]?.getAttribute("aria-selected")).toBe("false");
+        expect(bunTabs[1]?.getAttribute("aria-selected")).toBe("false");
+
+        fireEvent.click(bunTabs[0]!);
+        await waitFor(() => {
+            expect(bunTabs[0]?.getAttribute("aria-selected")).toBe("true");
+            expect(bunTabs[1]?.getAttribute("aria-selected")).toBe("true");
+        });
+        expect(window.localStorage.getItem("pureform-docs:tab:pkg")).toBe(
+            "bun",
+        );
+    });
+
+    it("submits PageFeedback vote and optional message from DocsPage", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const onFeedback = vi.fn<(payload: unknown) => void>();
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage
+                            title="Introduction"
+                            url="/docs"
+                            onFeedback={onFeedback}
+                        >
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+        const textarea = await screen.findByLabelText("Additional feedback");
+        fireEvent.input(textarea, { target: { value: "Helpful!" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+
+        await waitFor(() => {
+            expect(onFeedback).toHaveBeenCalledWith({
+                url: "/docs",
+                helpful: true,
+                comment: "Helpful!",
+            });
+        });
+        expect(
+            await screen.findByText("Thanks for your feedback!"),
+        ).toBeTruthy();
+    });
+
+    it("runs custom command palette actions inside SearchDialog", async () => {
+        const { source, searchClient } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const onCustomAction = vi.fn<() => void>();
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    searchClient={searchClient}
+                >
+                    <DocsLayout
+                        title="Pureform Docs"
+                        commandActions={[
+                            {
+                                id: "open-github",
+                                title: "Open GitHub repository",
+                                keywords: ["repo", "source"],
+                                onSelect: onCustomAction,
+                            },
+                        ]}
+                    >
+                        <DocsPage title="Introduction">
+                            <p>Intro</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(screen.getByText("Search ⌘K"));
+        const input = await screen.findByPlaceholderText(
+            "Search docs or run a command…",
+        );
+        fireEvent.input(input, { target: { value: "github" } });
+
+        const actionBtn = await screen.findByRole("button", {
+            name: /Open GitHub repository/i,
+        });
+        fireEvent.click(actionBtn);
+
+        await waitFor(() => {
+            expect(onCustomAction).toHaveBeenCalledTimes(1);
+        });
     });
 });

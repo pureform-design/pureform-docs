@@ -7,6 +7,11 @@ export {
 } from "./adapters.js";
 export { Breadcrumbs } from "./components/Breadcrumbs.js";
 export {
+    CodeTabs,
+    type CodeTabItem,
+    type CodeTabsProps,
+} from "./components/CodeTabs.js";
+export {
     LocaleSelect,
     ThemeToggle,
     type LocaleSelectProps,
@@ -15,6 +20,10 @@ export {
 export { DocsFooter, type DocsFooterProps } from "./components/DocsFooter.js";
 export { DocsLayout, type DocsLayoutProps } from "./components/DocsLayout.js";
 export { DocsPage, type DocsPageProps } from "./components/DocsPage.js";
+export {
+    PageFeedback,
+    type PageFeedbackProps,
+} from "./components/PageFeedback.js";
 export { PageTreeView, type PageTreeViewProps } from "./components/PageTree.js";
 export {
     SearchDialog,

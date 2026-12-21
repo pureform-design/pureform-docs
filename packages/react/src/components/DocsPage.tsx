@@ -2,6 +2,7 @@
 
 import {
     formatReadingTime,
+    type PageFeedbackPayload,
     type ReadingTime,
     type TocEntry,
 } from "@pureform-docs/core";
@@ -14,6 +15,7 @@ import type { ReactNode } from "react";
 import { useDocsSlots } from "../styling.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { DocsFooter } from "./DocsFooter.js";
+import { PageFeedback } from "./PageFeedback.js";
 import { Toc } from "./Toc.js";
 
 const PAGE_SLOTS = {
@@ -34,6 +36,10 @@ export interface DocsPageProps {
     readonly readingTime?: ReadingTime | undefined;
     readonly editOnGithubUrl?: string | undefined;
     readonly lastModified?: string | undefined;
+    readonly url?: string | undefined;
+    readonly onFeedback?:
+        | ((payload: PageFeedbackPayload) => void | Promise<void>)
+        | undefined;
     readonly children?: ReactNode;
 }
 
@@ -74,6 +80,9 @@ export function DocsPage(props: DocsPageProps): ReactNode {
                 </header>
                 <Separator />
                 <div className={slots.prose}>{props.children}</div>
+                {props.onFeedback ? (
+                    <PageFeedback url={props.url} onSubmit={props.onFeedback} />
+                ) : null}
                 <DocsFooter
                     editOnGithubUrl={props.editOnGithubUrl}
                     lastModified={props.lastModified}

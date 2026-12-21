@@ -1,5 +1,6 @@
 import {
     formatReadingTime,
+    type PageFeedbackPayload,
     type ReadingTime,
     type TocEntry,
 } from "@pureform-docs/core";
@@ -13,6 +14,7 @@ import { Show } from "solid-js";
 import { useDocsSlots } from "../styling.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { DocsFooter } from "./DocsFooter.js";
+import { PageFeedback } from "./PageFeedback.js";
 import { Toc } from "./Toc.js";
 
 const PAGE_SLOTS = {
@@ -34,6 +36,9 @@ export interface DocsPageProps {
     readonly editOnGithubUrl?: string | undefined;
     readonly lastModified?: string | undefined;
     readonly url?: string | undefined;
+    readonly onFeedback?:
+        | ((payload: PageFeedbackPayload) => void | Promise<void>)
+        | undefined;
     readonly children?: JSX.Element;
 }
 
@@ -72,6 +77,11 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                 </header>
                 <Separator />
                 <div class={slots().prose}>{props.children}</div>
+                <Show when={props.onFeedback}>
+                    {(onFeedback) => (
+                        <PageFeedback url={props.url} onSubmit={onFeedback()} />
+                    )}
+                </Show>
                 <DocsFooter
                     url={props.url}
                     editOnGithubUrl={props.editOnGithubUrl}

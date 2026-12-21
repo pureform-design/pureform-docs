@@ -265,6 +265,22 @@ export type EditLinkConfig =
     | EditLinkOptions
     | ((filePath: string) => string | undefined);
 
+export interface PageFeedbackPayload {
+    readonly url: string;
+    readonly helpful: boolean;
+    readonly comment?: string | undefined;
+}
+
+export interface CommandAction {
+    readonly id: string;
+    readonly title: string;
+    readonly description?: string | undefined;
+    readonly keywords?: readonly string[] | undefined;
+    readonly group?: string | undefined;
+    readonly shortcut?: string | undefined;
+    readonly onSelect: () => void | Promise<void>;
+}
+
 export interface DocsConfig {
     readonly dir: string;
     readonly baseUrl?: string | undefined;
