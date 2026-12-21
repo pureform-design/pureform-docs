@@ -34,6 +34,7 @@ export const Route = createFileRoute("/docs/$")({
     head: ({ loaderData }) =>
         createDocsHead(loaderData?.page, {
             siteTitle: "Pureform Docs",
+            baseUrl: "https://docs.pureform.design",
         }),
     component: DocsCatchAllPage,
 });

@@ -2,8 +2,11 @@ import { existsSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
 import {
+    buildAtomFeed,
     buildLlmsFullTxt,
     buildLlmsTxt,
+    buildRssFeed,
+    buildSitemapXml,
     checkDocsLinks,
     createBuiltinSearchEngine,
     createDocsSource,
@@ -11,14 +14,18 @@ import {
     extractSearchDocument,
     formatBrokenLinks,
     normalizeBaseUrl,
+    resolveOgImagePath,
     type DocsConfig,
     type EditLinkConfig,
+    type FeedConfig,
     type GitLastUpdatedOptions,
     type I18nConfig,
     type LinkCheckOptions,
     type LlmsOptions,
+    type OgImageOptions,
     type ReadingTimeOptions,
     type SearchEngine,
+    type SitemapOptions,
 } from "@pureform-docs/core";
 import {
     pureformMdx,
@@ -42,6 +49,7 @@ import {
     getGitLastModifiedMap,
     resolveEditUrl,
 } from "./git.js";
+import { renderOgImagePng } from "./og.js";
 
 export const VIRTUAL_SOURCE_ID = "virtual:pureform-docs/source";
 export const VIRTUAL_SEARCH_ID = "virtual:pureform-docs/search";
@@ -67,6 +75,8 @@ export interface PureformDocsViteOptions {
     readonly dir?: string | undefined;
     /** URL prefix (defaults to `"/docs"`). */
     readonly baseUrl?: string | undefined;
+    /** Canonical public site origin used for sitemap, feeds, and absolute OG URLs (e.g. `"https://docs.example.com"`). */
+    readonly siteUrl?: string | undefined;
     /** Docs root title (defaults to `"Docs"` or root `meta.json` title). */
     readonly title?: string | undefined;
     /** Optional i18n configuration. */
@@ -91,6 +101,12 @@ export interface PureformDocsViteOptions {
     readonly editLink?: EditLinkConfig | undefined;
     /** Validate internal links and `#heading` anchors at build time. Defaults to `true` (`"warn"`). */
     readonly linkCheck?: boolean | LinkCheckOptions | undefined;
+    /** Emit `sitemap.xml` at build time (requires `siteUrl` on options or inside `sitemap`). */
+    readonly sitemap?: DocsConfig["sitemap"];
+    /** Emit `rss.xml` and/or `atom.xml` feeds at build time (requires `siteUrl` on options or inside `feed`). */
+    readonly feed?: DocsConfig["feed"];
+    /** Generate build-time PNG Open Graph images via Satori + ResVG. Defaults to `false`. */
+    readonly og?: boolean | OgImageOptions | undefined;
     /** Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing `pureformMdx`. */
     readonly mdx?: false | PureformMdxOptions | undefined;
 }
@@ -98,6 +114,7 @@ export interface PureformDocsViteOptions {
 interface ResolvedDocsSettings {
     readonly docsDir: string;
     readonly baseUrl: string;
+    readonly siteUrl?: string | undefined;
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly llms: false | LlmsOptions;
@@ -106,6 +123,9 @@ interface ResolvedDocsSettings {
     readonly lastUpdated: false | Required<GitLastUpdatedOptions>;
     readonly editLink?: EditLinkConfig | undefined;
     readonly linkCheck: false | LinkCheckOptions;
+    readonly sitemap: false | SitemapOptions;
+    readonly feed: false | FeedConfig;
+    readonly og: false | OgImageOptions;
     readonly searchMode: false | "static" | "server" | "both";
     readonly searchEngine: SearchEngine;
     readonly searchStaticFileName: string;
@@ -130,6 +150,7 @@ function generateSourceModule(
             ${page.readingTime !== undefined ? `readingTime: ${JSON.stringify(page.readingTime)},` : ""}
             ${page.lastModified !== undefined ? `lastModified: ${JSON.stringify(page.lastModified)},` : ""}
             ${page.editUrl !== undefined ? `editUrl: ${JSON.stringify(page.editUrl)},` : ""}
+            ${page.ogImage !== undefined ? `ogImage: ${JSON.stringify(page.ogImage)},` : ""}
             load: () => import(${importPath}),
         }`;
     });
@@ -176,6 +197,7 @@ function buildSourceInstance(
                 ? { lastModified: page.lastModified }
                 : {}),
             ...(page.editUrl !== undefined ? { editUrl: page.editUrl } : {}),
+            ...(page.ogImage !== undefined ? { ogImage: page.ogImage } : {}),
             load: async () => ({}),
         })),
         metas: discovered.metas.map((meta) => ({
@@ -284,12 +306,22 @@ export function pureformDocs(
             normalizeBaseUrl(
                 options.baseUrl ?? fileConfig.baseUrl ?? "/docs",
             ) || "/docs";
+        const siteUrl = options.siteUrl ?? fileConfig.siteUrl;
         const title = options.title ?? fileConfig.title;
         const i18n = options.i18n ?? fileConfig.i18n;
 
         const rawLlms = options.llms ?? fileConfig.llms ?? true;
         const llms: false | LlmsOptions =
-            rawLlms === false ? false : rawLlms === true ? {} : rawLlms;
+            rawLlms === false
+                ? false
+                : rawLlms === true
+                  ? siteUrl !== undefined
+                      ? { siteUrl }
+                      : {}
+                  : {
+                        ...(siteUrl !== undefined ? { siteUrl } : {}),
+                        ...rawLlms,
+                    };
         const autoIndex = options.autoIndex ?? fileConfig.autoIndex ?? true;
 
         const rawReadingTime =
@@ -331,6 +363,54 @@ export function pureformDocs(
                             : {}),
                     };
 
+        const rawSitemap = options.sitemap ?? fileConfig.sitemap ?? false;
+        const sitemapSiteUrl =
+            typeof rawSitemap === "object"
+                ? (rawSitemap.siteUrl ?? siteUrl)
+                : siteUrl;
+        const sitemap: false | SitemapOptions =
+            rawSitemap === false || !sitemapSiteUrl
+                ? false
+                : rawSitemap === true
+                  ? { siteUrl: sitemapSiteUrl }
+                  : { ...rawSitemap, siteUrl: sitemapSiteUrl };
+
+        const rawFeed = options.feed ?? fileConfig.feed ?? false;
+        const feedSiteUrl =
+            typeof rawFeed === "object"
+                ? (rawFeed.siteUrl ?? siteUrl)
+                : siteUrl;
+        const feed: false | FeedConfig =
+            rawFeed === false || !feedSiteUrl
+                ? false
+                : rawFeed === true
+                  ? {
+                        siteUrl: feedSiteUrl,
+                        ...(title !== undefined ? { title } : {}),
+                        rss: true,
+                        atom: true,
+                    }
+                  : {
+                        ...(title !== undefined ? { title } : {}),
+                        rss: true,
+                        atom: true,
+                        ...rawFeed,
+                        siteUrl: feedSiteUrl,
+                    };
+
+        const rawOg = options.og ?? fileConfig.og ?? false;
+        const og: false | OgImageOptions =
+            rawOg === false
+                ? false
+                : rawOg === true
+                  ? title !== undefined
+                      ? { siteName: title }
+                      : {}
+                  : {
+                        ...(title !== undefined ? { siteName: title } : {}),
+                        ...rawOg,
+                    };
+
         const rawSearch = options.search ?? true;
         const searchMode: false | "static" | "server" | "both" =
             rawSearch === false
@@ -350,6 +430,7 @@ export function pureformDocs(
         settings = {
             docsDir,
             baseUrl,
+            ...(siteUrl !== undefined ? { siteUrl } : {}),
             ...(title !== undefined ? { title } : {}),
             ...(i18n !== undefined ? { i18n } : {}),
             llms,
@@ -358,6 +439,9 @@ export function pureformDocs(
             lastUpdated,
             ...(editLink !== undefined ? { editLink } : {}),
             linkCheck,
+            sitemap,
+            feed,
+            og,
             searchMode,
             searchEngine,
             searchStaticFileName,
@@ -368,12 +452,29 @@ export function pureformDocs(
 
     const enrichPages = (
         pages: readonly DiscoveredPage[],
+        metas: DiscoveredDocs["metas"],
         resolved: ResolvedDocsSettings,
     ): readonly DiscoveredPage[] => {
         const gitMap =
             resolved.lastUpdated !== false
                 ? getGitLastModifiedMap(resolved.docsDir)
                 : undefined;
+
+        let urlByFilePath: Map<string, string> | undefined;
+        if (resolved.og !== false) {
+            const tempSource = buildSourceInstance({ pages, metas }, resolved);
+            urlByFilePath = new Map<string, string>();
+            for (const lang of tempSource.getLanguages()) {
+                for (const page of tempSource.getPages(lang)) {
+                    urlByFilePath.set(page.filePath, page.url);
+                }
+            }
+            if (urlByFilePath.size === 0) {
+                for (const page of tempSource.getPages()) {
+                    urlByFilePath.set(page.filePath, page.url);
+                }
+            }
+        }
 
         return pages.map((page) => {
             const isVirtual = page.absolutePath.startsWith(
@@ -397,11 +498,23 @@ export function pureformDocs(
                 ? resolveEditUrl(page.filePath, resolved.editLink)
                 : undefined;
 
+            let ogImage: string | undefined;
+            if (resolved.og !== false && urlByFilePath) {
+                const pageUrl = urlByFilePath.get(page.filePath);
+                if (pageUrl) {
+                    ogImage = resolveOgImagePath(
+                        pageUrl,
+                        resolved.og.outputDir,
+                    );
+                }
+            }
+
             return {
                 ...page,
                 ...(readingTime !== undefined ? { readingTime } : {}),
                 ...(lastModified !== undefined ? { lastModified } : {}),
                 ...(editUrl !== undefined ? { editUrl } : {}),
+                ...(ogImage !== undefined ? { ogImage } : {}),
             };
         });
     };
@@ -420,7 +533,7 @@ export function pureformDocs(
                 autoIndex: resolved.autoIndex,
             });
             cachedDiscovery = {
-                pages: enrichPages(autoIndexed.pages, resolved),
+                pages: enrichPages(autoIndexed.pages, raw.metas, resolved),
                 metas: raw.metas,
             };
             cachedAutoIndexModules = autoIndexed.virtualModules;
@@ -549,10 +662,105 @@ export function pureformDocs(
             server.watcher.on("add", handleFileChange);
             server.watcher.on("unlink", handleFileChange);
             server.watcher.on("change", handleFileChange);
+
+            server.middlewares.use(async (req, res, next) => {
+                if (req.method !== "GET" && req.method !== "HEAD") {
+                    next();
+                    return;
+                }
+                const pathname = (req.url ?? "/").split("?")[0] ?? "/";
+                const { discovered, resolved } = await getDiscovered();
+
+                if (resolved.sitemap !== false && pathname === "/sitemap.xml") {
+                    const source = buildSourceInstance(discovered, resolved);
+                    const xml = buildSitemapXml(source, resolved.sitemap);
+                    res.statusCode = 200;
+                    res.setHeader(
+                        "content-type",
+                        "application/xml; charset=utf-8",
+                    );
+                    res.end(xml);
+                    return;
+                }
+
+                if (
+                    resolved.feed !== false &&
+                    resolved.feed.rss !== false &&
+                    pathname === "/rss.xml"
+                ) {
+                    const source = buildSourceInstance(discovered, resolved);
+                    const xml = buildRssFeed(source, resolved.feed);
+                    res.statusCode = 200;
+                    res.setHeader(
+                        "content-type",
+                        "application/rss+xml; charset=utf-8",
+                    );
+                    res.end(xml);
+                    return;
+                }
+
+                if (
+                    resolved.feed !== false &&
+                    resolved.feed.atom !== false &&
+                    pathname === "/atom.xml"
+                ) {
+                    const source = buildSourceInstance(discovered, resolved);
+                    const xml = buildAtomFeed(source, resolved.feed);
+                    res.statusCode = 200;
+                    res.setHeader(
+                        "content-type",
+                        "application/atom+xml; charset=utf-8",
+                    );
+                    res.end(xml);
+                    return;
+                }
+
+                if (resolved.og !== false && pathname.endsWith(".png")) {
+                    const cleanDir =
+                        (resolved.og.outputDir ?? "og").replace(
+                            /^\/+|\/+$/g,
+                            "",
+                        ) || "og";
+                    if (pathname.startsWith(`/${cleanDir}/`)) {
+                        const source = buildSourceInstance(
+                            discovered,
+                            resolved,
+                        );
+                        const allPages = source
+                            .getLanguages()
+                            .flatMap((lang) => source.getPages(lang));
+                        const pages =
+                            allPages.length > 0 ? allPages : source.getPages();
+                        const match = pages.find(
+                            (page) => page.ogImage === pathname,
+                        );
+                        if (match) {
+                            const png = await renderOgImagePng(
+                                {
+                                    title: match.data.title,
+                                    description: match.data.description,
+                                    section: match.slugs[0],
+                                    url: resolved.siteUrl
+                                        ? `${resolved.siteUrl.replace(/\/+$/, "")}${match.url}`
+                                        : match.url,
+                                },
+                                resolved.og,
+                            );
+                            res.statusCode = 200;
+                            res.setHeader("content-type", "image/png");
+                            res.end(png);
+                            return;
+                        }
+                    }
+                }
+
+                next();
+            });
         },
 
         async generateBundle() {
             const { discovered, resolved } = await getDiscovered();
+            const source = buildSourceInstance(discovered, resolved);
 
             if (resolved.llms !== false) {
                 const { llmsTxt, llmsFullTxt, markdownBySlug } =
@@ -573,6 +781,70 @@ export function pureformDocs(
                         type: "asset",
                         fileName: `${slug}.md`,
                         source: md,
+                    });
+                }
+            }
+
+            if (resolved.sitemap !== false) {
+                this.emitFile({
+                    type: "asset",
+                    fileName: "sitemap.xml",
+                    source: buildSitemapXml(source, resolved.sitemap),
+                });
+            }
+
+            if (resolved.feed !== false) {
+                if (resolved.feed.rss !== false) {
+                    this.emitFile({
+                        type: "asset",
+                        fileName: "rss.xml",
+                        source: buildRssFeed(source, resolved.feed),
+                    });
+                }
+                if (resolved.feed.atom !== false) {
+                    this.emitFile({
+                        type: "asset",
+                        fileName: "atom.xml",
+                        source: buildAtomFeed(source, resolved.feed),
+                    });
+                }
+            }
+
+            if (resolved.og !== false) {
+                const languages = source.getLanguages();
+                const allPages =
+                    languages.length > 0
+                        ? languages.flatMap((lang) => source.getPages(lang))
+                        : source.getPages();
+                const seenFiles = new Set<string>();
+
+                for (const page of allPages) {
+                    if (
+                        !page.ogImage ||
+                        /^https?:\/\//i.test(page.ogImage) ||
+                        page.data.ogImage === false
+                    ) {
+                        continue;
+                    }
+                    const fileName = page.ogImage.replace(/^\/+/, "");
+                    if (!fileName || seenFiles.has(fileName)) continue;
+                    seenFiles.add(fileName);
+
+                    const png = await renderOgImagePng(
+                        {
+                            title: page.data.title,
+                            description: page.data.description,
+                            section: page.slugs[0],
+                            url: resolved.siteUrl
+                                ? `${resolved.siteUrl.replace(/\/+$/, "")}${page.url}`
+                                : page.url,
+                        },
+                        resolved.og,
+                    );
+                    this.emitFile({
+                        type: "asset",
+                        fileName,
+                        source: png,
                     });
                 }
             }

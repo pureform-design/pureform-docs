@@ -18,6 +18,7 @@ export interface DiscoveredPage {
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly ogImage?: string | undefined;
 }
 
 export interface DiscoveredMeta {

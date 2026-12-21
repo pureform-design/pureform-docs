@@ -12,6 +12,7 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 - **`configFile`** (`string`, optional) — Path to a `defineDocsConfig(...)` file. Auto-discovers `docs.config.{ts,mts,js,mjs}` when omitted; throws if explicitly set and missing.
 - **`dir`** (`string`, required unless supplied via `configFile`) — Root directory containing `.mdx`/`.md` files and `meta.json`.
 - **`baseUrl`** (`string`, default `"/docs"`) — URL prefix for generated page URLs.
+- **`siteUrl`** (`string`, optional) — Canonical public site origin (e.g. `"https://docs.example.com"`) used for `sitemap.xml`, RSS/Atom feeds, `llms.txt`, and Open Graph cards.
 - **`title`** (`string`, default `"Docs"` or root `meta.json` `title`) — Fallback root page tree title.
 - **`i18n`** (`I18nConfig`, optional) — Multi-language routing and fallback settings.
 - **`framework`** (`"solid" | "react" | "auto"`, default `"auto"`) — Target JSX runtime for MDX compilation. `"auto"` detects Solid or React from Vite's registered plugins and `package.json` (forwarded to `@pureform-mdx/vite`).
@@ -22,6 +23,9 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 - **`lastUpdated`** (`boolean | GitLastUpdatedOptions`, default `true`) — Extracts git last-updated ISO timestamps for each page in a single `git log` call. Set `{ fallbackToFsMtime: true }` to fall back to filesystem `mtime` when git history is unavailable, or `false` to disable.
 - **`editLink`** (`string | { baseUrl: string } | ((filePath: string) => string | undefined)`, optional) — Generates per-page "Edit this page" URLs (`page.editUrl`) from each page's docs-relative `filePath`.
 - **`linkCheck`** (`boolean | LinkCheckOptions`, default `true`) — Validates internal relative/docs links and `#heading` anchors during `buildStart`. Defaults to `{ onBrokenLinks: "warn" }`; set `{ onBrokenLinks: "error" }` to fail the build, `{ ignore: [...] }` to skip prefixes/patterns, or `false` to disable.
+- **`sitemap`** (`boolean | SitemapOptions`, default `false`) — Emits `/sitemap.xml` during `vite build` (and serves it in dev) with `<lastmod>` and multi-locale `xhtml:link` alternates. Requires `siteUrl` at the top level or inside `sitemap`.
+- **`feed`** (`boolean | FeedConfig`, default `false`) — Emits `/rss.xml` (RSS 2.0) and `/atom.xml` (Atom 1.0) sorted newest-first by `lastModified`, with optional `include`/`exclude` filters and `limit`. Requires `siteUrl`.
+- **`og`** (`boolean | OgImageOptions`, default `false`) — Generates build-time 1200×630 PNG Open Graph images at `/og/<page>.png` using Satori + ResVG (and serves them on demand in dev). Populates `page.ogImage` for `createDocsHead` / `createDocsHeadTags`.
 - **`mdx`** (`false | PureformMdxOptions`, default `{}`) — Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it.
 
 ### `PureformDocsSearchOptions`
@@ -36,6 +40,7 @@ Export a default config object from `docs.config.{ts,mts,js,mjs}` at the project
 
 - **`dir`** (`string`, required) — Docs content directory.
 - **`baseUrl`** (`string`, default `"/docs"`) — URL prefix.
+- **`siteUrl`** (`string`, optional) — Canonical public site origin.
 - **`title`** (`string`, optional) — Root title fallback.
 - **`i18n`** (`I18nConfig`, optional) — Internationalization configuration.
 - **`llms`** (`boolean | LlmsOptions`, optional) — `llms.txt` generation options.
@@ -44,6 +49,9 @@ Export a default config object from `docs.config.{ts,mts,js,mjs}` at the project
 - **`lastUpdated`** (`boolean | GitLastUpdatedOptions`, default `true`) — Build-time git last-updated timestamps.
 - **`editLink`** (`EditLinkConfig`, optional) — Per-page "Edit this page" link template or callback.
 - **`linkCheck`** (`boolean | LinkCheckOptions`, default `true`) — Build-time internal link and `#heading` anchor validation.
+- **`sitemap`** (`boolean | SitemapOptions`, default `false`) — Build-time `sitemap.xml` generation.
+- **`feed`** (`boolean | FeedConfig`, default `false`) — Build-time RSS 2.0 / Atom 1.0 feed generation.
+- **`og`** (`boolean | OgImageOptions`, default `false`) — Build-time PNG Open Graph image generation.
 
 ## Virtual modules (`@pureform-docs/vite/virtual`)
 
@@ -64,6 +72,7 @@ Validated with Zod (`frontmatterSchema`, passthrough enabled for custom fields).
 - **`readingTime`** (`number | false`, optional) — Overrides the computed reading time in minutes, or `false` to hide it on the page.
 - **`lastModified`** (`string`, optional) — Overrides the git last-updated timestamp for this page.
 - **`editUrl`** (`string | false`, optional) — Overrides the computed "Edit this page" URL, or `false` to hide it on the page.
+- **`ogImage`** (`string | false`, optional) — Overrides the generated Open Graph image URL, or `false` to skip generating an OG image for this page.
 
 ## `meta.json` schema
 

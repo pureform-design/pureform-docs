@@ -13,8 +13,15 @@ export default defineConfig({
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
+            siteUrl: "https://docs.pureform.design",
+            title: "Pureform Docs",
             editLink:
                 "https://github.com/pureform-design/pureform-docs/edit/main/apps/docs/content/docs",
+            sitemap: true,
+            feed: true,
+            og: {
+                siteName: "Pureform Docs",
+            },
             llms: {
                 title: "Pureform Docs",
                 description:
