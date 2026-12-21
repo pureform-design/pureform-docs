@@ -214,4 +214,54 @@ describe("@pureform-docs/vite", () => {
         expect(sourceCode).toContain('baseUrl: "/reference"');
         expect(sourceCode).toContain('title: "Ref"');
     });
+
+    it("defaults framework to auto and detects solid or react from Vite plugins", async () => {
+        const root = createFixtureDir();
+        const mdxSource = "# Hello\n\nParagraph.\n";
+        const mdxId = join(root, "content", "docs", "index.mdx");
+
+        const runMdxTransform = async (
+            options: Parameters<typeof pureformDocs>[0],
+            vitePlugins: readonly Plugin[],
+        ) => {
+            const plugins = pureformDocs(options);
+            const mdxPlugin = plugins[1] as Plugin;
+            const configResolved = mdxPlugin.configResolved as (
+                config: ResolvedConfig,
+            ) => void;
+            configResolved({
+                root,
+                plugins: vitePlugins,
+            } as unknown as ResolvedConfig);
+
+            const transform = mdxPlugin.transform as (
+                code: string,
+                id: string,
+            ) => Promise<{ code: string } | null>;
+            const result = await transform.call({} as never, mdxSource, mdxId);
+            return result?.code ?? "";
+        };
+
+        const solidCode = await runMdxTransform({ dir: "content/docs" }, [
+            { name: "solid" },
+        ]);
+        expect(solidCode).toContain("@pureform-mdx/solid/provider");
+
+        const reactCode = await runMdxTransform({ dir: "content/docs" }, [
+            { name: "vite:react-babel" },
+        ]);
+        expect(reactCode).toContain("@pureform-mdx/react/provider");
+
+        const explicitAutoCode = await runMdxTransform(
+            { dir: "content/docs", framework: "auto" },
+            [{ name: "vite:react-swc" }],
+        );
+        expect(explicitAutoCode).toContain("@pureform-mdx/react/provider");
+
+        const explicitOverrideCode = await runMdxTransform(
+            { dir: "content/docs", framework: "solid" },
+            [{ name: "vite:react-babel" }],
+        );
+        expect(explicitOverrideCode).toContain("@pureform-mdx/solid/provider");
+    });
 });

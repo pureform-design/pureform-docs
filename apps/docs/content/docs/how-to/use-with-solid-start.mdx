@@ -32,7 +32,6 @@ export default defineConfig({
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
-            mdx: { framework: "solid" },
             llms: { title: "My Docs" },
         }),
         tanstackRouter({ target: "solid", autoCodeSplitting: true }),

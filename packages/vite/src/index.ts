@@ -1,3 +1,9 @@
+export {
+    detectFramework,
+    type DetectFrameworkContext,
+    type PureformMdxFramework,
+    type PureformMdxFrameworkOption,
+} from "@pureform-mdx/vite";
 export { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 export {
     discoverDocsFiles,

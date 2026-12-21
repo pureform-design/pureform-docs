@@ -12,7 +12,6 @@ export default defineConfig({
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
-            framework: "solid",
         }),
         tanstackStart(),
         solid({ extensions: [".mdx", ".md"] }),

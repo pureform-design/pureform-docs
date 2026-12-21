@@ -13,9 +13,6 @@ export default defineConfig({
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
-            mdx: {
-                framework: "solid",
-            },
             llms: {
                 title: "Pureform Docs",
                 description:

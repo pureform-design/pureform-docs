@@ -16,7 +16,7 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 | `baseUrl` | `string` | `"/docs"` | URL prefix for generated page URLs. |
 | `title` | `string` | `"Docs"` or root `meta.json` `title` | Fallback root page tree title. |
 | `i18n` | `I18nConfig` | `undefined` | Multi-language routing and fallback settings. |
-| `framework` | `"solid" \| "react" \| "auto"` | Forwarded to `@pureform-mdx/vite` | Target JSX runtime for MDX compilation. |
+| `framework` | `"solid" \| "react" \| "auto"` | `"auto"` | Target JSX runtime for MDX compilation. `"auto"` detects Solid or React from Vite's registered plugins and `package.json` (forwarded to `@pureform-mdx/vite`). |
 | `search` | `boolean \| PureformDocsSearchOptions` | `true` (`mode: "both"`) | Controls search index generation and static JSON emission. Pass `false` to disable. |
 | `llms` | `boolean \| LlmsOptions` | `true` | Emits `/llms.txt`, `/llms-full.txt`, and per-page `.md` files during `vite build`. Pass `false` to disable. |
 | `mdx` | `false \| PureformMdxOptions` | `{}` | Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it. |

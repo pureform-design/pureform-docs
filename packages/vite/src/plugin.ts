@@ -51,7 +51,11 @@ export interface PureformDocsViteOptions {
     readonly title?: string | undefined;
     /** Optional i18n configuration. */
     readonly i18n?: I18nConfig | undefined;
-    /** Target UI framework (`"solid" | "react" | "auto"`). Forwarded to `@pureform-mdx/vite`. */
+    /**
+     * Target UI framework (`"solid" | "react" | "auto"`).
+     * Defaults to `"auto"`, which detects Solid or React from Vite's registered
+     * plugins and the project's `package.json`. Forwarded to `@pureform-mdx/vite`.
+     */
     readonly framework?: PureformMdxFrameworkOption | undefined;
     /** Search index generation options (`"static" | "server" | "both" | false`). Defaults to `true` (`"both"`). */
     readonly search?: boolean | PureformDocsSearchOptions | undefined;
@@ -421,13 +425,12 @@ export function pureformDocs(
 
     const plugins: PluginOption[] = [docsPlugin];
     if (options.mdx !== false) {
+        const framework = options.mdx?.framework ?? options.framework ?? "auto";
         plugins.push(
             pureformMdx({
-                ...(options.framework !== undefined
-                    ? { framework: options.framework }
-                    : {}),
                 syntaxHighlighting: true,
                 ...options.mdx,
+                framework,
             }),
         );
     }
