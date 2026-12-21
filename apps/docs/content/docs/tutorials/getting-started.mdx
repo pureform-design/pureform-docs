@@ -14,12 +14,51 @@ This tutorial walks a developer new to Pureform Docs through building a working 
 
 Install the Pureform Docs packages alongside `@pureform` and Solid 2:
 
-```sh
-bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset \
-  @pureform/solid @pureform/preset @pureform/bundler @pureform/css-adapter \
+<CodeTabs
+    groupId="package-manager"
+    aria-label="Package manager"
+    items={[
+        {
+            value: "bun",
+            label: "Bun",
+            content: (
+                <CodeBlock
+                    language="sh"
+                    code={`bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset \\
+  @pureform/solid @pureform/preset @pureform/bundler @pureform/css-adapter \\
   solid-js
-bun add -d vite @solidjs/vite-plugin typescript
-```
+bun add -d vite @solidjs/vite-plugin typescript`}
+                />
+            ),
+        },
+        {
+            value: "pnpm",
+            label: "pnpm",
+            content: (
+                <CodeBlock
+                    language="sh"
+                    code={`pnpm add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset \\
+  @pureform/solid @pureform/preset @pureform/bundler @pureform/css-adapter \\
+  solid-js
+pnpm add -D vite @solidjs/vite-plugin typescript`}
+                />
+            ),
+        },
+        {
+            value: "npm",
+            label: "npm",
+            content: (
+                <CodeBlock
+                    language="sh"
+                    code={`npm install @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset \\
+  @pureform/solid @pureform/preset @pureform/bundler @pureform/css-adapter \\
+  solid-js
+npm install -D vite @solidjs/vite-plugin typescript`}
+                />
+            ),
+        },
+    ]}
+/>
 
 ## 2. Configure Pureform styling
 

@@ -26,16 +26,143 @@ Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResol
 
 ## Layout and navigation components
 
-- **`DocsLayout`** — Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, and `SearchDialog`. Props: `title?: string`, `homeUrl?: string` (default `"/"`), `headerExtra?: Element`, `children`.
-- **`DocsPage`** — Renders `Breadcrumbs`, page header, MDX prose container, `DocsFooter`, and right-hand `Toc` (unless `full` is `true` or `toc` is empty). Props: `title: string` (required), `description?: string`, `toc?: readonly TocEntry[]`, `full?: boolean`, `url?: string`, `children`.
+- **`DocsLayout`** — Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, `VersionSelect`, and `SearchDialog` (with optional `commandActions`). Props: `title?: string`, `homeUrl?: string` (default `"/"`), `headerExtra?: Element`, `commandActions?: readonly CommandPaletteAction[]`, `children`.
+- **`DocsPage`** — Renders `Breadcrumbs`, page header (including optional `readingTime`), MDX prose container, optional `PageFeedback`, `DocsFooter` (with `editOnGithubUrl` and `lastModified`), and right-hand `Toc`.
 - **`Sidebar`** — Renders root section tabs (when 2+ `root: true` folders exist) and the page tree. Props: `class?: string` (Solid) / `className?: string` (React).
 - **`PageTree` (Solid) / `PageTreeView` (React)** — Recursive Pureform `Tree` rendering pages via `<Tree.Item as={Link}>`, collapsible folders, and separators. Props: `nodes: readonly PageTreeNode[]`.
 - **`Breadcrumbs`** — Ancestor trail computed with `findBreadcrumbs()`. Props: `url?: string`.
 - **`Toc`** — Sticky heading list with `IntersectionObserver` scroll-spy highlighting. Props: `items: readonly TocEntry[]`, `title?: string` (default `"On this page"`).
-- **`DocsFooter`** — Previous and Next pagination cards computed with `findNeighbour()`. Props: `url?: string`.
-- **`SearchDialog`** — Modal dialog bound to `⌘K` / `Ctrl+K` with keyboard navigation and result selection. Props: `placeholder?: string`.
+- **`DocsFooter`** — Previous and Next pagination cards computed with `findNeighbour()`, plus optional `editOnGithubUrl` and `lastModified`. Props: `url?: string`, `editOnGithubUrl?: string`, `lastModified?: string`.
+- **`SearchDialog`** — Modal dialog bound to `⌘K` / `Ctrl+K` with keyboard navigation, result selection, and command palette actions. Props: `placeholder?: string`, `commandActions?: readonly CommandPaletteAction[]`.
 - **`ThemeToggle`** — Menu cycling `"system"`, `"light"`, and `"dark"`, persisting to `localStorage` and toggling `document.documentElement` classes/`data-color-scheme`. Props: `storageKey?: string` (default `"pureform-docs-theme"`).
 - **`LocaleSelect`** — Native `<select>` switching between `ctx.languages`; renders nothing when fewer than 2 languages are configured. Props: `className?: string` (React).
+- **`VersionSelect`** — Pureform `NativeSelect` switching between configured documentation versions (`versions` on `<DocsProvider>`), annotating deprecated versions automatically.
+
+## Reader UX & API documentation components
+
+All MDX pages wrapped in `<DocsProvider>` automatically receive `@pureform-mdx` components (`MdxTabs`, `MdxTab`, `CodeBlock`, `Callout`, `CardGroup`, `DocCard`, `MdxAccordion`, `MdxStepper`, `Steps`, `Badge`, `Chip`) alongside `CodeTabs` and `TypeTable`.
+
+### `<DocsPage>` props
+
+<TypeTable
+    title="DocsPageProps"
+    type={[
+        {
+            name: "title",
+            type: "string",
+            required: true,
+            description: "Primary heading displayed at the top of the page.",
+        },
+        {
+            name: "description",
+            type: "string",
+            required: false,
+            description: "Optional lead paragraph rendered beneath the title.",
+        },
+        {
+            name: "toc",
+            type: "readonly TocEntry[]",
+            required: false,
+            description: "Heading entries rendered in the right-rail Table of Contents.",
+        },
+        {
+            name: "full",
+            type: "boolean",
+            required: false,
+            defaultValue: "false",
+            description: "Hides the right-rail Table of Contents for wide layouts.",
+        },
+        {
+            name: "readingTime",
+            type: "ReadingTime",
+            required: false,
+            description: "Build-time reading time estimate displayed in the page header.",
+        },
+        {
+            name: "editOnGithubUrl",
+            type: "string",
+            required: false,
+            description: "Link to edit the source MDX file on GitHub in the footer.",
+        },
+        {
+            name: "lastModified",
+            type: "string",
+            required: false,
+            description: "ISO timestamp of the page's last Git commit or mtime.",
+        },
+        {
+            name: "onFeedback",
+            type: "(payload: PageFeedbackPayload) => void | Promise<void>",
+            required: false,
+            description: "Enables the built-in PageFeedback widget at the bottom of the page.",
+        },
+    ]}
+/>
+
+### `<CodeTabs>` props
+
+Built on `@pureform-mdx`'s `MdxTabs` / `Tabs` with optional `localStorage` and cross-component synchronization via `groupId`:
+
+<TypeTable
+    title="CodeTabsProps"
+    type={[
+        {
+            name: "items",
+            type: "readonly CodeTabItem[]",
+            required: true,
+            description: "Tab definitions with value, optional label, and rendered content.",
+        },
+        {
+            name: "groupId",
+            type: "string",
+            required: false,
+            description: "Sync key persisted to localStorage (e.g. 'package-manager').",
+        },
+        {
+            name: "defaultValue",
+            type: "string",
+            required: false,
+            description: "Initial tab value when uncontrolled.",
+        },
+        {
+            name: "value",
+            type: "string",
+            required: false,
+            description: "Controlled active tab value.",
+        },
+        {
+            name: "onValueChange",
+            type: "(value: string) => void",
+            required: false,
+            description: "Called when the active tab changes.",
+        },
+    ]}
+/>
+
+### `<TypeTable>` & `@pureform-docs/typescript`
+
+`<TypeTable>` renders structured property tables on Pureform's built-in `Table` (`@pureform/*/table`) and `@pureform-mdx`'s `Badge`. Pass either a manual record or `TypeTableProperty[]` generated at build time with `@pureform-docs/typescript` (`extractTypeTable`, `extractTypeTableFromSource`, `createTypeTableGenerator`):
+
+<TypeTable
+    title="TypeTableProps"
+    type={{
+        type: {
+            type: "readonly TypeTableProperty[] | TypeTableRecord",
+            required: true,
+            description: "Property definitions extracted via @pureform-docs/typescript or authored inline.",
+        },
+        title: {
+            type: "string",
+            required: false,
+            description: "Optional heading and accessible label for the table.",
+        },
+        className: {
+            type: "string",
+            required: false,
+            description: "Additional CSS class applied to the wrapper container.",
+        },
+    }}
+/>
 
 ## Built-in router adapters
 

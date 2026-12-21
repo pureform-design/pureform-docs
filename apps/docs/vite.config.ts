@@ -17,6 +17,9 @@ export default defineConfig({
             title: "Pureform Docs",
             editLink:
                 "https://github.com/pureform-design/pureform-docs/edit/main/apps/docs/content/docs",
+            linkCheck: {
+                onBrokenLinks: "error",
+            },
             sitemap: true,
             feed: true,
             og: {
