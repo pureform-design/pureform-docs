@@ -484,7 +484,18 @@ export function createDocsToc(
 
     return defineSlotComponent({
         name: "docsToc",
-        slots: ["root", "title", "list", "link"],
+        slots: [
+            "root",
+            "header",
+            "title",
+            "progressTrack",
+            "progressFill",
+            "list",
+            "link",
+            "fab",
+            "fabRing",
+            "sheetBody",
+        ],
         tokens,
         recipe: {
             base: {
@@ -497,10 +508,30 @@ export function createDocsToc(
                     alignSelf: start,
                     textStyle: helpers.textStyle("bodySmall"),
                 },
+                header: {
+                    display: flex,
+                    alignItems: center,
+                    justifyContent: spaceBetween,
+                    gap: helpers.spacing("2"),
+                    marginBlockEnd: helpers.spacing("2"),
+                },
                 title: {
                     fontWeight: unitless(600),
-                    marginBlockEnd: helpers.spacing("2"),
                     color: helpers.sys("onSurface"),
+                },
+                progressTrack: {
+                    position: literal("relative"),
+                    width: pct(100),
+                    height: px(2),
+                    borderRadius: px(999),
+                    backgroundColor: helpers.sys("outlineVariant"),
+                    overflow: hidden,
+                    marginBlockEnd: helpers.spacing("3"),
+                },
+                progressFill: {
+                    height: pct(100),
+                    backgroundColor: helpers.sys("primary"),
+                    borderRadius: px(999),
                 },
                 list: {
                     ...marginZero,
@@ -522,6 +553,38 @@ export function createDocsToc(
                         .on("selected", helpers.sys("primary"))
                         .on("hover", helpers.sys("onSurface"))
                         .else(helpers.sys("onSurfaceVariant")),
+                },
+                fab: {
+                    display: when(belowLarge, flex, none),
+                    position: literal("fixed"),
+                    insetBlockEnd: rem(1.5),
+                    insetInlineEnd: rem(1.5),
+                    zIndex: unitless(25),
+                    width: rem(3.25),
+                    height: rem(3.25),
+                    ...paddingZero,
+                    borderRadius: px(999),
+                    alignItems: center,
+                    justifyContent: center,
+                    backgroundColor: helpers.sys("surfaceContainerHigh"),
+                    color: helpers.sys("onSurface"),
+                    borderStyle: solid,
+                    borderWidth: px(1),
+                    borderColor: helpers.sys("outlineVariant"),
+                    cursor: pointer,
+                },
+                fabRing: {
+                    position: literal("absolute"),
+                    insetBlockStart: px(0),
+                    insetBlockEnd: px(0),
+                    insetInlineStart: px(0),
+                    insetInlineEnd: px(0),
+                    width: pct(100),
+                    height: pct(100),
+                    pointerEvents: none,
+                },
+                sheetBody: {
+                    textStyle: helpers.textStyle("bodySmall"),
                 },
             },
         },

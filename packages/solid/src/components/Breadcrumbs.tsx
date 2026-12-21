@@ -29,7 +29,7 @@ export function Breadcrumbs(props: BreadcrumbsProps): JSX.Element {
     );
 
     return (
-        <Show when={items().length > 0}>
+        <Show when={items().length > 1}>
             <nav aria-label="Breadcrumb" class={slots().root}>
                 <For each={items()}>
                     {(item, idx) => (

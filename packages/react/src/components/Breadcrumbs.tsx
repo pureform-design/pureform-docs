@@ -28,7 +28,7 @@ export function Breadcrumbs(): ReactNode {
     );
     const Link = ctx.adapter.Link;
 
-    if (crumbs.length === 0) return null;
+    if (crumbs.length <= 1) return null;
 
     return (
         <nav aria-label="Breadcrumb" className={slots.root}>

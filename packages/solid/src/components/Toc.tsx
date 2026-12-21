@@ -1,19 +1,65 @@
 import type { TocEntry } from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { SideSheet } from "@pureform/solid/side-sheet";
 import type { JSX } from "@solidjs/web";
+import { List } from "lucide";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { useDocsSlots } from "../styling.js";
 
 const TOC_SLOTS = {
     root: "pf-docs-toc",
+    header: "pf-docs-toc-header",
     title: "pf-docs-toc-title",
+    progressTrack: "pf-docs-toc-progress-track",
+    progressFill: "pf-docs-toc-progress-fill",
     list: "pf-docs-toc-list",
     link: "pf-docs-toc-link",
+    fab: "pf-docs-toc-fab",
+    fabRing: "pf-docs-toc-fab-ring",
+    sheetBody: "pf-docs-toc-sheet-body",
 } as const;
+
+const RING_RADIUS = 23;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export interface TocProps {
     readonly items: readonly TocEntry[];
     readonly title?: string | undefined;
+}
+
+function computeScrollState(items: readonly TocEntry[]): {
+    readonly progress: number;
+    readonly activeId: string | undefined;
+} {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+        return { progress: 0, activeId: items[0]?.id };
+    }
+
+    const doc = document.documentElement;
+    const maxScroll = doc.scrollHeight - window.innerHeight;
+    const progress =
+        maxScroll <= 0
+            ? 1
+            : Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+    if (items.length === 0) {
+        return { progress, activeId: undefined };
+    }
+
+    if (maxScroll > 0 && window.scrollY >= maxScroll - 2) {
+        return { progress, activeId: items[items.length - 1]?.id };
+    }
+
+    let activeId = items[0]?.id;
+    for (const item of items) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= 120) {
+            activeId = item.id;
+        }
+    }
+
+    return { progress, activeId };
 }
 
 export function Toc(props: TocProps): JSX.Element {
@@ -21,71 +67,151 @@ export function Toc(props: TocProps): JSX.Element {
     const [activeId, setActiveId] = createSignal<string | undefined>(
         props.items[0]?.id,
     );
+    const [progress, setProgress] = createSignal(0);
+    const [sheetOpen, setSheetOpen] = createSignal(false);
 
     createEffect(
         () => props.items,
         (items) => {
-            if (
-                typeof window === "undefined" ||
-                typeof IntersectionObserver === "undefined" ||
-                items.length === 0
-            ) {
+            setSheetOpen(false);
+            if (typeof window === "undefined" || items.length === 0) {
+                setActiveId(items[0]?.id);
+                setProgress(0);
                 return;
             }
 
-            const observer = new IntersectionObserver(
-                (entries) => {
-                    for (const entry of entries) {
-                        if (entry.isIntersecting) {
-                            setActiveId(entry.target.id);
-                            break;
-                        }
-                    }
-                },
-                { rootMargin: "0px 0px -75% 0px", threshold: 0.1 },
-            );
+            const update = () => {
+                const state = computeScrollState(items);
+                setProgress(state.progress);
+                setActiveId(state.activeId);
+            };
 
-            for (const item of items) {
-                const el = document.getElementById(item.id);
-                if (el) observer.observe(el);
-            }
+            update();
+            window.addEventListener("scroll", update, { passive: true });
+            window.addEventListener("resize", update, { passive: true });
 
-            return () => observer.disconnect();
+            return () => {
+                window.removeEventListener("scroll", update);
+                window.removeEventListener("resize", update);
+            };
         },
+    );
+
+    const progressPercent = () => Math.round(progress() * 100);
+    const heading = () => props.title ?? "On this page";
+
+    const renderList = (onSelect?: () => void) => (
+        <ul class={slots().list}>
+            <For each={props.items}>
+                {(item) => {
+                    const isActive = () => activeId() === item.id;
+                    return (
+                        <li
+                            style={{
+                                "padding-left": `${Math.max(0, item.depth - 2) * 0.75 + 0.75}rem`,
+                                "border-inline-start": isActive()
+                                    ? "2px solid currentColor"
+                                    : undefined,
+                                "margin-inline-start": isActive()
+                                    ? "-1px"
+                                    : undefined,
+                            }}
+                        >
+                            <a
+                                href={`#${item.id}`}
+                                class={slots().link}
+                                data-active={isActive() ? "true" : undefined}
+                                aria-current={
+                                    isActive() ? "location" : undefined
+                                }
+                                onClick={onSelect}
+                            >
+                                {item.title}
+                            </a>
+                        </li>
+                    );
+                }}
+            </For>
+        </ul>
+    );
+
+    const renderProgressBar = () => (
+        <div
+            class={slots().progressTrack}
+            role="progressbar"
+            aria-label="Reading progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent()}
+        >
+            <div
+                class={slots().progressFill}
+                style={{ width: `${progressPercent()}%` }}
+            />
+        </div>
     );
 
     return (
         <Show when={props.items.length > 0}>
             <aside aria-label="Table of contents" class={slots().root}>
-                <div class={slots().title}>{props.title ?? "On this page"}</div>
-                <ul class={slots().list}>
-                    <For each={props.items}>
-                        {(item) => {
-                            const isActive = () => activeId() === item.id;
-                            return (
-                                <li
-                                    style={{
-                                        "padding-left": `${Math.max(0, item.depth - 2) * 0.75 + 0.75}rem`,
-                                    }}
-                                >
-                                    <a
-                                        href={`#${item.id}`}
-                                        class={slots().link}
-                                        data-active={
-                                            isActive() ? "true" : undefined
-                                        }
-                                        aria-current={
-                                            isActive() ? "location" : undefined
-                                        }
-                                    >
-                                        {item.title}
-                                    </a>
-                                </li>
-                            );
-                        }}
-                    </For>
-                </ul>
+                <div class={slots().header}>
+                    <div class={slots().title}>{heading()}</div>
+                    <span aria-hidden="true">{progressPercent()}%</span>
+                </div>
+                {renderProgressBar()}
+                {renderList()}
             </aside>
+
+            <button
+                type="button"
+                class={slots().fab}
+                aria-label="Open table of contents"
+                aria-expanded={sheetOpen() ? "true" : "false"}
+                onClick={() => setSheetOpen((open) => !open)}
+            >
+                <svg
+                    class={slots().fabRing}
+                    viewBox="0 0 52 52"
+                    aria-hidden="true"
+                >
+                    <circle
+                        cx="26"
+                        cy="26"
+                        r={RING_RADIUS}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-opacity="0.18"
+                        stroke-width="2.5"
+                    />
+                    <circle
+                        cx="26"
+                        cy="26"
+                        r={RING_RADIUS}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-dasharray={`${RING_CIRCUMFERENCE}`}
+                        stroke-dashoffset={`${RING_CIRCUMFERENCE * (1 - progress())}`}
+                        transform="rotate(-90 26 26)"
+                    />
+                </svg>
+                <LucideIcon icon={List} size={20} />
+            </button>
+
+            <SideSheet
+                side="end"
+                open={sheetOpen()}
+                onOpenChange={(details) => setSheetOpen(details.open)}
+                headline={heading()}
+                closeLabel="Close table of contents"
+                body={
+                    <div class={slots().sheetBody}>
+                        {renderProgressBar()}
+                        {renderList(() => setSheetOpen(false))}
+                    </div>
+                }
+            />
         </Show>
     );
 }

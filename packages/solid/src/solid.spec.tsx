@@ -158,8 +158,10 @@ describe("@pureform-docs/solid", () => {
             screen.getByRole("link", { name: "Pureform Docs" }),
         ).toBeTruthy();
         expect(screen.getByText("Page body content")).toBeTruthy();
-        expect(screen.getByText("On this page")).toBeTruthy();
-        expect(screen.getByText("Router Adapters")).toBeTruthy();
+        expect(screen.getAllByText("On this page").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Router Adapters").length).toBeGreaterThan(
+            0,
+        );
         expect(screen.getByText("Previous")).toBeTruthy();
     });
 
@@ -399,6 +401,9 @@ describe("@pureform-docs/solid", () => {
         await waitFor(() => {
             expect(adapter.usePathname()()).toBe("/docs/tutorials");
             expect(tutorialsBranch.getAttribute("aria-expanded")).toBe("true");
+            expect(
+                screen.queryByRole("navigation", { name: "Breadcrumb" }),
+            ).toBeNull();
         });
 
         fireEvent.click(screen.getByRole("link", { name: "Start tutorial" }));
@@ -406,6 +411,55 @@ describe("@pureform-docs/solid", () => {
             expect(adapter.usePathname()()).toBe(
                 "/docs/tutorials/getting-started",
             );
+            expect(
+                screen.getByRole("navigation", { name: "Breadcrumb" }),
+            ).toBeTruthy();
+        });
+    });
+
+    it("renders Toc reading progress bar, floating trigger, and opens right-side SideSheet on end side", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const capturedSides: (string | undefined)[] = [];
+        const registry = createTestRegistry({
+            sideSheet: ((selection?: { readonly side?: string }) => {
+                capturedSides.push(selection?.side);
+                return stubSlots();
+            }) as unknown as () => Record<string, { class: string }>,
+        });
+
+        render(() => (
+            <PureformProvider registry={registry}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage
+                            title="Introduction"
+                            toc={[
+                                { id: "install", title: "Install", depth: 2 },
+                                { id: "usage", title: "Usage", depth: 2 },
+                            ]}
+                        >
+                            <h2 id="install">Install</h2>
+                            <h2 id="usage">Usage</h2>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(
+            screen.getAllByRole("progressbar", { name: "Reading progress" })
+                .length,
+        ).toBeGreaterThanOrEqual(1);
+
+        const tocFab = screen.getByRole("button", {
+            name: "Open table of contents",
+        });
+        expect(tocFab.getAttribute("aria-expanded")).toBe("false");
+        fireEvent.click(tocFab);
+        await waitFor(() => {
+            expect(tocFab.getAttribute("aria-expanded")).toBe("true");
+            expect(capturedSides).toContain("end");
         });
     });
 });
