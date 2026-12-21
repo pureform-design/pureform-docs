@@ -1,4 +1,10 @@
-import type { PageFeedbackPayload } from "@pureform-docs/core";
+import {
+    buildPageFeedbackPayload,
+    type PageFeedbackPayload,
+} from "@pureform-docs/core";
+import { Button } from "@pureform/solid/button";
+import { Text } from "@pureform/solid/text";
+import { Textarea } from "@pureform/solid/textarea";
 import type { JSX } from "@solidjs/web";
 import { createSignal, Show } from "solid-js";
 
@@ -9,10 +15,7 @@ const FEEDBACK_SLOTS = {
     root: "pf-docs-feedback",
     prompt: "pf-docs-feedback-prompt",
     actions: "pf-docs-feedback-actions",
-    button: "pf-docs-feedback-button",
     form: "pf-docs-feedback-form",
-    textarea: "pf-docs-feedback-textarea",
-    submit: "pf-docs-feedback-submit",
     thanks: "pf-docs-feedback-thanks",
 } as const;
 
@@ -25,7 +28,7 @@ export interface PageFeedbackProps {
 }
 
 /**
- * Compact "Was this page helpful?" widget with optional freeform comment submission.
+ * Compact "Was this page helpful?" widget built on Pureform `Button`, `Textarea`, and `Text`.
  */
 export function PageFeedback(props: PageFeedbackProps): JSX.Element {
     const ctx = useDocsContext();
@@ -36,19 +39,26 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
     const [comment, setComment] = createSignal("");
     const [submitted, setSubmitted] = createSignal(false);
     const [submitting, setSubmitting] = createSignal(false);
-    let textareaEl: HTMLTextAreaElement | undefined;
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (form?: HTMLFormElement) => {
         const vote = helpful();
         if (vote === undefined || submitting()) return;
+        const formComment = form
+            ? new FormData(form).get("comment")
+            : undefined;
+        const rawComment =
+            typeof formComment === "string" && formComment.length > 0
+                ? formComment
+                : comment();
         setSubmitting(true);
         try {
-            const trimmed = (textareaEl?.value ?? comment()).trim();
-            await props.onSubmit({
-                url: props.url ?? pathname(),
-                helpful: vote,
-                ...(trimmed.length > 0 ? { comment: trimmed } : {}),
-            });
+            await props.onSubmit(
+                buildPageFeedbackPayload(
+                    props.url ?? pathname(),
+                    vote,
+                    rawComment,
+                ),
+            );
             setSubmitted(true);
         } finally {
             setSubmitting(false);
@@ -60,71 +70,64 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
             <Show
                 when={!submitted()}
                 fallback={
-                    <p class={slots().thanks}>
+                    <Text as="p" textStyle="bodyMedium" class={slots().thanks}>
                         {props.thankYouMessage ?? "Thanks for your feedback!"}
-                    </p>
+                    </Text>
                 }
             >
-                <div class={slots().prompt}>
+                <Text as="div" textStyle="labelLarge" class={slots().prompt}>
                     {props.prompt ?? "Was this page helpful?"}
-                </div>
+                </Text>
                 <div class={slots().actions}>
-                    <button
-                        type="button"
-                        class={slots().button}
-                        aria-pressed={helpful() === true ? "true" : "false"}
-                        data-selected={helpful() === true ? "" : undefined}
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        selected={helpful() === true}
+                        label="Yes"
                         onClick={() => setHelpful(true)}
-                    >
-                        Yes
-                    </button>
-                    <button
-                        type="button"
-                        class={slots().button}
-                        aria-pressed={helpful() === false ? "true" : "false"}
-                        data-selected={helpful() === false ? "" : undefined}
+                    />
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        selected={helpful() === false}
+                        label="No"
                         onClick={() => setHelpful(false)}
-                    >
-                        No
-                    </button>
+                    />
                 </div>
                 <Show when={helpful() !== undefined}>
                     <form
                         class={slots().form}
                         onSubmit={(event) => {
                             event.preventDefault();
-                            void handleSubmit();
+                            void handleSubmit(event.currentTarget);
                         }}
                     >
-                        <textarea
-                            ref={(el) => {
-                                textareaEl = el;
-                            }}
-                            class={slots().textarea}
+                        <Textarea
+                            name="comment"
                             aria-label="Additional feedback"
+                            rows={3}
                             placeholder={
                                 props.commentPlaceholder ??
                                 "Optional: tell us what worked or what could be improved..."
                             }
                             value={comment()}
-                            onInput={(event) =>
-                                setComment(
-                                    (event.target as HTMLTextAreaElement).value,
-                                )
-                            }
-                            onChange={(event) =>
-                                setComment(
-                                    (event.target as HTMLTextAreaElement).value,
-                                )
+                            onValueChange={(details) =>
+                                setComment(details.value)
                             }
                         />
-                        <button
-                            type="submit"
-                            class={slots().submit}
-                            disabled={submitting()}
-                        >
-                            {submitting() ? "Sending..." : "Send feedback"}
-                        </button>
+                        <div>
+                            <Button
+                                type="submit"
+                                variant="filled"
+                                size="small"
+                                disabled={submitting()}
+                                label={
+                                    submitting()
+                                        ? "Sending..."
+                                        : "Send feedback"
+                                }
+                            />
+                        </div>
                     </form>
                 </Show>
             </Show>

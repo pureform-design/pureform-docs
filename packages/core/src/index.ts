@@ -34,7 +34,17 @@ export {
     type OgImageOptions,
 } from "./og.js";
 export {
+    buildBuiltinCommandActions,
+    filterCommandActions,
+    matchesCommandAction,
+    stepPaletteIndex,
+    toggleDocumentTheme,
+    type BuiltinCommandActionsOptions,
+} from "./command-palette.js";
+export {
+    buildPageFeedbackPayload,
     readSyncedTab,
+    resolveInitialSyncedTab,
     subscribeSyncedTab,
     TAB_SYNC_EVENT,
     writeSyncedTab,

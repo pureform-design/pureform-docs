@@ -2,17 +2,17 @@
 
 import {
     readSyncedTab,
+    resolveInitialSyncedTab,
     subscribeSyncedTab,
     writeSyncedTab,
 } from "@pureform-docs/core";
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { Tabs } from "@pureform/react/tabs";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useDocsSlots } from "../styling.js";
 
 const CODE_TABS_SLOTS = {
     root: "pf-docs-code-tabs",
-    list: "pf-docs-code-tabs-list",
-    tab: "pf-docs-code-tabs-tab",
     panel: "pf-docs-code-tabs-panel",
 } as const;
 
@@ -33,22 +33,16 @@ export interface CodeTabsProps {
 }
 
 /**
- * Accessible code tabs with optional `localStorage` + cross-component sync via `groupId`.
+ * Accessible code tabs built on `@pureform/react/tabs` with optional `localStorage`
+ * and cross-component sync via `groupId`.
  */
 export function CodeTabs(props: CodeTabsProps): ReactNode {
     const slots = useDocsSlots("docsCodeTabs", CODE_TABS_SLOTS);
-    const baseId = useId();
-    const fallbackValue = props.defaultValue ?? props.items[0]?.value ?? "";
+    const values = props.items.map((item) => item.value);
 
-    const [internalValue, setInternalValue] = useState<string>(() => {
-        if (props.groupId) {
-            const saved = readSyncedTab(props.groupId);
-            if (saved && props.items.some((item) => item.value === saved)) {
-                return saved;
-            }
-        }
-        return fallbackValue;
-    });
+    const [internalValue, setInternalValue] = useState<string>(() =>
+        resolveInitialSyncedTab(values, props.defaultValue, props.groupId),
+    );
 
     useEffect(() => {
         if (!props.groupId || props.value !== undefined) return;
@@ -64,9 +58,6 @@ export function CodeTabs(props: CodeTabsProps): ReactNode {
     }, [props.groupId, props.items, props.value]);
 
     const activeValue = props.value ?? internalValue;
-    const activeItem =
-        props.items.find((item) => item.value === activeValue) ??
-        props.items[0];
 
     const selectTab = useCallback(
         (nextValue: string) => {
@@ -84,60 +75,34 @@ export function CodeTabs(props: CodeTabsProps): ReactNode {
     if (props.items.length === 0) return null;
 
     return (
-        <div className={slots.root} data-group-id={props.groupId}>
-            <div
-                role="tablist"
+        <Tabs.Root
+            variant="secondary"
+            value={activeValue}
+            onValueChange={(details) => {
+                if (details.value) selectTab(details.value);
+            }}
+            className={slots.root}
+            data-group-id={props.groupId}
+        >
+            <Tabs.List
                 aria-label={props["aria-label"] ?? props.groupId ?? "Code tabs"}
-                className={slots.list}
             >
-                {props.items.map((item, idx) => {
-                    const isSelected = activeItem?.value === item.value;
-                    return (
-                        <button
-                            key={item.value}
-                            id={`${baseId}-tab-${item.value}`}
-                            type="button"
-                            role="tab"
-                            aria-selected={isSelected}
-                            aria-controls={`${baseId}-panel-${item.value}`}
-                            tabIndex={isSelected ? 0 : -1}
-                            data-selected={isSelected ? "" : undefined}
-                            className={slots.tab}
-                            onClick={() => selectTab(item.value)}
-                            onKeyDown={(event) => {
-                                if (event.key === "ArrowRight") {
-                                    event.preventDefault();
-                                    const next =
-                                        props.items[
-                                            (idx + 1) % props.items.length
-                                        ];
-                                    if (next) selectTab(next.value);
-                                } else if (event.key === "ArrowLeft") {
-                                    event.preventDefault();
-                                    const prev =
-                                        props.items[
-                                            (idx - 1 + props.items.length) %
-                                                props.items.length
-                                        ];
-                                    if (prev) selectTab(prev.value);
-                                }
-                            }}
-                        >
-                            {item.label ?? item.value}
-                        </button>
-                    );
-                })}
-            </div>
-            {activeItem ? (
-                <div
-                    id={`${baseId}-panel-${activeItem.value}`}
-                    role="tabpanel"
-                    aria-labelledby={`${baseId}-tab-${activeItem.value}`}
+                {props.items.map((item) => (
+                    <Tabs.Tab key={item.value} value={item.value}>
+                        <Tabs.Label>{item.label ?? item.value}</Tabs.Label>
+                        <Tabs.Indicator />
+                    </Tabs.Tab>
+                ))}
+            </Tabs.List>
+            {props.items.map((item) => (
+                <Tabs.Content
+                    key={item.value}
+                    value={item.value}
                     className={slots.panel}
                 >
-                    {activeItem.content}
-                </div>
-            ) : null}
-        </div>
+                    {item.content}
+                </Tabs.Content>
+            ))}
+        </Tabs.Root>
     );
 }

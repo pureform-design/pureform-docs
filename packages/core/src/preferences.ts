@@ -1,9 +1,45 @@
+import type { PageFeedbackPayload } from "./types.js";
+
 export const TAB_SYNC_EVENT = "pureform-docs:tab-sync";
 const STORAGE_PREFIX = "pureform-docs:tab:";
 
 export interface TabSyncDetail {
     readonly groupId: string;
     readonly value: string;
+}
+
+/**
+ * Resolve the initial active tab value for a synced tab group, preferring a persisted
+ * `localStorage` selection when valid for the current item values.
+ */
+export function resolveInitialSyncedTab(
+    values: readonly string[],
+    defaultValue: string | undefined,
+    groupId: string | undefined,
+): string {
+    if (groupId) {
+        const saved = readSyncedTab(groupId);
+        if (saved && values.includes(saved)) {
+            return saved;
+        }
+    }
+    return defaultValue ?? values[0] ?? "";
+}
+
+/**
+ * Build a normalized `PageFeedbackPayload`, omitting empty/whitespace-only comments.
+ */
+export function buildPageFeedbackPayload(
+    url: string,
+    helpful: boolean,
+    comment?: string,
+): PageFeedbackPayload {
+    const trimmed = comment?.trim() ?? "";
+    return {
+        url,
+        helpful,
+        ...(trimmed.length > 0 ? { comment: trimmed } : {}),
+    };
 }
 
 export function readSyncedTab(groupId: string): string | undefined {
