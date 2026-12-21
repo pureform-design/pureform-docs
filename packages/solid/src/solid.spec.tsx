@@ -25,6 +25,7 @@ import {
     DocsLayout,
     DocsPage,
     DocsProvider,
+    TypeTable,
 } from "./index.js";
 
 const noopLoad = async () => ({ default: () => null });
@@ -67,6 +68,7 @@ function createTestRegistry(
         menu: stubSlots,
         nativeSelect: stubSlots,
         plainTextarea: stubSlots,
+        dataTable: stubSlots,
         scrim: stubSlots,
         searchBar: stubSlots,
         separator: stubSlots,
@@ -660,5 +662,56 @@ describe("@pureform-docs/solid", () => {
         await waitFor(() => {
             expect(adapter.usePathname()()).toBe("/docs/v1/guides/routing");
         });
+    });
+
+    it("renders TypeTable on Pureform Table from array and record inputs", () => {
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <TypeTable
+                    title="ButtonProps"
+                    type={[
+                        {
+                            name: "variant",
+                            type: '"solid" | "outline"',
+                            required: true,
+                            defaultValue: '"solid"',
+                            description: "Visual style variant.",
+                        },
+                        {
+                            name: "legacySize",
+                            type: '"sm" | "lg"',
+                            required: false,
+                            deprecated: "Use size instead.",
+                        },
+                    ]}
+                />
+            </PureformProvider>
+        ));
+
+        expect(screen.getByText("ButtonProps")).toBeTruthy();
+        expect(screen.getByRole("table", { name: "ButtonProps" })).toBeTruthy();
+        expect(screen.getByText("variant")).toBeTruthy();
+        expect(screen.getByText('"solid" | "outline"')).toBeTruthy();
+        expect(screen.getByText('"solid"')).toBeTruthy();
+        expect(screen.getByText("Visual style variant.")).toBeTruthy();
+        expect(screen.getByText("Deprecated")).toBeTruthy();
+        expect(screen.getByText(/Use size instead\./)).toBeTruthy();
+
+        cleanup();
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <TypeTable
+                    type={{
+                        href: { type: "string", required: true },
+                    }}
+                />
+            </PureformProvider>
+        ));
+
+        expect(screen.getByText("href")).toBeTruthy();
+        expect(screen.getByText("string")).toBeTruthy();
+        expect(screen.queryByText("Default")).toBeNull();
+        expect(screen.queryByText("Description")).toBeNull();
     });
 });

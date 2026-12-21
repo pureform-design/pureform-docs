@@ -34,6 +34,12 @@ export {
 export { Sidebar, type SidebarProps } from "./components/Sidebar.js";
 export { Toc, type TocProps } from "./components/Toc.js";
 export {
+    TypeTable,
+    type TypeTableInput,
+    type TypeTableProperty,
+    type TypeTableProps,
+} from "./components/TypeTable.js";
+export {
     DocsProvider,
     useDocsContext,
     type DocsContextValue,
