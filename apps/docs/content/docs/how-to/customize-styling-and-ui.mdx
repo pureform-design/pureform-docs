@@ -121,7 +121,7 @@ const customAdapter: SolidFrameworkAdapter = {
 `@pureform/css-adapter` supports two reset modes, both placed in `@layer pureform.reset` ahead of `pureform.tokens` and `pureform.components`:
 
 - **Page-wide reset (`@pureform/css-adapter/reset.css`):** Opt-in global reset for apps that do not bring their own reset.
-- **Component-scoped reset (`reset: "components"`):** Available across `@pureform/css-adapter` (`compileCss` / `CssCodegenOptions` / `compileComponentReset`), `@pureform/tailwind-adapter` (`compileTailwind` / `TailwindCodegenOptions`, inside `@layer components > pureform.reset`), and `@pureform/panda-adapter` (`compilePreset`, into `globalCss` / `@layer base` so Panda apps can set `preflight: false`). Emits component-critical rules scoped strictly to Pureform's generated component and slot classes (`:is(.pf-button__root, ...)`) without affecting non-Pureform elements or arbitrary children inside containers.
+- **Component-scoped reset (`reset: "components"`, default):** Enabled by default across `@pureform/css-adapter` (`compileCss` / `CssCodegenOptions` / `compileComponentReset`), `@pureform/tailwind-adapter` (`compileTailwind` / `TailwindCodegenOptions`, inside `@layer components > pureform.reset`), and `@pureform/panda-adapter` (`compilePreset`, into `globalCss` / `@layer base` so Panda apps can set `preflight: false`). Pass `reset: false` to opt out. Emits component-critical rules scoped strictly to Pureform's generated component and slot classes (`:is(.pf-button__root, ...)`) without affecting non-Pureform elements or arbitrary children inside containers.
 
 Because CSS cascade layers take precedence over selector specificity:
 
