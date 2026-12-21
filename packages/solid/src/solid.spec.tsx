@@ -538,6 +538,48 @@ describe("@pureform-docs/solid", () => {
         );
     });
 
+    it("does not re-evaluate inline JSX items getter outside PureformProvider when switching synced CodeTabs", async () => {
+        window.localStorage.clear();
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        let getterCalls = 0;
+
+        const itemsProp = () => {
+            getterCalls += 1;
+            return [
+                {
+                    value: "bun",
+                    label: "Bun",
+                    content: <TypeTable type={{ a: { type: "string" } }} />,
+                },
+                {
+                    value: "pnpm",
+                    label: "pnpm",
+                    content: <TypeTable type={{ b: { type: "number" } }} />,
+                },
+            ];
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <CodeTabs groupId="pkg-jsx" items={itemsProp()} />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(getterCalls).toBe(1);
+        fireEvent.click(screen.getByRole("tab", { name: "pnpm" }));
+        await waitFor(() => {
+            expect(
+                screen
+                    .getByRole("tab", { name: "pnpm" })
+                    .getAttribute("aria-selected"),
+            ).toBe("true");
+        });
+        expect(getterCalls).toBe(1);
+    });
+
     it("submits PageFeedback vote and optional message from DocsPage", async () => {
         const { source } = makeFixture();
         const adapter = createMemoryAdapter("/docs");
