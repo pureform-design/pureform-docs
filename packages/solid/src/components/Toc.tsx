@@ -62,6 +62,73 @@ function computeScrollState(items: readonly TocEntry[]): {
     return { progress, activeId };
 }
 
+interface TocContentProps {
+    readonly items: readonly TocEntry[];
+    readonly activeId: string | undefined;
+    readonly progressPercent: number;
+    readonly title: string;
+    readonly slots: Readonly<Record<keyof typeof TOC_SLOTS, string>>;
+    readonly onSelect?: (() => void) | undefined;
+}
+
+function TocContent(props: TocContentProps): JSX.Element {
+    return (
+        <>
+            <div class={props.slots.header}>
+                <div class={props.slots.title}>{props.title}</div>
+                <span aria-hidden="true">{props.progressPercent}%</span>
+            </div>
+            <div
+                class={props.slots.progressTrack}
+                role="progressbar"
+                aria-label="Reading progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={props.progressPercent}
+            >
+                <div
+                    class={props.slots.progressFill}
+                    style={{ width: `${props.progressPercent}%` }}
+                />
+            </div>
+            <ul class={props.slots.list}>
+                <For each={props.items}>
+                    {(item) => {
+                        const isActive = () => props.activeId === item.id;
+                        return (
+                            <li
+                                style={{
+                                    "padding-left": `${Math.max(0, item.depth - 2) * 0.75 + 0.75}rem`,
+                                    "border-inline-start": isActive()
+                                        ? "2px solid currentColor"
+                                        : undefined,
+                                    "margin-inline-start": isActive()
+                                        ? "-1px"
+                                        : undefined,
+                                }}
+                            >
+                                <a
+                                    href={`#${item.id}`}
+                                    class={props.slots.link}
+                                    data-active={
+                                        isActive() ? "true" : undefined
+                                    }
+                                    aria-current={
+                                        isActive() ? "location" : undefined
+                                    }
+                                    onClick={props.onSelect}
+                                >
+                                    {item.title}
+                                </a>
+                            </li>
+                        );
+                    }}
+                </For>
+            </ul>
+        </>
+    );
+}
+
 export function Toc(props: TocProps): JSX.Element {
     const slots = useDocsSlots("docsToc", TOC_SLOTS);
     const [activeId, setActiveId] = createSignal<string | undefined>(
@@ -108,66 +175,16 @@ export function Toc(props: TocProps): JSX.Element {
     const progressPercent = () => Math.round(progress() * 100);
     const heading = () => props.title ?? "On this page";
 
-    const renderList = (onSelect?: () => void) => (
-        <ul class={slots().list}>
-            <For each={props.items}>
-                {(item) => {
-                    const isActive = () => activeId() === item.id;
-                    return (
-                        <li
-                            style={{
-                                "padding-left": `${Math.max(0, item.depth - 2) * 0.75 + 0.75}rem`,
-                                "border-inline-start": isActive()
-                                    ? "2px solid currentColor"
-                                    : undefined,
-                                "margin-inline-start": isActive()
-                                    ? "-1px"
-                                    : undefined,
-                            }}
-                        >
-                            <a
-                                href={`#${item.id}`}
-                                class={slots().link}
-                                data-active={isActive() ? "true" : undefined}
-                                aria-current={
-                                    isActive() ? "location" : undefined
-                                }
-                                onClick={onSelect}
-                            >
-                                {item.title}
-                            </a>
-                        </li>
-                    );
-                }}
-            </For>
-        </ul>
-    );
-
-    const renderProgressBar = () => (
-        <div
-            class={slots().progressTrack}
-            role="progressbar"
-            aria-label="Reading progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent()}
-        >
-            <div
-                class={slots().progressFill}
-                style={{ width: `${progressPercent()}%` }}
-            />
-        </div>
-    );
-
     return (
         <Show when={props.items.length > 0}>
             <aside aria-label="Table of contents" class={slots().root}>
-                <div class={slots().header}>
-                    <div class={slots().title}>{heading()}</div>
-                    <span aria-hidden="true">{progressPercent()}%</span>
-                </div>
-                {renderProgressBar()}
-                {renderList()}
+                <TocContent
+                    items={props.items}
+                    activeId={activeId()}
+                    progressPercent={progressPercent()}
+                    title={heading()}
+                    slots={slots()}
+                />
             </aside>
 
             <button
@@ -215,12 +232,14 @@ export function Toc(props: TocProps): JSX.Element {
                 closeLabel="Close table of contents"
                 body={
                     <div class={slots().sheetBody}>
-                        <div class={slots().header}>
-                            <span>Reading progress</span>
-                            <span aria-hidden="true">{progressPercent()}%</span>
-                        </div>
-                        {renderProgressBar()}
-                        {renderList(() => setSheetOpen(false))}
+                        <TocContent
+                            items={props.items}
+                            activeId={activeId()}
+                            progressPercent={progressPercent()}
+                            title="Reading progress"
+                            slots={slots()}
+                            onSelect={() => setSheetOpen(false)}
+                        />
                     </div>
                 }
             />

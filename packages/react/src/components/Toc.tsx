@@ -63,6 +63,68 @@ function computeScrollState(items: readonly TocEntry[]): {
     return { progress, activeId };
 }
 
+interface TocContentProps {
+    readonly items: readonly TocEntry[];
+    readonly activeId: string | undefined;
+    readonly progressPercent: number;
+    readonly title: string;
+    readonly slots: Readonly<Record<keyof typeof TOC_SLOTS, string>>;
+    readonly onSelect?: (() => void) | undefined;
+}
+
+function TocContent(props: TocContentProps): ReactNode {
+    return (
+        <>
+            <div className={props.slots.header}>
+                <div className={props.slots.title}>{props.title}</div>
+                <span aria-hidden="true">{props.progressPercent}%</span>
+            </div>
+            <div
+                className={props.slots.progressTrack}
+                role="progressbar"
+                aria-label="Reading progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={props.progressPercent}
+            >
+                <div
+                    className={props.slots.progressFill}
+                    style={{ width: `${props.progressPercent}%` }}
+                />
+            </div>
+            <ul className={props.slots.list}>
+                {props.items.map((entry) => {
+                    const isActive = props.activeId === entry.id;
+                    return (
+                        <li
+                            key={entry.id}
+                            style={{
+                                paddingLeft: `${0.75 + Math.max(0, entry.depth - 2) * 0.75}rem`,
+                                borderInlineStart: isActive
+                                    ? "2px solid currentColor"
+                                    : undefined,
+                                marginInlineStart: isActive
+                                    ? "-1px"
+                                    : undefined,
+                            }}
+                        >
+                            <a
+                                href={`#${entry.id}`}
+                                className={props.slots.link}
+                                data-active={isActive ? "true" : undefined}
+                                aria-current={isActive ? "location" : undefined}
+                                onClick={props.onSelect}
+                            >
+                                {entry.title}
+                            </a>
+                        </li>
+                    );
+                })}
+            </ul>
+        </>
+    );
+}
+
 /**
  * Right-rail Table of Contents with reading progress indicator and mobile right-side SideSheet.
  */
@@ -111,61 +173,16 @@ export function Toc(props: TocProps): ReactNode {
     const progressPercent = Math.round(progress * 100);
     const heading = props.title ?? "On this page";
 
-    const renderList = (onSelect?: () => void) => (
-        <ul className={slots.list}>
-            {props.items.map((entry) => {
-                const isActive = activeId === entry.id;
-                return (
-                    <li
-                        key={entry.id}
-                        style={{
-                            paddingLeft: `${0.75 + Math.max(0, entry.depth - 2) * 0.625}rem`,
-                            borderInlineStart: isActive
-                                ? "2px solid currentColor"
-                                : undefined,
-                            marginInlineStart: isActive ? "-1px" : undefined,
-                        }}
-                    >
-                        <a
-                            href={`#${entry.id}`}
-                            className={slots.link}
-                            data-active={isActive ? "true" : undefined}
-                            aria-current={isActive ? "location" : undefined}
-                            onClick={onSelect}
-                        >
-                            {entry.title}
-                        </a>
-                    </li>
-                );
-            })}
-        </ul>
-    );
-
-    const renderProgressBar = () => (
-        <div
-            className={slots.progressTrack}
-            role="progressbar"
-            aria-label="Reading progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent}
-        >
-            <div
-                className={slots.progressFill}
-                style={{ width: `${progressPercent}%` }}
-            />
-        </div>
-    );
-
     return (
         <>
             <aside aria-label="Table of contents" className={slots.root}>
-                <div className={slots.header}>
-                    <div className={slots.title}>{heading}</div>
-                    <span aria-hidden="true">{progressPercent}%</span>
-                </div>
-                {renderProgressBar()}
-                {renderList()}
+                <TocContent
+                    items={props.items}
+                    activeId={activeId}
+                    progressPercent={progressPercent}
+                    title={heading}
+                    slots={slots}
+                />
             </aside>
 
             <button
@@ -213,12 +230,14 @@ export function Toc(props: TocProps): ReactNode {
                 closeLabel="Close table of contents"
                 body={
                     <div className={slots.sheetBody}>
-                        <div className={slots.header}>
-                            <span>Reading progress</span>
-                            <span aria-hidden="true">{progressPercent}%</span>
-                        </div>
-                        {renderProgressBar()}
-                        {renderList(() => setSheetOpen(false))}
+                        <TocContent
+                            items={props.items}
+                            activeId={activeId}
+                            progressPercent={progressPercent}
+                            title="Reading progress"
+                            slots={slots}
+                            onSelect={() => setSheetOpen(false)}
+                        />
                     </div>
                 }
             />
