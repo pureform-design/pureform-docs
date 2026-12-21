@@ -781,7 +781,7 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
 export function createDocsCodeTabs(helpers: DocsComponentHelpers) {
     return defineSlotComponent({
         name: "docsCodeTabs",
-        slots: ["root", "list", "tab", "panel"],
+        slots: ["root", "panel"],
         recipe: {
             base: {
                 root: {
@@ -792,35 +792,6 @@ export function createDocsCodeTabs(helpers: DocsComponentHelpers) {
                     borderColor: helpers.sys("outlineVariant"),
                     borderRadius: helpers.radius("medium"),
                     overflow: literal("hidden"),
-                },
-                list: {
-                    display: flex,
-                    alignItems: center,
-                    gap: helpers.spacing("1"),
-                    ...padInline(helpers.spacing("2")),
-                    ...padBlock(helpers.spacing("1")),
-                    backgroundColor: helpers.sys("surfaceContainerLow"),
-                    borderStyle: solid,
-                    borderWidth: px(0),
-                    borderBlockEndWidth: px(1),
-                    borderBlockEndColor: helpers.sys("outlineVariant"),
-                },
-                tab: {
-                    ...padInline(helpers.spacing("3")),
-                    ...padBlock(helpers.spacing("1")),
-                    borderRadius: helpers.radius("small"),
-                    borderWidth: px(0),
-                    cursor: pointer,
-                    textStyle: helpers.textStyle("labelMedium"),
-                    fontWeight: unitless(500),
-                    backgroundColor: when()
-                        .on("selected", helpers.sys("secondaryContainer"))
-                        .on("hover", helpers.sys("surfaceContainer"))
-                        .else(transparent),
-                    color: when()
-                        .on("selected", helpers.on("secondaryContainer"))
-                        .on("hover", helpers.sys("onSurface"))
-                        .else(helpers.sys("onSurfaceVariant")),
                 },
                 panel: {
                     ...padInline(helpers.spacing("4")),
@@ -834,16 +805,7 @@ export function createDocsCodeTabs(helpers: DocsComponentHelpers) {
 export function createDocsFeedback(helpers: DocsComponentHelpers) {
     return defineSlotComponent({
         name: "docsFeedback",
-        slots: [
-            "root",
-            "prompt",
-            "actions",
-            "button",
-            "form",
-            "textarea",
-            "submit",
-            "thanks",
-        ],
+        slots: ["root", "prompt", "actions", "form", "thanks"],
         recipe: {
             base: {
                 root: {
@@ -857,7 +819,6 @@ export function createDocsFeedback(helpers: DocsComponentHelpers) {
                     backgroundColor: helpers.sys("surfaceContainerLowest"),
                 },
                 prompt: {
-                    textStyle: helpers.textStyle("labelLarge"),
                     fontWeight: unitless(600),
                     color: helpers.sys("onSurface"),
                 },
@@ -868,56 +829,14 @@ export function createDocsFeedback(helpers: DocsComponentHelpers) {
                     gap: helpers.spacing("2"),
                     marginBlockStart: helpers.spacing("3"),
                 },
-                button: {
-                    ...padInline(helpers.spacing("3")),
-                    ...padBlock(helpers.spacing("1")),
-                    borderWidth: px(1),
-                    borderStyle: literal("solid"),
-                    borderColor: helpers.sys("outlineVariant"),
-                    borderRadius: helpers.radius("small"),
-                    cursor: pointer,
-                    textStyle: helpers.textStyle("labelMedium"),
-                    backgroundColor: when()
-                        .on("selected", helpers.sys("secondaryContainer"))
-                        .on("hover", helpers.sys("surfaceContainer"))
-                        .else(transparent),
-                    color: when()
-                        .on("selected", helpers.on("secondaryContainer"))
-                        .else(helpers.sys("onSurface")),
-                },
                 form: {
                     display: flex,
                     flexDirection: literal("column"),
-                    gap: helpers.spacing("2"),
+                    gap: helpers.spacing("3"),
                     marginBlockStart: helpers.spacing("3"),
                 },
-                textarea: {
-                    width: pct(100),
-                    minHeight: rem(4.5),
-                    ...padBlock(helpers.spacing("2")),
-                    ...padInline(helpers.spacing("3")),
-                    borderWidth: px(1),
-                    borderStyle: literal("solid"),
-                    borderColor: helpers.sys("outlineVariant"),
-                    borderRadius: helpers.radius("small"),
-                    backgroundColor: helpers.sys("surface"),
-                    color: helpers.sys("onSurface"),
-                    textStyle: helpers.textStyle("bodyMedium"),
-                },
-                submit: {
-                    alignSelf: start,
-                    ...padInline(helpers.spacing("4")),
-                    ...padBlock(helpers.spacing("2")),
-                    borderWidth: px(0),
-                    borderRadius: helpers.radius("small"),
-                    cursor: pointer,
-                    textStyle: helpers.textStyle("labelMedium"),
-                    fontWeight: unitless(600),
-                    backgroundColor: helpers.sys("primary"),
-                    color: helpers.on("primary"),
-                },
                 thanks: {
-                    textStyle: helpers.textStyle("bodyMedium"),
+                    ...marginZero,
                     color: helpers.sys("onSurfaceVariant"),
                 },
             },

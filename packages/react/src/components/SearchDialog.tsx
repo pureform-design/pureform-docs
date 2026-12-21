@@ -1,8 +1,9 @@
 "use client";
 
 import {
-    getNormalizedVersions,
-    switchVersionUrl,
+    buildBuiltinCommandActions,
+    filterCommandActions,
+    stepPaletteIndex,
     type CommandAction,
     type SearchHit,
 } from "@pureform-docs/core";
@@ -50,17 +51,6 @@ type PaletteEntry =
           readonly action: CommandAction;
       };
 
-function matchesAction(action: CommandAction, query: string): boolean {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    if (action.title.toLowerCase().includes(q)) return true;
-    if (action.description?.toLowerCase().includes(q)) return true;
-    if (action.keywords?.some((kw) => kw.toLowerCase().includes(q))) {
-        return true;
-    }
-    return false;
-}
-
 /**
  * Keyboard-accessible (`Cmd+K` / `Ctrl+K`) search & command palette wired to `DocsProvider`.
  */
@@ -73,122 +63,40 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     const [hits, setHits] = useState<readonly SearchHit[]>([]);
     const [activeIndex, setActiveIndex] = useState(0);
 
-    const builtinActions = useMemo<readonly CommandAction[]>(() => {
-        if (props.enableBuiltinActions === false) return [];
-        const isDark =
-            typeof document !== "undefined" &&
-            document.documentElement.classList.contains("dark");
-        const list: CommandAction[] = [
-            {
-                id: "builtin:toggle-theme",
-                title: isDark
-                    ? "Switch to light theme"
-                    : "Switch to dark theme",
-                description: "Toggle color scheme",
-                keywords: ["theme", "dark", "light", "mode"],
-                group: "Actions",
-                onSelect: () => {
-                    if (typeof document === "undefined") return;
-                    const nextDark =
-                        !document.documentElement.classList.contains("dark");
-                    document.documentElement.classList.toggle("dark", nextDark);
-                    document.documentElement.classList.toggle(
-                        "light",
-                        !nextDark,
-                    );
-                    try {
-                        window.localStorage.setItem(
-                            "pureform-docs-theme",
-                            nextDark ? "dark" : "light",
-                        );
-                    } catch {
-                        // Ignore storage failures
-                    }
-                },
-            },
-            {
-                id: "builtin:copy-url",
-                title: "Copy current page URL",
-                description: "Copy link to clipboard",
-                keywords: ["copy", "link", "url", "share"],
-                group: "Actions",
-                onSelect: () => {
-                    if (
-                        typeof window !== "undefined" &&
-                        typeof navigator !== "undefined" &&
-                        navigator.clipboard
-                    ) {
-                        void navigator.clipboard.writeText(
-                            window.location.href,
-                        );
-                    }
-                },
-            },
-        ];
+    const builtinActions = useMemo<readonly CommandAction[]>(
+        () =>
+            buildBuiltinCommandActions({
+                enabled: props.enableBuiltinActions,
+                i18n: ctx.i18n,
+                locale: ctx.locale,
+                baseUrl: ctx.baseUrl,
+                versions: ctx.versions,
+                version: ctx.version,
+                onVersionChange: ctx.onVersionChange,
+                getPathname: pathname,
+                navigate,
+            }),
+        [
+            props.enableBuiltinActions,
+            ctx.i18n,
+            ctx.locale,
+            ctx.baseUrl,
+            ctx.versions,
+            ctx.version,
+            ctx.onVersionChange,
+            pathname,
+            navigate,
+        ],
+    );
 
-        const langs = ctx.i18n?.languages ?? [];
-        if (langs.length > 1) {
-            for (const lang of langs) {
-                if (lang === ctx.locale) continue;
-                list.push({
-                    id: `builtin:locale:${lang}`,
-                    title: `Switch language to ${lang}`,
-                    keywords: ["language", "locale", "i18n", lang],
-                    group: "Actions",
-                    onSelect: () => {
-                        navigate(`/${lang}`);
-                    },
-                });
-            }
-        }
-
-        const versionsConfig = ctx.versions;
-        const versionList = getNormalizedVersions(versionsConfig);
-        if (versionsConfig && versionList.length > 1) {
-            const currentVer = ctx.version ?? versionsConfig.defaultVersion;
-            for (const ver of versionList) {
-                if (ver.id === currentVer) continue;
-                const label = ver.label ?? ver.id;
-                list.push({
-                    id: `builtin:version:${ver.id}`,
-                    title: `Switch version to ${label}`,
-                    keywords: ["version", "release", ver.id, label],
-                    group: "Actions",
-                    onSelect: () => {
-                        if (ctx.onVersionChange) {
-                            ctx.onVersionChange(ver.id);
-                        } else {
-                            navigate(
-                                switchVersionUrl(pathname(), ver.id, {
-                                    baseUrl: ctx.baseUrl,
-                                    i18n: ctx.i18n,
-                                    locale: ctx.locale,
-                                    versions: versionsConfig,
-                                }),
-                            );
-                        }
-                    },
-                });
-            }
-        }
-
-        return list;
-    }, [
-        props.enableBuiltinActions,
-        ctx.i18n,
-        ctx.locale,
-        ctx.versions,
-        ctx.version,
-        ctx.baseUrl,
-        ctx.onVersionChange,
-        navigate,
-        pathname,
-    ]);
-
-    const filteredActions = useMemo(() => {
-        const all = [...(props.actions ?? []), ...builtinActions];
-        return all.filter((action) => matchesAction(action, query));
-    }, [props.actions, builtinActions, query]);
+    const filteredActions = useMemo(
+        () =>
+            filterCommandActions(
+                [...(props.actions ?? []), ...builtinActions],
+                query,
+            ),
+        [props.actions, builtinActions, query],
+    );
 
     const entries = useMemo<readonly PaletteEntry[]>(() => {
         const list: PaletteEntry[] = [];
@@ -296,15 +204,20 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                                     if (e.key === "ArrowDown") {
                                         e.preventDefault();
                                         setActiveIndex((i) =>
-                                            Math.min(
-                                                i + 1,
-                                                Math.max(0, entries.length - 1),
+                                            stepPaletteIndex(
+                                                i,
+                                                1,
+                                                entries.length,
                                             ),
                                         );
                                     } else if (e.key === "ArrowUp") {
                                         e.preventDefault();
                                         setActiveIndex((i) =>
-                                            Math.max(0, i - 1),
+                                            stepPaletteIndex(
+                                                i,
+                                                -1,
+                                                entries.length,
+                                            ),
                                         );
                                     } else if (e.key === "Enter") {
                                         const entry = entries[activeIndex];

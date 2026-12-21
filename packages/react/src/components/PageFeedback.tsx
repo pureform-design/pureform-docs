@@ -1,6 +1,12 @@
 "use client";
 
-import type { PageFeedbackPayload } from "@pureform-docs/core";
+import {
+    buildPageFeedbackPayload,
+    type PageFeedbackPayload,
+} from "@pureform-docs/core";
+import { Button } from "@pureform/react/button";
+import { Text } from "@pureform/react/text";
+import { Textarea } from "@pureform/react/textarea";
 import { useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -10,10 +16,7 @@ const FEEDBACK_SLOTS = {
     root: "pf-docs-feedback",
     prompt: "pf-docs-feedback-prompt",
     actions: "pf-docs-feedback-actions",
-    button: "pf-docs-feedback-button",
     form: "pf-docs-feedback-form",
-    textarea: "pf-docs-feedback-textarea",
-    submit: "pf-docs-feedback-submit",
     thanks: "pf-docs-feedback-thanks",
 } as const;
 
@@ -26,7 +29,7 @@ export interface PageFeedbackProps {
 }
 
 /**
- * Compact "Was this page helpful?" widget with optional freeform comment submission.
+ * Compact "Was this page helpful?" widget built on Pureform `Button`, `Textarea`, and `Text`.
  */
 export function PageFeedback(props: PageFeedbackProps): ReactNode {
     const ctx = useDocsContext();
@@ -42,12 +45,13 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
         if (helpful === undefined || submitting) return;
         setSubmitting(true);
         try {
-            const trimmed = comment.trim();
-            await props.onSubmit({
-                url: props.url ?? pathname,
-                helpful,
-                ...(trimmed.length > 0 ? { comment: trimmed } : {}),
-            });
+            await props.onSubmit(
+                buildPageFeedbackPayload(
+                    props.url ?? pathname,
+                    helpful,
+                    comment,
+                ),
+            );
             setSubmitted(true);
         } finally {
             setSubmitting(false);
@@ -57,37 +61,33 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
     if (submitted) {
         return (
             <section aria-label="Page feedback" className={slots.root}>
-                <p className={slots.thanks}>
+                <Text as="p" textStyle="bodyMedium" className={slots.thanks}>
                     {props.thankYouMessage ?? "Thanks for your feedback!"}
-                </p>
+                </Text>
             </section>
         );
     }
 
     return (
         <section aria-label="Page feedback" className={slots.root}>
-            <div className={slots.prompt}>
+            <Text as="div" textStyle="labelLarge" className={slots.prompt}>
                 {props.prompt ?? "Was this page helpful?"}
-            </div>
+            </Text>
             <div className={slots.actions}>
-                <button
-                    type="button"
-                    className={slots.button}
-                    aria-pressed={helpful === true}
-                    data-selected={helpful === true ? "" : undefined}
+                <Button
+                    variant="outlined"
+                    size="small"
+                    selected={helpful === true}
+                    label="Yes"
                     onClick={() => setHelpful(true)}
-                >
-                    Yes
-                </button>
-                <button
-                    type="button"
-                    className={slots.button}
-                    aria-pressed={helpful === false}
-                    data-selected={helpful === false ? "" : undefined}
+                />
+                <Button
+                    variant="outlined"
+                    size="small"
+                    selected={helpful === false}
+                    label="No"
                     onClick={() => setHelpful(false)}
-                >
-                    No
-                </button>
+                />
             </div>
             {helpful !== undefined ? (
                 <form
@@ -97,23 +97,25 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
                         void handleSubmit();
                     }}
                 >
-                    <textarea
-                        className={slots.textarea}
+                    <Textarea
                         aria-label="Additional feedback"
+                        rows={3}
                         placeholder={
                             props.commentPlaceholder ??
                             "Optional: tell us what worked or what could be improved..."
                         }
                         value={comment}
-                        onChange={(event) => setComment(event.target.value)}
+                        onValueChange={(details) => setComment(details.value)}
                     />
-                    <button
-                        type="submit"
-                        className={slots.submit}
-                        disabled={submitting}
-                    >
-                        {submitting ? "Sending..." : "Send feedback"}
-                    </button>
+                    <div>
+                        <Button
+                            type="submit"
+                            variant="filled"
+                            size="small"
+                            disabled={submitting}
+                            label={submitting ? "Sending..." : "Send feedback"}
+                        />
+                    </div>
                 </form>
             ) : null}
         </section>
