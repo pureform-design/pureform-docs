@@ -21,6 +21,10 @@ const docsLoader = createDocsLoader(docsSource, {
     },
 });
 
+const SITE_URL =
+    import.meta.env.VITE_SITE_URL ??
+    "https://view-prod-8xwbvuad0t.launchpad.dpdns.org";
+
 export const Route = createFileRoute("/docs/$")({
     loader: ({ params }) => {
         try {
@@ -35,7 +39,7 @@ export const Route = createFileRoute("/docs/$")({
     head: ({ loaderData }) =>
         createDocsHead(loaderData?.page, {
             siteTitle: "Pureform Docs",
-            baseUrl: "https://docs.pureform.design",
+            baseUrl: SITE_URL,
         }),
     component: DocsCatchAllPage,
 });

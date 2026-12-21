@@ -3,7 +3,9 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 
 import { docsSource, searchEngine } from "./docs";
 
-const SITE_URL = "https://docs.pureform.design";
+const SITE_URL =
+    import.meta.env.VITE_SITE_URL ??
+    "https://view-prod-8xwbvuad0t.launchpad.dpdns.org";
 
 const docsMiddleware = createDocsMiddleware({
     source: docsSource,
