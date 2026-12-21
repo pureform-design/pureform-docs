@@ -128,6 +128,14 @@ export {
     type VersionsConfig,
 } from "./types.js";
 export {
+    hasTypeTableDefaults,
+    hasTypeTableDescriptions,
+    normalizeTypeTableProperties,
+    type TypeTableInput,
+    type TypeTableProperty,
+    type TypeTableRecord,
+} from "./type-table.js";
+export {
     extractVersionFromSegments,
     getNormalizedVersions,
     getVersionIds,
