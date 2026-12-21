@@ -5,6 +5,7 @@ import {
     type TypeTableInput,
     type TypeTableProperty,
 } from "@pureform-docs/core";
+import { Badge } from "@pureform-mdx/react";
 import { Table } from "@pureform/react/table";
 import { Text } from "@pureform/react/text";
 
@@ -87,7 +88,7 @@ export function TypeTable({ type, title, className }: TypeTableProps) {
                                         </span>
                                     ) : null}
                                     {prop.deprecated ? (
-                                        <span
+                                        <Badge
                                             className="pf-docs-type-table-deprecated"
                                             title={
                                                 typeof prop.deprecated ===
@@ -97,7 +98,7 @@ export function TypeTable({ type, title, className }: TypeTableProps) {
                                             }
                                         >
                                             Deprecated
-                                        </span>
+                                        </Badge>
                                     ) : null}
                                 </Table.Cell>
                                 <Table.Cell>

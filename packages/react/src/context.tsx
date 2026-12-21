@@ -24,6 +24,8 @@ import {
 } from "react";
 
 import type { ReactFrameworkAdapter } from "./adapters.js";
+import { CodeTabs } from "./components/CodeTabs.js";
+import { TypeTable } from "./components/TypeTable.js";
 
 export type IconResolver = (iconName: string) => ReactNode;
 
@@ -136,6 +138,8 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
         return {
             ...createMdxComponents({ linkComponent: MdxLink }),
             ...docsComponents,
+            CodeTabs,
+            TypeTable,
             ...props.mdxComponents,
         };
     }, [props.adapter.Link, props.mdxComponents]);
