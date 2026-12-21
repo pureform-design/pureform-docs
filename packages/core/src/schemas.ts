@@ -25,6 +25,11 @@ export const frontmatterSchema = z
         description: z.string().optional(),
         icon: z.string().optional(),
         full: z.boolean().optional(),
+        lastModified: z.string().optional(),
+        editUrl: z.union([z.string(), z.literal(false)]).optional(),
+        readingTime: z
+            .union([z.number().nonnegative(), z.literal(false)])
+            .optional(),
     })
     .catchall(z.unknown());
 

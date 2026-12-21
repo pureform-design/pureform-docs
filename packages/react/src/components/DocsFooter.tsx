@@ -4,7 +4,7 @@ import { findNeighbour } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Card } from "@pureform/react/card";
 import { Text } from "@pureform/react/text";
-import { ArrowLeft, ArrowRight } from "lucide";
+import { ArrowLeft, ArrowRight, SquarePen } from "lucide";
 import { useMemo, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -12,6 +12,8 @@ import { useDocsSlots } from "../styling.js";
 
 const FOOTER_SLOTS = {
     root: "pf-docs-footer",
+    meta: "pf-docs-footer-meta",
+    metaLink: "pf-docs-footer-meta-link",
     card: "pf-docs-footer-card",
     cardNext: "pf-docs-footer-card pf-docs-footer-card-next",
     label: "pf-docs-footer-label",
@@ -19,9 +21,15 @@ const FOOTER_SLOTS = {
     titleNext: "pf-docs-footer-title pf-docs-footer-title-next",
 } as const;
 
-const META_SLOTS = {
-    root: "pf-docs-breadcrumbs",
-} as const;
+function formatLastModified(raw: string): string {
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    });
+}
 
 export interface DocsFooterProps {
     readonly editOnGithubUrl?: string | undefined;
@@ -34,7 +42,6 @@ export interface DocsFooterProps {
 export function DocsFooter(props: DocsFooterProps): ReactNode {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsFooter", FOOTER_SLOTS);
-    const meta = useDocsSlots("docsBreadcrumbs", META_SLOTS);
     const pathname = ctx.adapter.usePathname()();
     const neighbours = useMemo(
         () => findNeighbour(ctx.tree, pathname),
@@ -45,18 +52,23 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
     return (
         <footer>
             {props.editOnGithubUrl || props.lastModified ? (
-                <div className={meta.root}>
+                <div className={slots.meta}>
                     {props.editOnGithubUrl ? (
                         <a
                             href={props.editOnGithubUrl}
                             target="_blank"
                             rel="noopener noreferrer"
+                            className={slots.metaLink}
                         >
+                            <LucideIcon icon={SquarePen} size={14} />
                             Edit this page
                         </a>
                     ) : null}
                     {props.lastModified ? (
-                        <span>Last updated: {props.lastModified}</span>
+                        <time dateTime={props.lastModified}>
+                            Last updated{" "}
+                            {formatLastModified(props.lastModified)}
+                        </time>
                     ) : null}
                 </div>
             ) : null}

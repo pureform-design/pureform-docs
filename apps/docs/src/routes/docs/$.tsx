@@ -76,6 +76,9 @@ function DocsCatchAllPage() {
                         description={loaded().page.data.description}
                         toc={loaded().page.toc}
                         full={loaded().page.data.full}
+                        readingTime={loaded().page.readingTime}
+                        editOnGithubUrl={loaded().page.editUrl}
+                        lastModified={loaded().page.lastModified}
                     >
                         <Show
                             when={Content()}

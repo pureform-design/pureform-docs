@@ -1,7 +1,13 @@
-import type { TocEntry } from "@pureform-docs/core";
+import {
+    formatReadingTime,
+    type ReadingTime,
+    type TocEntry,
+} from "@pureform-docs/core";
+import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Separator } from "@pureform/solid/separator";
 import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
+import { Clock } from "lucide";
 import { Show } from "solid-js";
 
 import { useDocsSlots } from "../styling.js";
@@ -15,6 +21,7 @@ const PAGE_SLOTS = {
     header: "pf-docs-page-header",
     title: "pf-docs-page-title",
     description: "pf-docs-page-description",
+    meta: "pf-docs-page-meta",
     prose: "pf-docs-prose",
 } as const;
 
@@ -23,6 +30,9 @@ export interface DocsPageProps {
     readonly description?: string | undefined;
     readonly toc?: readonly TocEntry[] | undefined;
     readonly full?: boolean | undefined;
+    readonly readingTime?: ReadingTime | undefined;
+    readonly editOnGithubUrl?: string | undefined;
+    readonly lastModified?: string | undefined;
     readonly url?: string | undefined;
     readonly children?: JSX.Element;
 }
@@ -51,10 +61,22 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                             {props.description}
                         </Text>
                     </Show>
+                    <Show when={props.readingTime}>
+                        {(rt) => (
+                            <div class={slots().meta}>
+                                <LucideIcon icon={Clock} size={14} />
+                                <span>{formatReadingTime(rt())}</span>
+                            </div>
+                        )}
+                    </Show>
                 </header>
                 <Separator />
                 <div class={slots().prose}>{props.children}</div>
-                <DocsFooter url={props.url} />
+                <DocsFooter
+                    url={props.url}
+                    editOnGithubUrl={props.editOnGithubUrl}
+                    lastModified={props.lastModified}
+                />
             </article>
 
             <Show when={!props.full && props.toc && props.toc.length > 0}>

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
+import type { ReadingTime } from "@pureform-docs/core";
 import {
     createHeadingSlugger,
     mdxToMarkdown,
@@ -14,6 +15,9 @@ export interface DiscoveredPage {
     readonly frontmatter: Readonly<Record<string, unknown>>;
     readonly toc: readonly TocEntry[];
     readonly markdown: string;
+    readonly readingTime?: ReadingTime | undefined;
+    readonly lastModified?: string | undefined;
+    readonly editUrl?: string | undefined;
 }
 
 export interface DiscoveredMeta {

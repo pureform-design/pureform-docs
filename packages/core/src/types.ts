@@ -1,5 +1,8 @@
 import type { TocEntry } from "@pureform-mdx/core";
 
+import type { LinkCheckOptions } from "./link-check.js";
+import type { ReadingTime, ReadingTimeOptions } from "./reading-time.js";
+
 export interface MetaJson {
     readonly title?: string | undefined;
     readonly description?: string | undefined;
@@ -79,6 +82,9 @@ export interface DocsFrontmatter {
     readonly description?: string | undefined;
     readonly icon?: string | undefined;
     readonly full?: boolean | undefined;
+    readonly lastModified?: string | undefined;
+    readonly editUrl?: string | false | undefined;
+    readonly readingTime?: number | false | undefined;
     readonly [key: string]: unknown;
 }
 
@@ -90,6 +96,9 @@ export interface DocsRawPage<TModule = unknown> {
     readonly toc?: readonly TocEntry[] | undefined;
     readonly load: () => Promise<TModule>;
     readonly markdown?: string | undefined;
+    readonly readingTime?: ReadingTime | undefined;
+    readonly lastModified?: string | undefined;
+    readonly editUrl?: string | undefined;
 }
 
 export interface DocsRawMeta {
@@ -108,6 +117,9 @@ export interface DocsPage<TModule = unknown> {
     readonly toc: readonly TocEntry[];
     readonly load: () => Promise<TModule>;
     readonly markdown?: string | undefined;
+    readonly readingTime?: ReadingTime | undefined;
+    readonly lastModified?: string | undefined;
+    readonly editUrl?: string | undefined;
 }
 
 export interface DocsSourceInput<TModule = unknown> {
@@ -230,6 +242,23 @@ export interface LlmsOptions {
     readonly markdownExtension?: string | undefined;
 }
 
+export interface GitLastUpdatedOptions {
+    /** Enable git last-updated timestamp extraction (default: `true`). */
+    readonly enabled?: boolean | undefined;
+    /** Fall back to filesystem `mtime` when git history is unavailable (default: `false`). */
+    readonly fallbackToFsMtime?: boolean | undefined;
+}
+
+export interface EditLinkOptions {
+    /** Base URL prefix prepended to each page's relative `filePath`, e.g. `"https://github.com/org/repo/edit/main/docs"`. */
+    readonly baseUrl: string;
+}
+
+export type EditLinkConfig =
+    | string
+    | EditLinkOptions
+    | ((filePath: string) => string | undefined);
+
 export interface DocsConfig {
     readonly dir: string;
     readonly baseUrl?: string | undefined;
@@ -238,6 +267,14 @@ export interface DocsConfig {
     readonly llms?: boolean | LlmsOptions | undefined;
     /** Auto-generate folder index pages from child frontmatters when no `index.mdx`/`index.md` exists (default: `true`). */
     readonly autoIndex?: boolean | undefined;
+    /** Compute build-time reading time estimates for each page (default: `true`). */
+    readonly readingTime?: boolean | ReadingTimeOptions | undefined;
+    /** Compute git last-updated ISO timestamps for each page at build time (default: `true`). */
+    readonly lastUpdated?: boolean | GitLastUpdatedOptions | undefined;
+    /** Generate "Edit this page" URLs from each page's relative file path. */
+    readonly editLink?: EditLinkConfig | undefined;
+    /** Validate internal links and `#heading` anchors at build time (default: `true`, warns on broken links). */
+    readonly linkCheck?: boolean | LinkCheckOptions | undefined;
 }
 
 export class DocsSourceError extends Error {

@@ -13,6 +13,8 @@ export default defineConfig({
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
+            editLink:
+                "https://github.com/pureform-design/pureform-docs/edit/main/apps/docs/content/docs",
             llms: {
                 title: "Pureform Docs",
                 description:

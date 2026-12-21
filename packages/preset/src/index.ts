@@ -363,7 +363,15 @@ export function createDocsPage(
 
     return defineSlotComponent({
         name: "docsPage",
-        slots: ["root", "article", "header", "title", "description", "prose"],
+        slots: [
+            "root",
+            "article",
+            "header",
+            "title",
+            "description",
+            "meta",
+            "prose",
+        ],
         tokens,
         recipe: {
             base: {
@@ -412,6 +420,15 @@ export function createDocsPage(
                 description: {
                     marginBlockStart: helpers.spacing("2"),
                     textStyle: helpers.textStyle("bodyLarge"),
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+                meta: {
+                    display: flex,
+                    alignItems: center,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("3"),
+                    marginBlockStart: helpers.spacing("3"),
+                    textStyle: helpers.textStyle("bodySmall"),
                     color: helpers.sys("onSurfaceVariant"),
                 },
                 prose: {
@@ -604,7 +621,16 @@ export function createDocsFooter(helpers: DocsComponentHelpers) {
 
     return defineSlotComponent({
         name: "docsFooter",
-        slots: ["root", "card", "cardNext", "label", "title", "titleNext"],
+        slots: [
+            "root",
+            "meta",
+            "metaLink",
+            "card",
+            "cardNext",
+            "label",
+            "title",
+            "titleNext",
+        ],
         recipe: {
             base: {
                 root: {
@@ -612,12 +638,32 @@ export function createDocsFooter(helpers: DocsComponentHelpers) {
                     flexDirection: when(compact, column, literal("row")),
                     flexWrap: wrap,
                     gap: helpers.spacing("4"),
-                    marginBlockStart: helpers.spacing("12"),
+                    marginBlockStart: helpers.spacing("6"),
                     paddingBlockStart: helpers.spacing("6"),
                     borderStyle: solid,
                     borderWidth: px(0),
                     borderBlockStartWidth: px(1),
                     borderBlockStartColor: helpers.sys("outlineVariant"),
+                },
+                meta: {
+                    display: flex,
+                    alignItems: center,
+                    justifyContent: spaceBetween,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("3"),
+                    marginBlockStart: helpers.spacing("10"),
+                    textStyle: helpers.textStyle("bodySmall"),
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+                metaLink: {
+                    display: flex,
+                    alignItems: center,
+                    gap: helpers.spacing("1"),
+                    color: when(
+                        "hover",
+                        helpers.sys("onSurface"),
+                        helpers.sys("onSurfaceVariant"),
+                    ),
                 },
                 card: cardStyle,
                 cardNext: {

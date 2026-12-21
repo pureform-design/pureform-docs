@@ -18,6 +18,10 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 - **`search`** (`boolean | PureformDocsSearchOptions`, default `true`) — Controls search index generation and static JSON emission (`mode: "both"` when `true`). Pass `false` to disable.
 - **`llms`** (`boolean | LlmsOptions`, default `true`) — Emits `/llms.txt`, `/llms-full.txt`, and per-page `.md` files during `vite build`. Pass `false` to disable.
 - **`autoIndex`** (`boolean`, default `true`) — Auto-generates folder index pages from child frontmatters when a folder has no `index.mdx`/`index.md`. Can be overridden per folder with `meta.json` `index`.
+- **`readingTime`** (`boolean | ReadingTimeOptions`, default `true`) — Computes build-time reading time estimates (`{ minutes, words }`) for each page (`wordsPerMinute` default `220`, `codeWordsPerMinute` default `100`). Pass `false` to disable.
+- **`lastUpdated`** (`boolean | GitLastUpdatedOptions`, default `true`) — Extracts git last-updated ISO timestamps for each page in a single `git log` call. Set `{ fallbackToFsMtime: true }` to fall back to filesystem `mtime` when git history is unavailable, or `false` to disable.
+- **`editLink`** (`string | { baseUrl: string } | ((filePath: string) => string | undefined)`, optional) — Generates per-page "Edit this page" URLs (`page.editUrl`) from each page's docs-relative `filePath`.
+- **`linkCheck`** (`boolean | LinkCheckOptions`, default `true`) — Validates internal relative/docs links and `#heading` anchors during `buildStart`. Defaults to `{ onBrokenLinks: "warn" }`; set `{ onBrokenLinks: "error" }` to fail the build, `{ ignore: [...] }` to skip prefixes/patterns, or `false` to disable.
 - **`mdx`** (`false | PureformMdxOptions`, default `{}`) — Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it.
 
 ### `PureformDocsSearchOptions`
@@ -36,6 +40,10 @@ Export a default config object from `docs.config.{ts,mts,js,mjs}` at the project
 - **`i18n`** (`I18nConfig`, optional) — Internationalization configuration.
 - **`llms`** (`boolean | LlmsOptions`, optional) — `llms.txt` generation options.
 - **`autoIndex`** (`boolean`, default `true`) — Auto-generate folder index pages when no `index.mdx`/`index.md` exists.
+- **`readingTime`** (`boolean | ReadingTimeOptions`, default `true`) — Build-time reading time estimates.
+- **`lastUpdated`** (`boolean | GitLastUpdatedOptions`, default `true`) — Build-time git last-updated timestamps.
+- **`editLink`** (`EditLinkConfig`, optional) — Per-page "Edit this page" link template or callback.
+- **`linkCheck`** (`boolean | LinkCheckOptions`, default `true`) — Build-time internal link and `#heading` anchor validation.
 
 ## Virtual modules (`@pureform-docs/vite/virtual`)
 
@@ -53,6 +61,9 @@ Validated with Zod (`frontmatterSchema`, passthrough enabled for custom fields).
 - **`description`** (`string`, optional) — Subtitle, meta description, search snippet, and `llms.txt` summary.
 - **`icon`** (`string`, optional) — Icon key passed to `DocsProvider`'s `iconResolver`.
 - **`full`** (`boolean`, default `false`) — When `true`, hides the right-hand table of contents on `DocsPage`.
+- **`readingTime`** (`number | false`, optional) — Overrides the computed reading time in minutes, or `false` to hide it on the page.
+- **`lastModified`** (`string`, optional) — Overrides the git last-updated timestamp for this page.
+- **`editUrl`** (`string | false`, optional) — Overrides the computed "Edit this page" URL, or `false` to hide it on the page.
 
 ## `meta.json` schema
 
