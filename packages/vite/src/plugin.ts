@@ -20,6 +20,10 @@ import {
 } from "@pureform-mdx/vite";
 import type { Plugin, PluginOption, ResolvedConfig, ViteDevServer } from "vite";
 
+import {
+    buildAutoIndexPages,
+    VIRTUAL_AUTO_INDEX_PREFIX,
+} from "./auto-index.js";
 import { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 import { discoverDocsFiles, type DiscoveredDocs } from "./discover.js";
 
@@ -61,6 +65,8 @@ export interface PureformDocsViteOptions {
     readonly search?: boolean | PureformDocsSearchOptions | undefined;
     /** Emit `llms.txt`, `llms-full.txt`, and per-page `.md` files. Defaults to `true`. */
     readonly llms?: boolean | LlmsOptions | undefined;
+    /** Auto-generate folder index pages from child frontmatters when no `index.mdx`/`index.md` exists. Defaults to `true`. */
+    readonly autoIndex?: boolean | undefined;
     /** Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing `pureformMdx`. */
     readonly mdx?: false | PureformMdxOptions | undefined;
 }
@@ -71,6 +77,7 @@ interface ResolvedDocsSettings {
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly llms: false | LlmsOptions;
+    readonly autoIndex: boolean;
     readonly searchMode: false | "static" | "server" | "both";
     readonly searchEngine: SearchEngine;
     readonly searchStaticFileName: string;
@@ -209,6 +216,7 @@ export function pureformDocs(
     let viteConfig: ResolvedConfig;
     let settings: ResolvedDocsSettings | undefined;
     let cachedDiscovery: DiscoveredDocs | undefined;
+    let cachedAutoIndexModules: ReadonlyMap<string, string> = new Map();
 
     const resolveSettings = async (
         root: string,
@@ -244,6 +252,7 @@ export function pureformDocs(
         const rawLlms = options.llms ?? fileConfig.llms ?? true;
         const llms: false | LlmsOptions =
             rawLlms === false ? false : rawLlms === true ? {} : rawLlms;
+        const autoIndex = options.autoIndex ?? fileConfig.autoIndex ?? true;
 
         const rawSearch = options.search ?? true;
         const searchMode: false | "static" | "server" | "both" =
@@ -267,6 +276,7 @@ export function pureformDocs(
             ...(title !== undefined ? { title } : {}),
             ...(i18n !== undefined ? { i18n } : {}),
             llms,
+            autoIndex,
             searchMode,
             searchEngine,
             searchStaticFileName,
@@ -281,18 +291,32 @@ export function pureformDocs(
     }> => {
         const resolved = await resolveSettings(viteConfig.root);
         if (!cachedDiscovery) {
-            cachedDiscovery = discoverDocsFiles(resolved.docsDir);
+            const raw = discoverDocsFiles(resolved.docsDir);
+            const autoIndexed = buildAutoIndexPages(raw, {
+                baseUrl: resolved.baseUrl,
+                title: resolved.title,
+                i18n: resolved.i18n,
+                autoIndex: resolved.autoIndex,
+            });
+            cachedDiscovery = {
+                pages: autoIndexed.pages,
+                metas: raw.metas,
+            };
+            cachedAutoIndexModules = autoIndexed.virtualModules;
         }
         return { discovered: cachedDiscovery, resolved };
     };
 
     const invalidateVirtualModules = (server: ViteDevServer) => {
+        const autoIndexIds = [...cachedAutoIndexModules.keys()];
         cachedDiscovery = undefined;
+        cachedAutoIndexModules = new Map();
         settings = undefined;
         for (const id of [
             RESOLVED_SOURCE_ID,
             RESOLVED_SEARCH_ID,
             RESOLVED_LLMS_ID,
+            ...autoIndexIds,
         ]) {
             const mod = server.moduleGraph.getModuleById(id);
             if (mod) {
@@ -315,10 +339,16 @@ export function pureformDocs(
             if (id === VIRTUAL_SOURCE_ID) return RESOLVED_SOURCE_ID;
             if (id === VIRTUAL_SEARCH_ID) return RESOLVED_SEARCH_ID;
             if (id === VIRTUAL_LLMS_ID) return RESOLVED_LLMS_ID;
+            if (id.startsWith(VIRTUAL_AUTO_INDEX_PREFIX)) return id;
             return null;
         },
 
         async load(id) {
+            if (id.startsWith(VIRTUAL_AUTO_INDEX_PREFIX)) {
+                await getDiscovered();
+                return cachedAutoIndexModules.get(id) ?? null;
+            }
+
             if (
                 id !== RESOLVED_SOURCE_ID &&
                 id !== RESOLVED_SEARCH_ID &&

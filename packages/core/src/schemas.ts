@@ -14,6 +14,7 @@ export const metaJsonSchema = z
         root: z.boolean().optional(),
         defaultOpen: z.boolean().optional(),
         collapsible: z.boolean().optional(),
+        index: z.boolean().optional(),
         pages: z.array(z.string()).optional(),
     })
     .strict();

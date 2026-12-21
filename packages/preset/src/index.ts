@@ -415,6 +415,11 @@ export function createDocsPage(
                     color: helpers.sys("onSurfaceVariant"),
                 },
                 prose: {
+                    paddingBlockStart: when(
+                        compact,
+                        helpers.spacing("4"),
+                        helpers.spacing("6"),
+                    ),
                     color: helpers.sys("onSurface"),
                     rawRules: {
                         css: {

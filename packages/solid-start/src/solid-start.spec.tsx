@@ -103,6 +103,7 @@ describe("@pureform-docs/solid-start", () => {
             iconButton: stubSlots,
             menu: stubSlots,
             nativeSelect: stubSlots,
+            scrim: stubSlots,
             searchBar: stubSlots,
             separator: stubSlots,
             sideSheet: stubSlots,

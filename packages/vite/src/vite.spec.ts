@@ -9,6 +9,7 @@ import {
     discoverDocsFiles,
     extractTocFromMarkdown,
     pureformDocs,
+    VIRTUAL_AUTO_INDEX_PREFIX,
     VIRTUAL_LLMS_ID,
     VIRTUAL_SEARCH_ID,
     VIRTUAL_SOURCE_ID,
@@ -263,5 +264,130 @@ describe("@pureform-docs/vite", () => {
             [{ name: "vite:react-babel" }],
         );
         expect(explicitOverrideCode).toContain("@pureform-mdx/solid/provider");
+    }, 15_000);
+
+    it("auto-generates folder index pages by default and respects autoIndex and meta.json index overrides", async () => {
+        const root = createFixtureDir();
+
+        // Default (autoIndex: true): generates guides/index.mdx from child frontmatter in meta.json order
+        const defaultPlugins = pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            mdx: false,
+        });
+        const defaultPlugin = defaultPlugins[0] as Plugin;
+        await (
+            defaultPlugin.configResolved as (
+                config: ResolvedConfig,
+            ) => Promise<void>
+        )({ root } as ResolvedConfig);
+
+        const defaultResolve = defaultPlugin.resolveId as (
+            id: string,
+        ) => string | null;
+        const defaultLoad = defaultPlugin.load as (
+            id: string,
+        ) => Promise<string | null>;
+
+        const autoIndexId = `${VIRTUAL_AUTO_INDEX_PREFIX}guides/index.mdx`;
+        const sourceCode = await defaultLoad(
+            defaultResolve(VIRTUAL_SOURCE_ID)!,
+        );
+        expect(sourceCode).toContain(autoIndexId);
+        expect(defaultResolve(autoIndexId)).toBe(autoIndexId);
+
+        const autoMdx = await defaultLoad(autoIndexId);
+        expect(autoMdx).toContain(
+            "- [Getting Started](/docs/guides/getting-started) — Quick start guide",
+        );
+        expect(autoMdx).toContain(
+            "- [Routing](/docs/guides/routing) — Configure routing adapters",
+        );
+        expect(autoMdx).not.toContain("Draft Notes");
+
+        // Plugin-level autoIndex: false disables generation
+        const disabledPlugins = pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            autoIndex: false,
+            mdx: false,
+        });
+        const disabledPlugin = disabledPlugins[0] as Plugin;
+        await (
+            disabledPlugin.configResolved as (
+                config: ResolvedConfig,
+            ) => Promise<void>
+        )({ root } as ResolvedConfig);
+        const disabledSource = await (
+            disabledPlugin.load as (id: string) => Promise<string | null>
+        )(
+            (disabledPlugin.resolveId as (id: string) => string | null)(
+                VIRTUAL_SOURCE_ID,
+            )!,
+        );
+        expect(disabledSource).not.toContain(autoIndexId);
+
+        // Per-folder meta.json index: false disables generation for that folder even when autoIndex is true
+        writeFileSync(
+            join(root, "content", "docs", "guides", "meta.json"),
+            JSON.stringify({
+                title: "Guides",
+                index: false,
+                pages: ["getting-started", "...", "!draft-notes"],
+            }),
+        );
+        const metaDisabledPlugins = pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            mdx: false,
+        });
+        const metaDisabledPlugin = metaDisabledPlugins[0] as Plugin;
+        await (
+            metaDisabledPlugin.configResolved as (
+                config: ResolvedConfig,
+            ) => Promise<void>
+        )({ root } as ResolvedConfig);
+        const metaDisabledSource = await (
+            metaDisabledPlugin.load as (id: string) => Promise<string | null>
+        )(
+            (metaDisabledPlugin.resolveId as (id: string) => string | null)(
+                VIRTUAL_SOURCE_ID,
+            )!,
+        );
+        expect(metaDisabledSource).not.toContain(autoIndexId);
+
+        // Explicit guides/index.mdx overrides auto-generation
+        writeFileSync(
+            join(root, "content", "docs", "guides", "meta.json"),
+            JSON.stringify({
+                title: "Guides",
+                index: true,
+                pages: ["getting-started", "...", "!draft-notes"],
+            }),
+        );
+        writeFileSync(
+            join(root, "content", "docs", "guides", "index.mdx"),
+            "---\ntitle: Custom Guides\n---\n\nManual index.\n",
+        );
+        const manualPlugins = pureformDocs({
+            dir: "content/docs",
+            baseUrl: "/docs",
+            mdx: false,
+        });
+        const manualPlugin = manualPlugins[0] as Plugin;
+        await (
+            manualPlugin.configResolved as (
+                config: ResolvedConfig,
+            ) => Promise<void>
+        )({ root } as ResolvedConfig);
+        const manualSource = await (
+            manualPlugin.load as (id: string) => Promise<string | null>
+        )(
+            (manualPlugin.resolveId as (id: string) => string | null)(
+                VIRTUAL_SOURCE_ID,
+            )!,
+        );
+        expect(manualSource).not.toContain(autoIndexId);
+        expect(manualSource).toContain("Custom Guides");
     });
 });

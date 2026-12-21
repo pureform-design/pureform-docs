@@ -17,6 +17,7 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 - **`framework`** (`"solid" | "react" | "auto"`, default `"auto"`) — Target JSX runtime for MDX compilation. `"auto"` detects Solid or React from Vite's registered plugins and `package.json` (forwarded to `@pureform-mdx/vite`).
 - **`search`** (`boolean | PureformDocsSearchOptions`, default `true`) — Controls search index generation and static JSON emission (`mode: "both"` when `true`). Pass `false` to disable.
 - **`llms`** (`boolean | LlmsOptions`, default `true`) — Emits `/llms.txt`, `/llms-full.txt`, and per-page `.md` files during `vite build`. Pass `false` to disable.
+- **`autoIndex`** (`boolean`, default `true`) — Auto-generates folder index pages from child frontmatters when a folder has no `index.mdx`/`index.md`. Can be overridden per folder with `meta.json` `index`.
 - **`mdx`** (`false | PureformMdxOptions`, default `{}`) — Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it.
 
 ### `PureformDocsSearchOptions`
@@ -34,6 +35,7 @@ Export a default config object from `docs.config.{ts,mts,js,mjs}` at the project
 - **`title`** (`string`, optional) — Root title fallback.
 - **`i18n`** (`I18nConfig`, optional) — Internationalization configuration.
 - **`llms`** (`boolean | LlmsOptions`, optional) — `llms.txt` generation options.
+- **`autoIndex`** (`boolean`, default `true`) — Auto-generate folder index pages when no `index.mdx`/`index.md` exists.
 
 ## Virtual modules (`@pureform-docs/vite/virtual`)
 
@@ -62,6 +64,7 @@ Validated with a **strict** Zod schema (`metaJsonSchema`). Malformed JSON or unk
 - **`root`** (`boolean`, default `false`) — Marks a folder as a top-level `Sidebar` tab root.
 - **`defaultOpen`** (`boolean`, default `true`) — Initial expanded state for the folder in `PageTree`.
 - **`collapsible`** (`boolean`, default `true`) — When `false`, locks the folder open and hides its toggle indicator.
+- **`index`** (`boolean`, optional) — Overrides `autoIndex` for this folder (`false` disables auto-generation, `true` enables it when globally disabled).
 - **`pages`** (`string[]`, default alphabetical) — Explicit ordering array supporting slugs, `"..."`, `"!slug"`, `"---Label---"`, and `"[Label](url)"`.
 
 ## `I18nConfig`

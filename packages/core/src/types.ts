@@ -8,6 +8,11 @@ export interface MetaJson {
     readonly defaultOpen?: boolean | undefined;
     readonly collapsible?: boolean | undefined;
     /**
+     * Auto-generate an index page for this folder when no `index.mdx`/`index.md` exists.
+     * Overrides the plugin-level `autoIndex` option (`false` disables, `true` forces).
+     */
+    readonly index?: boolean | undefined;
+    /**
      * Ordering entries (Fumadocs-compatible):
      * - `"getting-started"` — page or subfolder slug
      * - `"..."` — remaining unspecified items (sorted alphabetically)
@@ -231,6 +236,8 @@ export interface DocsConfig {
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly llms?: boolean | LlmsOptions | undefined;
+    /** Auto-generate folder index pages from child frontmatters when no `index.mdx`/`index.md` exists (default: `true`). */
+    readonly autoIndex?: boolean | undefined;
 }
 
 export class DocsSourceError extends Error {

@@ -4,6 +4,12 @@ export {
     type PureformMdxFramework,
     type PureformMdxFrameworkOption,
 } from "@pureform-mdx/vite";
+export {
+    buildAutoIndexPages,
+    VIRTUAL_AUTO_INDEX_PREFIX,
+    type AutoIndexOptions,
+    type AutoIndexResult,
+} from "./auto-index.js";
 export { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 export {
     discoverDocsFiles,

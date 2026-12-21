@@ -50,7 +50,15 @@ Each entry in `pages` follows Fumadocs-compatible rules:
 
 > **Common failure:** `meta.json` is validated with a strict schema. Unknown keys throw `DocsSourceError` (`INVALID_META_JSON`) at dev/build time. See [Configuration and schemas](/docs/reference/configuration#metajson-schema) for the exact allowed fields.
 
-## 3. Group large docs into root sidebar tabs
+## 3. Add or customize folder index pages
+
+By default (`autoIndex: true`), any folder without an `index.mdx` or `index.md` file automatically gets an index page listing its child pages and subfolders using their frontmatter titles and descriptions in `meta.json` order.
+
+- **Write a custom index page:** Create `index.mdx` (or `index.md`) inside the folder. Manual index files always take precedence over auto-generation.
+- **Disable for one folder:** Set `"index": false` in that folder's `meta.json`.
+- **Disable globally (or opt in per folder):** Pass `autoIndex: false` to `pureformDocs()` (or `docs.config.ts`), and optionally set `"index": true` in individual folders' `meta.json` files.
+
+## 4. Group large docs into root sidebar tabs
 
 When a site covers multiple independent products or versions, mark each top-level folder's `meta.json` with `"root": true`:
 
@@ -65,7 +73,7 @@ When a site covers multiple independent products or versions, mark each top-leve
 
 When two or more root folders exist, `Sidebar` automatically renders a tab switcher at the top of the navigation panel and scopes the `PageTree` to the active root section.
 
-## 4. Verify your navigation tree
+## 5. Verify your navigation tree
 
 Run `vite` and check:
 
