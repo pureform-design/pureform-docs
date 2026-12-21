@@ -75,16 +75,29 @@ describe("@pureform-docs/tanstack-start", () => {
         const head = createDocsHead(page, {
             siteTitle: "Pureform Docs",
             baseUrl: "https://docs.pureform.dev/",
+            ogImage: "/og/docs/guides/start.png",
         });
 
         expect(head.meta).toEqual([
             { title: "Quick Start | Pureform Docs" },
             { property: "og:title", content: "Quick Start | Pureform Docs" },
+            { property: "og:type", content: "article" },
+            { name: "twitter:card", content: "summary_large_image" },
+            { name: "twitter:title", content: "Quick Start | Pureform Docs" },
             { name: "description", content: "Get up and running" },
             { property: "og:description", content: "Get up and running" },
+            { name: "twitter:description", content: "Get up and running" },
             {
                 property: "og:url",
                 content: "https://docs.pureform.dev/docs/guides/start",
+            },
+            {
+                property: "og:image",
+                content: "https://docs.pureform.dev/og/docs/guides/start.png",
+            },
+            {
+                name: "twitter:image",
+                content: "https://docs.pureform.dev/og/docs/guides/start.png",
             },
         ]);
     });

@@ -30,6 +30,7 @@ export const frontmatterSchema = z
         readingTime: z
             .union([z.number().nonnegative(), z.literal(false)])
             .optional(),
+        ogImage: z.union([z.string(), z.literal(false)]).optional(),
     })
     .catchall(z.unknown());
 

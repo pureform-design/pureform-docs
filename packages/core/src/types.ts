@@ -1,7 +1,10 @@
 import type { TocEntry } from "@pureform-mdx/core";
 
+import type { FeedConfig } from "./feed.js";
 import type { LinkCheckOptions } from "./link-check.js";
+import type { OgImageOptions } from "./og.js";
 import type { ReadingTime, ReadingTimeOptions } from "./reading-time.js";
+import type { SitemapOptions } from "./sitemap.js";
 
 export interface MetaJson {
     readonly title?: string | undefined;
@@ -85,6 +88,7 @@ export interface DocsFrontmatter {
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | false | undefined;
     readonly readingTime?: number | false | undefined;
+    readonly ogImage?: string | false | undefined;
     readonly [key: string]: unknown;
 }
 
@@ -99,6 +103,7 @@ export interface DocsRawPage<TModule = unknown> {
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly ogImage?: string | undefined;
 }
 
 export interface DocsRawMeta {
@@ -120,6 +125,7 @@ export interface DocsPage<TModule = unknown> {
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly ogImage?: string | undefined;
 }
 
 export interface DocsSourceInput<TModule = unknown> {
@@ -262,6 +268,8 @@ export type EditLinkConfig =
 export interface DocsConfig {
     readonly dir: string;
     readonly baseUrl?: string | undefined;
+    /** Canonical public site origin used for sitemap, RSS/Atom feeds, and absolute OG URLs (e.g. `"https://docs.example.com"`). */
+    readonly siteUrl?: string | undefined;
     readonly title?: string | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly llms?: boolean | LlmsOptions | undefined;
@@ -275,6 +283,22 @@ export interface DocsConfig {
     readonly editLink?: EditLinkConfig | undefined;
     /** Validate internal links and `#heading` anchors at build time (default: `true`, warns on broken links). */
     readonly linkCheck?: boolean | LinkCheckOptions | undefined;
+    /** Emit `sitemap.xml` at build time (requires `siteUrl` on the config or inside `SitemapOptions`). */
+    readonly sitemap?:
+        | boolean
+        | (Omit<SitemapOptions, "siteUrl"> & {
+              readonly siteUrl?: string | undefined;
+          })
+        | undefined;
+    /** Emit `rss.xml` and/or `atom.xml` feeds at build time (requires `siteUrl` on the config or inside `FeedConfig`). */
+    readonly feed?:
+        | boolean
+        | (Omit<FeedConfig, "siteUrl"> & {
+              readonly siteUrl?: string | undefined;
+          })
+        | undefined;
+    /** Generate build-time PNG Open Graph images via Satori + ResVG (default: `false`). */
+    readonly og?: boolean | OgImageOptions | undefined;
 }
 
 export class DocsSourceError extends Error {

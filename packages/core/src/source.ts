@@ -112,6 +112,10 @@ export function createDocsSource<TModule = unknown>(
             data.editUrl === false
                 ? undefined
                 : (data.editUrl ?? rawPage.editUrl);
+        const ogImage =
+            data.ogImage === false
+                ? undefined
+                : (data.ogImage ?? rawPage.ogImage);
         const readingTime =
             data.readingTime === false
                 ? undefined
@@ -136,6 +140,7 @@ export function createDocsSource<TModule = unknown>(
             ...(readingTime !== undefined ? { readingTime } : {}),
             ...(lastModified !== undefined ? { lastModified } : {}),
             ...(editUrl !== undefined ? { editUrl } : {}),
+            ...(ogImage !== undefined ? { ogImage } : {}),
         });
     }
 

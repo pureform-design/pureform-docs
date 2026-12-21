@@ -2,14 +2,18 @@ import type {
     BreadcrumbItem,
     DocsPage,
     DocsSource,
+    FeedOptions,
     LlmsOptions,
     PageTreeItem,
     SearchEngine,
+    SitemapOptions,
 } from "@pureform-docs/core";
 import {
+    createFeedHandler,
     createLlmsHandler,
     createMarkdownPageHandler,
     createServerSearchHandler,
+    createSitemapHandler,
     findBreadcrumbs,
     findNeighbour,
     normalizeUrl,
@@ -82,8 +86,10 @@ export function createDocsLoader<TModule = unknown>(
 }
 
 export interface DocsHeadOptions {
-    readonly siteTitle?: string;
-    readonly baseUrl?: string;
+    readonly siteTitle?: string | undefined;
+    readonly baseUrl?: string | undefined;
+    /** Fallback Open Graph image URL when the page has no generated or frontmatter `ogImage`. */
+    readonly ogImage?: string | undefined;
 }
 
 export type TanStackMetaEntry =
@@ -93,6 +99,14 @@ export type TanStackMetaEntry =
 
 export interface TanStackHeadResult {
     meta: TanStackMetaEntry[];
+}
+
+function resolveAbsoluteUrl(pathOrUrl: string, baseUrl?: string): string {
+    if (/^https?:\/\//i.test(pathOrUrl) || !baseUrl) {
+        return pathOrUrl;
+    }
+    const normalizedBase = baseUrl.replace(/\/+$/, "");
+    return `${normalizedBase}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
 }
 
 export function createDocsHead(
@@ -110,24 +124,42 @@ export function createDocsHead(
         ? `${pageTitle} | ${options.siteTitle}`
         : pageTitle;
 
+    const ogImagePath = page.ogImage ?? options.ogImage;
+    const ogImage = ogImagePath
+        ? resolveAbsoluteUrl(ogImagePath, options.baseUrl)
+        : undefined;
+
     const meta: TanStackMetaEntry[] = [
         { title },
         { property: "og:title", content: title },
+        { property: "og:type", content: "article" },
+        {
+            name: "twitter:card",
+            content: ogImage ? "summary_large_image" : "summary",
+        },
+        { name: "twitter:title", content: title },
     ];
 
     if (page.data.description) {
         meta.push(
             { name: "description", content: page.data.description },
             { property: "og:description", content: page.data.description },
+            { name: "twitter:description", content: page.data.description },
         );
     }
 
     if (options.baseUrl) {
-        const normalizedBase = options.baseUrl.replace(/\/+$/, "");
         meta.push({
             property: "og:url",
-            content: `${normalizedBase}${page.url}`,
+            content: resolveAbsoluteUrl(page.url, options.baseUrl),
         });
+    }
+
+    if (ogImage) {
+        meta.push(
+            { property: "og:image", content: ogImage },
+            { name: "twitter:image", content: ogImage },
+        );
     }
 
     return { meta };
@@ -191,9 +223,11 @@ export function createDocsApiHandlers<TModule = unknown>(
 
 export interface DocsMiddlewareOptions<TModule = unknown> {
     readonly source: DocsSource<TModule>;
-    readonly searchEngine?: SearchEngine;
-    readonly searchPath?: string;
-    readonly llmsOptions?: LlmsOptions;
+    readonly searchEngine?: SearchEngine | undefined;
+    readonly searchPath?: string | undefined;
+    readonly llmsOptions?: LlmsOptions | undefined;
+    readonly sitemapOptions?: SitemapOptions | undefined;
+    readonly feedOptions?: FeedOptions | undefined;
 }
 
 export interface TanStackMiddlewareContext<TNextResult = unknown> {
@@ -208,6 +242,8 @@ export interface TanStackMiddlewareContext<TNextResult = unknown> {
  * Serves `GET`/`HEAD` requests for:
  * - `<searchPath>` (default `/api/search`) via `createServerSearchHandler`
  * - `/llms.txt` and `/llms-full.txt` via `createLlmsHandler`
+ * - `/sitemap.xml` when `sitemapOptions` is provided
+ * - `/rss.xml` and `/atom.xml` when `feedOptions` is provided
  * - `<page>.md` via `createMarkdownPageHandler`
  *
  * Calls `next()` for all other requests.
@@ -222,6 +258,12 @@ export function createDocsMiddleware<TModule = unknown>(
         ? createServerSearchHandler(options.searchEngine)
         : undefined;
     const llmsHandler = createLlmsHandler(options.source, options.llmsOptions);
+    const sitemapHandler = options.sitemapOptions
+        ? createSitemapHandler(options.source, options.sitemapOptions)
+        : undefined;
+    const feedHandler = options.feedOptions
+        ? createFeedHandler(options.source, options.feedOptions)
+        : undefined;
     const markdownPageHandler = createMarkdownPageHandler(options.source);
 
     return async <TNextResult>({
@@ -242,6 +284,17 @@ export function createDocsMiddleware<TModule = unknown>(
 
         if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
             return llmsHandler(request);
+        }
+
+        if (sitemapHandler && pathname === "/sitemap.xml") {
+            return sitemapHandler(request);
+        }
+
+        if (
+            feedHandler &&
+            (pathname === "/rss.xml" || pathname === "/atom.xml")
+        ) {
+            return feedHandler(request);
         }
 
         if (pathname.endsWith(".md")) {

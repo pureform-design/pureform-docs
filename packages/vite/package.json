@@ -32,10 +32,13 @@
         "access": "public"
     },
     "dependencies": {
+        "@fontsource/inter": "catalog:",
         "@pureform-docs/core": "workspace:^",
         "@pureform-mdx/core": "catalog:",
         "@pureform-mdx/vite": "catalog:",
-        "@shikijs/rehype": "catalog:"
+        "@resvg/resvg-js": "catalog:",
+        "@shikijs/rehype": "catalog:",
+        "satori": "catalog:"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",

@@ -1,13 +1,17 @@
 import type {
     DocsPage as CoreDocsPage,
     DocsSource,
+    FeedOptions,
     LlmsOptions,
     SearchEngine,
+    SitemapOptions,
 } from "@pureform-docs/core";
 import {
+    createFeedHandler,
     createLlmsHandler,
     createMarkdownPageHandler,
     createServerSearchHandler,
+    createSitemapHandler,
     normalizeUrl,
 } from "@pureform-docs/core";
 import type {
@@ -110,9 +114,11 @@ export function createSolidStartAdapter(
 
 export interface DocsMiddlewareOptions {
     readonly source: DocsSource;
-    readonly searchEngine?: SearchEngine;
-    readonly searchPath?: string;
-    readonly llmsOptions?: LlmsOptions;
+    readonly searchEngine?: SearchEngine | undefined;
+    readonly searchPath?: string | undefined;
+    readonly llmsOptions?: LlmsOptions | undefined;
+    readonly sitemapOptions?: SitemapOptions | undefined;
+    readonly feedOptions?: FeedOptions | undefined;
 }
 
 /**
@@ -122,6 +128,8 @@ export interface DocsMiddlewareOptions {
  * Serves:
  * - `GET <searchPath>` (default `/api/search`) via `createServerSearchHandler`
  * - `GET /llms.txt`, `GET /llms-full.txt`, and `GET <page>.md` via `createLlmsHandler`
+ * - `GET /sitemap.xml` when `sitemapOptions` is provided
+ * - `GET /rss.xml` and `GET /atom.xml` when `feedOptions` is provided
  *
  * Calls `next()` (or returns `undefined`) for all other requests.
  */
@@ -131,6 +139,12 @@ export function createDocsMiddleware(options: DocsMiddlewareOptions) {
         ? createServerSearchHandler(options.searchEngine)
         : undefined;
     const llmsHandler = createLlmsHandler(options.source, options.llmsOptions);
+    const sitemapHandler = options.sitemapOptions
+        ? createSitemapHandler(options.source, options.sitemapOptions)
+        : undefined;
+    const feedHandler = options.feedOptions
+        ? createFeedHandler(options.source, options.feedOptions)
+        : undefined;
     const markdownPageHandler = createMarkdownPageHandler(options.source);
 
     return async (
@@ -150,6 +164,17 @@ export function createDocsMiddleware(options: DocsMiddlewareOptions) {
 
         if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
             return llmsHandler(event.request);
+        }
+
+        if (sitemapHandler && pathname === "/sitemap.xml") {
+            return sitemapHandler(event.request);
+        }
+
+        if (
+            feedHandler &&
+            (pathname === "/rss.xml" || pathname === "/atom.xml")
+        ) {
+            return feedHandler(event.request);
         }
 
         if (pathname.endsWith(".md")) {
@@ -266,8 +291,18 @@ export interface DocsHeadTag {
 }
 
 export interface DocsHeadOptions {
-    readonly siteTitle?: string;
-    readonly titleSeparator?: string;
+    readonly siteTitle?: string | undefined;
+    readonly titleSeparator?: string | undefined;
+    readonly baseUrl?: string | undefined;
+    readonly ogImage?: string | undefined;
+}
+
+function resolveAbsoluteHeadUrl(pathOrUrl: string, baseUrl?: string): string {
+    if (/^https?:\/\//i.test(pathOrUrl) || !baseUrl) {
+        return pathOrUrl;
+    }
+    const normalizedBase = baseUrl.replace(/\/+$/, "");
+    return `${normalizedBase}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
 }
 
 /**
@@ -282,11 +317,31 @@ export function createDocsHeadTags(
     const pageTitle = page?.data.title ?? "Not Found";
     const fullTitle = siteTitle ? `${pageTitle}${sep}${siteTitle}` : pageTitle;
 
+    const ogImagePath = page?.ogImage ?? options?.ogImage;
+    const ogImage = ogImagePath
+        ? resolveAbsoluteHeadUrl(ogImagePath, options?.baseUrl)
+        : undefined;
+
     const tags: DocsHeadTag[] = [
         { tag: "title", content: fullTitle },
         {
             tag: "meta",
             attrs: { property: "og:title", content: fullTitle },
+        },
+        {
+            tag: "meta",
+            attrs: { property: "og:type", content: "article" },
+        },
+        {
+            tag: "meta",
+            attrs: {
+                name: "twitter:card",
+                content: ogImage ? "summary_large_image" : "summary",
+            },
+        },
+        {
+            tag: "meta",
+            attrs: { name: "twitter:title", content: fullTitle },
         },
     ];
 
@@ -302,6 +357,36 @@ export function createDocsHeadTags(
                     property: "og:description",
                     content: page.data.description,
                 },
+            },
+            {
+                tag: "meta",
+                attrs: {
+                    name: "twitter:description",
+                    content: page.data.description,
+                },
+            },
+        );
+    }
+
+    if (page && options?.baseUrl) {
+        tags.push({
+            tag: "meta",
+            attrs: {
+                property: "og:url",
+                content: resolveAbsoluteHeadUrl(page.url, options.baseUrl),
+            },
+        });
+    }
+
+    if (ogImage) {
+        tags.push(
+            {
+                tag: "meta",
+                attrs: { property: "og:image", content: ogImage },
+            },
+            {
+                tag: "meta",
+                attrs: { name: "twitter:image", content: ogImage },
             },
         );
     }

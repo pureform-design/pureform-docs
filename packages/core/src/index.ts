@@ -1,6 +1,14 @@
 export type { TocEntry } from "@pureform-mdx/core";
 export { defineDocsConfig } from "./config.js";
 export {
+    buildAtomFeed,
+    buildRssFeed,
+    createFeedHandler,
+    type FeedConfig,
+    type FeedFormat,
+    type FeedOptions,
+} from "./feed.js";
+export {
     buildPageUrl,
     extractLocaleFromSegments,
     normalizeBaseUrl,
@@ -21,11 +29,24 @@ export {
     createMarkdownPageHandler,
 } from "./llms.js";
 export {
+    resolveOgImagePath,
+    type OgFontConfig,
+    type OgImageOptions,
+} from "./og.js";
+export {
     estimateReadingTime,
     formatReadingTime,
     type ReadingTime,
     type ReadingTimeOptions,
 } from "./reading-time.js";
+export {
+    buildSitemapXml,
+    createSitemapHandler,
+    escapeXml,
+    type SitemapChangeFreq,
+    type SitemapOptions,
+    type SitemapUrlEntry,
+} from "./sitemap.js";
 export {
     findBreadcrumbs,
     findNeighbour,
