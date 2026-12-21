@@ -95,16 +95,14 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                 </AppBar.Trailing>
             </AppBar.Root>
 
-            <Show when={sidebarOpen()}>
-                <SideSheet
-                    side="start"
-                    open={sidebarOpen()}
-                    onOpenChange={(details) => setSidebarOpen(details.open)}
-                    headline={props.title ?? ctx.tree().name}
-                    closeLabel="Close navigation"
-                    body={<SidebarNav />}
-                />
-            </Show>
+            <SideSheet
+                side="start"
+                open={sidebarOpen()}
+                onOpenChange={(details) => setSidebarOpen(details.open)}
+                headline={props.title ?? ctx.tree().name}
+                closeLabel="Close navigation"
+                body={<SidebarNav />}
+            />
 
             <div class={slots().body}>
                 <Sidebar />

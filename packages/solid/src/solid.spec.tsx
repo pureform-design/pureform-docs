@@ -152,7 +152,9 @@ describe("@pureform-docs/solid", () => {
             </PureformProvider>
         ));
 
-        expect(screen.getByText("Pureform Docs")).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "Pureform Docs" }),
+        ).toBeTruthy();
         expect(screen.getByText("Page body content")).toBeTruthy();
         expect(screen.getByText("On this page")).toBeTruthy();
         expect(screen.getByText("Router Adapters")).toBeTruthy();

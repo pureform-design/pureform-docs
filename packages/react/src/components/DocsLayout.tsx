@@ -100,21 +100,19 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                     {props.navExtra ?? null}
                 </AppBar.Trailing>
             </AppBar.Root>
-            {sidebarOpen ? (
-                <SideSheet
-                    side="start"
-                    open={sidebarOpen}
-                    onOpenChange={(details) => setSidebarOpen(details.open)}
-                    headline={props.title ?? "Documentation"}
-                    closeLabel="Close navigation"
-                    body={
-                        <SidebarNav
-                            header={props.sidebarHeader}
-                            footer={props.sidebarFooter}
-                        />
-                    }
-                />
-            ) : null}
+            <SideSheet
+                side="start"
+                open={sidebarOpen}
+                onOpenChange={(details) => setSidebarOpen(details.open)}
+                headline={props.title ?? "Documentation"}
+                closeLabel="Close navigation"
+                body={
+                    <SidebarNav
+                        header={props.sidebarHeader}
+                        footer={props.sidebarFooter}
+                    />
+                }
+            />
             <div className={slots.body}>
                 <Sidebar
                     header={props.sidebarHeader}

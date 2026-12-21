@@ -149,7 +149,9 @@ describe("@pureform-docs/react", () => {
             </PureformProvider>,
         );
 
-        expect(screen.getByText("Pureform Docs")).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "Pureform Docs" }),
+        ).toBeTruthy();
         expect(screen.getByText("Quick start guide")).toBeTruthy();
         expect(screen.getByText("Installation")).toBeTruthy();
         expect(screen.getByText("Previous")).toBeTruthy();
