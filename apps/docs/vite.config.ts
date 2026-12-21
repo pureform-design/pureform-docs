@@ -50,7 +50,7 @@ export default defineConfig({
                 renderMode: "async",
                 nodeServer: true,
             },
-            ssr: true,
+            ssr: process.env.VITE_SSR === "true",
         }),
     ],
     resolve: {
