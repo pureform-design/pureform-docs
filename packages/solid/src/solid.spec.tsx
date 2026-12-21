@@ -452,6 +452,7 @@ describe("@pureform-docs/solid", () => {
         });
         expect(progressbars.length).toBeGreaterThanOrEqual(1);
         expect(progressbars[0]?.getAttribute("aria-valuenow")).toBe("0");
+        expect(screen.getAllByText("0%").length).toBeGreaterThanOrEqual(2);
 
         const tocFab = screen.getByRole("button", {
             name: "Open table of contents",

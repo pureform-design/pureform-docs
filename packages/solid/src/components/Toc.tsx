@@ -215,6 +215,10 @@ export function Toc(props: TocProps): JSX.Element {
                 closeLabel="Close table of contents"
                 body={
                     <div class={slots().sheetBody}>
+                        <div class={slots().header}>
+                            <span>Reading progress</span>
+                            <span aria-hidden="true">{progressPercent()}%</span>
+                        </div>
                         {renderProgressBar()}
                         {renderList(() => setSheetOpen(false))}
                     </div>
