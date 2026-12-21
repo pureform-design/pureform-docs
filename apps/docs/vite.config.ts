@@ -7,16 +7,23 @@ import { defineConfig } from "vite";
 
 import { codegen } from "./pureform.codegen.ts";
 
+const siteUrl =
+    process.env.VITE_SITE_URL ??
+    "https://view-prod-8xwbvuad0t.launchpad.dpdns.org";
+
 export default defineConfig({
     plugins: [
         pureform(codegen),
         pureformDocs({
             dir: "content/docs",
             baseUrl: "/docs",
-            siteUrl: "https://docs.pureform.design",
+            siteUrl,
             title: "Pureform Docs",
             editLink:
                 "https://github.com/pureform-design/pureform-docs/edit/main/apps/docs/content/docs",
+            linkCheck: {
+                onBrokenLinks: "error",
+            },
             sitemap: true,
             feed: true,
             og: {

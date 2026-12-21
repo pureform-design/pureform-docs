@@ -1,3 +1,4 @@
+import type { CommandAction, PageFeedbackPayload } from "@pureform-docs/core";
 import { DocsLayout, DocsPage } from "@pureform-docs/solid";
 import {
     createDocsHead,
@@ -20,6 +21,10 @@ const docsLoader = createDocsLoader(docsSource, {
     },
 });
 
+const SITE_URL =
+    import.meta.env.VITE_SITE_URL ??
+    "https://view-prod-8xwbvuad0t.launchpad.dpdns.org";
+
 export const Route = createFileRoute("/docs/$")({
     loader: ({ params }) => {
         try {
@@ -34,10 +39,52 @@ export const Route = createFileRoute("/docs/$")({
     head: ({ loaderData }) =>
         createDocsHead(loaderData?.page, {
             siteTitle: "Pureform Docs",
-            baseUrl: "https://docs.pureform.design",
+            baseUrl: SITE_URL,
         }),
     component: DocsCatchAllPage,
 });
+
+const commandActions: readonly CommandAction[] = [
+    {
+        id: "open-github",
+        title: "Open GitHub repository",
+        description: "View source code and issues on GitHub",
+        keywords: ["github", "repo", "source", "issues"],
+        onSelect: () => {
+            window.open(
+                "https://github.com/pureform-design/pureform-docs",
+                "_blank",
+                "noopener,noreferrer",
+            );
+        },
+    },
+    {
+        id: "open-llms-txt",
+        title: "Open llms.txt",
+        description: "Machine-readable documentation index for LLMs",
+        keywords: ["llms", "markdown", "ai", "txt"],
+        onSelect: () => {
+            window.open("/llms.txt", "_blank", "noopener,noreferrer");
+        },
+    },
+    {
+        id: "open-rss-feed",
+        title: "Open RSS feed",
+        description: "Subscribe to documentation updates",
+        keywords: ["rss", "atom", "feed", "subscribe"],
+        onSelect: () => {
+            window.open("/rss.xml", "_blank", "noopener,noreferrer");
+        },
+    },
+];
+
+function handlePageFeedback(payload: PageFeedbackPayload) {
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(
+            new CustomEvent("pureform-docs:feedback", { detail: payload }),
+        );
+    }
+}
 
 function DocsCatchAllPage() {
     const data = Route.useLoaderData();
@@ -69,7 +116,7 @@ function DocsCatchAllPage() {
     );
 
     return (
-        <DocsLayout title="Pureform Docs">
+        <DocsLayout title="Pureform Docs" commandActions={commandActions}>
             <Show when={data()}>
                 {(loaded) => (
                     <DocsPage
@@ -77,9 +124,11 @@ function DocsCatchAllPage() {
                         description={loaded().page.data.description}
                         toc={loaded().page.toc}
                         full={loaded().page.data.full}
+                        url={loaded().page.url}
                         readingTime={loaded().page.readingTime}
                         editOnGithubUrl={loaded().page.editUrl}
                         lastModified={loaded().page.lastModified}
+                        onFeedback={handlePageFeedback}
                     >
                         <Show
                             when={Content()}

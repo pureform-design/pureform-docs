@@ -39,9 +39,17 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
     const slots = useDocsSlots("docsCodeTabs", CODE_TABS_SLOTS);
     const tokens = useMdxTokens();
 
+    // Memoize `props.items` once inside this reactive owner: in Solid JSX,
+    // `items={[{ value, content: <CodeBlock /> }]}` compiles to a getter that
+    // instantiates child components on every read, so reading `props.items`
+    // inside event handlers (e.g. `subscribeSyncedTab`) would run without an
+    // owner and lose `<PureformProvider>` context.
+    const items = createMemo(() => props.items);
+    const itemValues = createMemo(() => items().map((item) => item.value));
+
     const [internalValue, setInternalValue] = createSignal(
         resolveInitialSyncedTab(
-            props.items.map((item) => item.value),
+            itemValues(),
             props.defaultValue,
             props.groupId,
         ),
@@ -52,11 +60,11 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
         (groupId) => {
             if (!groupId || props.value !== undefined) return;
             const saved = readSyncedTab(groupId);
-            if (saved && props.items.some((item) => item.value === saved)) {
+            if (saved && itemValues().includes(saved)) {
                 setInternalValue(saved);
             }
             return subscribeSyncedTab(groupId, (next) => {
-                if (props.items.some((item) => item.value === next)) {
+                if (itemValues().includes(next)) {
                     setInternalValue(next);
                 }
             });
@@ -83,20 +91,20 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
     );
 
     return (
-        <Show when={props.items.length > 0}>
+        <Show when={items().length > 0}>
             <Show
                 when={!useUncontrolledMdxTabs()}
                 fallback={
                     <div class={slots().root}>
                         <MdxTabs
-                            items={props.items.map((item) => ({
+                            items={items().map((item) => ({
                                 value: item.value,
                                 label: item.label ?? item.value,
                             }))}
                             defaultValue={props.defaultValue}
                             aria-label={props["aria-label"] ?? "Code tabs"}
                         >
-                            <For each={props.items}>
+                            <For each={items()}>
                                 {(item) => (
                                     <MdxTab value={item.value}>
                                         <div class={slots().panel}>
@@ -130,7 +138,7 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
                             "border-bottom": `1px solid ${tokens().outlineVariant}`,
                         }}
                     >
-                        <For each={props.items}>
+                        <For each={items()}>
                             {(item) => (
                                 <Tabs.Tab
                                     value={item.value}
@@ -147,7 +155,7 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
                             )}
                         </For>
                     </Tabs.List>
-                    <For each={props.items}>
+                    <For each={items()}>
                         {(item) => (
                             <MdxTab value={item.value}>
                                 <div class={slots().panel}>{item.content}</div>
