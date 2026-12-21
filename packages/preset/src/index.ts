@@ -787,16 +787,8 @@ export function createDocsCodeTabs(helpers: DocsComponentHelpers) {
                 root: {
                     marginBlockStart: helpers.spacing("4"),
                     marginBlockEnd: helpers.spacing("4"),
-                    borderWidth: px(1),
-                    borderStyle: literal("solid"),
-                    borderColor: helpers.sys("outlineVariant"),
-                    borderRadius: helpers.radius("medium"),
-                    overflow: literal("hidden"),
                 },
-                panel: {
-                    ...padInline(helpers.spacing("4")),
-                    ...padBlock(helpers.spacing("3")),
-                },
+                panel: {},
             },
         },
     });

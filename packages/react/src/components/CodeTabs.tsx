@@ -102,7 +102,6 @@ export function CodeTabs(props: CodeTabsProps): ReactNode {
 
     return (
         <Tabs.Root
-            variant="secondary"
             scrollable
             value={activeValue}
             onValueChange={(details) => {
