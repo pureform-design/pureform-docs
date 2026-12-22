@@ -18,7 +18,7 @@ import {
     createContext,
     createEffect,
     createSignal,
-    onCleanup,
+    Show,
     useContext,
     type Accessor,
 } from "solid-js";
@@ -114,15 +114,15 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
                 return;
             }
             let cancelled = false;
-            onCleanup(() => {
-                cancelled = true;
-            });
             setResolvedAiClient(undefined);
             void resolveAskAiClient(candidate).then((selected) => {
                 if (!cancelled) {
                     setResolvedAiClient(selected);
                 }
             });
+            return () => {
+                cancelled = true;
+            };
         },
     );
 
@@ -157,21 +157,31 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
     };
 
     const MdxLink = (linkProps: LinkComponentProps): JSX.Element => {
-        const href = linkProps.href;
-        if (!href || href.startsWith("#")) {
-            return (
-                <a
-                    {...(linkProps as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
-                >
-                    {linkProps.children}
-                </a>
-            );
-        }
         const Link = adapter.Link;
         return (
-            <Link {...(linkProps as Record<string, unknown>)} href={href}>
-                {linkProps.children}
-            </Link>
+            <Show
+                when={
+                    linkProps.href && !linkProps.href.startsWith("#")
+                        ? linkProps.href
+                        : undefined
+                }
+                fallback={
+                    <a
+                        {...(linkProps as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
+                    >
+                        {linkProps.children}
+                    </a>
+                }
+            >
+                {(href) => (
+                    <Link
+                        {...(linkProps as Record<string, unknown>)}
+                        href={href()}
+                    >
+                        {linkProps.children}
+                    </Link>
+                )}
+            </Show>
         );
     };
 

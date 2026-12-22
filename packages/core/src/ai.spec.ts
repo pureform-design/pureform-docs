@@ -265,7 +265,7 @@ describe("AskAi SSE framing & fetch client", () => {
     });
 
     it("reports needs-download status and streams download progress during prepare()", async () => {
-        const destroy = vi.fn();
+        const destroy = vi.fn<() => void>();
         let currentAvailability: "downloadable" | "available" = "downloadable";
         const factory: BrowserLanguageModelFactory = {
             availability: async () => currentAvailability,
@@ -322,11 +322,20 @@ describe("AskAi SSE framing & fetch client", () => {
         const makeStub = (
             label: string,
             supported: boolean,
-        ): AskAiClient & { readonly getStatus: ReturnType<typeof vi.fn> } => ({
+        ): AskAiClient & {
+            readonly getStatus: ReturnType<
+                typeof vi.fn<NonNullable<AskAiClient["getStatus"]>>
+            >;
+        } => ({
             metadata: { runtime: "client", label },
             isSupported: async () => supported,
-            getStatus: vi.fn(async () => ({ state: "ready" as const })),
-            ask: vi.fn(async () => ({ text: "", citations: [] })),
+            getStatus: vi.fn<NonNullable<AskAiClient["getStatus"]>>(
+                async () => ({ state: "ready" as const }),
+            ),
+            ask: vi.fn<AskAiClient["ask"]>(async () => ({
+                text: "",
+                citations: [],
+            })),
         });
 
         const unsupportedBrowser = makeStub("Browser AI", false);
@@ -351,7 +360,10 @@ describe("AskAi SSE framing & fetch client", () => {
 
         const statusOnlyUnavailable: AskAiClient = {
             getStatus: async () => ({ state: "unavailable" }),
-            ask: vi.fn(async () => ({ text: "", citations: [] })),
+            ask: vi.fn<AskAiClient["ask"]>(async () => ({
+                text: "",
+                citations: [],
+            })),
         };
         expect(await isAskAiClientSupported(statusOnlyUnavailable)).toBe(false);
     });

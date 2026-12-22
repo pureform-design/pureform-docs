@@ -8,7 +8,7 @@ import {
     useLocation,
     useNavigate,
 } from "@tanstack/solid-router";
-import { omit } from "solid-js";
+import { omit, Show } from "solid-js";
 
 export * from "@pureform-docs/tanstack-router";
 export {
@@ -49,8 +49,22 @@ const TanStackSolidDocsLink: SolidDocsLink = (props) => {
         return value;
     };
 
-    if (isExternalHref(props.href) || props.href.startsWith("#")) {
-        return (
+    return (
+        <Show
+            when={isExternalHref(props.href) || props.href.startsWith("#")}
+            fallback={
+                <TanStackLink
+                    {...(rest as Record<string, unknown>)}
+                    to={props.href}
+                    activeOptions={{ exact: true }}
+                    class={props.class}
+                    aria-current={ariaCurrent()}
+                    onClick={props.onClick}
+                >
+                    {props.children}
+                </TanStackLink>
+            }
+        >
             <a
                 {...(rest as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
                 href={props.href}
@@ -60,20 +74,7 @@ const TanStackSolidDocsLink: SolidDocsLink = (props) => {
             >
                 {props.children}
             </a>
-        );
-    }
-
-    return (
-        <TanStackLink
-            {...(rest as Record<string, unknown>)}
-            to={props.href}
-            activeOptions={{ exact: true }}
-            class={props.class}
-            aria-current={ariaCurrent()}
-            onClick={props.onClick}
-        >
-            {props.children}
-        </TanStackLink>
+        </Show>
     );
 };
 

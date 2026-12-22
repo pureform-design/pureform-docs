@@ -773,21 +773,18 @@ describe("@pureform-docs/solid", () => {
     it("opens AskAiSheet from DocsLayout and streams answer with citations", async () => {
         const { source } = makeFixture();
         const adapter = createMemoryAdapter("/docs");
-        const aiClient: AskAiClient = {
-            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
-                const citations = [
-                    { title: "Installation", url: "/docs/install" },
-                ];
-                options?.onEvent?.({ type: "citations", citations });
-                options?.onEvent?.({ type: "text", delta: "Run " });
-                options?.onEvent?.({
-                    type: "text",
-                    delta: "bun add pureform.",
-                });
-                options?.onEvent?.({ type: "done" });
-                return { text: "Run bun add pureform.", citations };
-            }),
-        };
+        const ask = vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+            const citations = [{ title: "Installation", url: "/docs/install" }];
+            options?.onEvent?.({ type: "citations", citations });
+            options?.onEvent?.({ type: "text", delta: "Run " });
+            options?.onEvent?.({
+                type: "text",
+                delta: "bun add pureform.",
+            });
+            options?.onEvent?.({ type: "done" });
+            return { text: "Run bun add pureform.", citations };
+        });
+        const aiClient: AskAiClient = { ask };
 
         render(() => (
             <PureformProvider registry={createTestRegistry()}>
@@ -829,7 +826,7 @@ describe("@pureform-docs/solid", () => {
         });
         const citationLink = screen.getByRole("link", { name: "Installation" });
         expect(citationLink).toBeTruthy();
-        expect(aiClient.ask).toHaveBeenCalledTimes(1);
+        expect(ask).toHaveBeenCalledTimes(1);
 
         const sheetSurface = citationLink.closest("[data-state]");
         expect(sheetSurface?.getAttribute("data-state")).toBe("open");
@@ -846,17 +843,19 @@ describe("@pureform-docs/solid", () => {
         const adapter = createMemoryAdapter("/docs");
         let ready = false;
         let selected = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
-        const selectModel = vi.fn(async (modelId: string) => {
-            selected = modelId;
-            ready = false;
-            return {
-                state: "needs-download" as const,
-                downloadSize:
-                    modelId === "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
-                        ? "~1.0 GB"
-                        : "~380 MB",
-            };
-        });
+        const selectModel = vi.fn<NonNullable<AskAiClient["selectModel"]>>(
+            async (modelId: string) => {
+                selected = modelId;
+                ready = false;
+                return {
+                    state: "needs-download" as const,
+                    downloadSize:
+                        modelId === "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
+                            ? "~1.0 GB"
+                            : "~380 MB",
+                };
+            },
+        );
         const prepare = vi.fn<NonNullable<AskAiClient["prepare"]>>(
             async (options) => {
                 options?.onProgress?.({
@@ -1004,10 +1003,12 @@ describe("@pureform-docs/solid", () => {
         ];
 
         let selected = "model-a";
-        const selectModel = vi.fn(async (modelId: string) => {
-            selected = modelId;
-            return { state: "ready" as const };
-        });
+        const selectModel = vi.fn<NonNullable<AskAiClient["selectModel"]>>(
+            async (modelId: string) => {
+                selected = modelId;
+                return { state: "ready" as const };
+            },
+        );
         const aiClient: AskAiClient = {
             models,
             getModels: async () => models,
@@ -1285,5 +1286,70 @@ describe("@pureform-docs/solid", () => {
         ).toBe("/docs/adapters");
         expect(screen.getByText("Item one")).toBeTruthy();
         expect(screen.getByText("Item two")).toBeTruthy();
+    });
+
+    it("preserves Breadcrumbs DOM nodes across sibling navigations without recreating rows", async () => {
+        const source = createDocsSource({
+            baseUrl: "/docs",
+            pages: [
+                {
+                    filePath: "guides/index.mdx",
+                    frontmatter: { title: "Guides" },
+                    toc: [],
+                    markdown: "# Guides",
+                    load: noopLoad,
+                },
+                {
+                    filePath: "guides/routing.mdx",
+                    frontmatter: { title: "Routing" },
+                    toc: [],
+                    markdown: "# Routing",
+                    load: noopLoad,
+                },
+                {
+                    filePath: "guides/theming.mdx",
+                    frontmatter: { title: "Theming" },
+                    toc: [],
+                    markdown: "# Theming",
+                    load: noopLoad,
+                },
+            ],
+            metas: [
+                {
+                    filePath: "guides/meta.json",
+                    data: { title: "Guides", pages: ["routing", "theming"] },
+                },
+            ],
+        });
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsPage title="Routing">
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+        const parentLinkBefore = nav.querySelector("a");
+        const currentSpanBefore = nav.querySelector('[data-current="true"]');
+        expect(parentLinkBefore?.textContent).toBe("Guides");
+        expect(currentSpanBefore?.textContent).toBe("Routing");
+
+        adapter.useNavigate()("/docs/guides/theming");
+
+        await waitFor(() => {
+            expect(
+                nav.querySelector('[data-current="true"]')?.textContent,
+            ).toBe("Theming");
+        });
+
+        expect(nav.querySelector("a")).toBe(parentLinkBefore);
+        expect(nav.querySelector('[data-current="true"]')).toBe(
+            currentSpanBefore,
+        );
     });
 });

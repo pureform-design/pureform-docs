@@ -15,10 +15,12 @@ function createFakeWebLlm(options?: {
 }) {
     const cached = options?.cachedModels ?? new Set<string>();
     const replyChunks = options?.replyChunks ?? ["Use ", "bun add pureform."];
-    const reload = vi.fn(async (modelId: string) => {
-        cached.add(modelId);
-    });
-    const interruptGenerate = vi.fn();
+    const reload = vi.fn<(modelId: string) => Promise<void>>(
+        async (modelId: string) => {
+            cached.add(modelId);
+        },
+    );
+    const interruptGenerate = vi.fn<() => void>();
     let progressCb:
         | ((report: { progress: number; text: string }) => void)
         | undefined;
@@ -35,7 +37,9 @@ function createFakeWebLlm(options?: {
         interruptGenerate,
         chat: {
             completions: {
-                create: vi.fn(async () => ({
+                create: vi.fn<
+                    WebLlmEngineLike["chat"]["completions"]["create"]
+                >(async () => ({
                     async *[Symbol.asyncIterator]() {
                         for (const content of replyChunks) {
                             yield { choices: [{ delta: { content } }] };
@@ -46,7 +50,7 @@ function createFakeWebLlm(options?: {
         },
     };
 
-    const CreateMLCEngine = vi.fn(
+    const CreateMLCEngine = vi.fn<WebLlmModuleLike["CreateMLCEngine"]>(
         async (
             modelId: string,
             cfg?: {
@@ -68,7 +72,9 @@ function createFakeWebLlm(options?: {
 
     const module: WebLlmModuleLike = {
         CreateMLCEngine,
-        hasModelInCache: vi.fn(async (modelId: string) => cached.has(modelId)),
+        hasModelInCache: vi.fn<
+            NonNullable<WebLlmModuleLike["hasModelInCache"]>
+        >(async (modelId: string) => cached.has(modelId)),
     };
 
     return { module, engine, CreateMLCEngine, reload, interruptGenerate };
@@ -148,7 +154,7 @@ describe("createWebLlmAskAiClient", () => {
             cachedModels: new Set(["SmolLM2-360M-Instruct-q4f16_1-MLC"]),
         });
         const searchClient: SearchClient = {
-            search: vi.fn(async () => [
+            search: vi.fn<SearchClient["search"]>(async () => [
                 {
                     id: "install",
                     type: "page" as const,
@@ -198,7 +204,9 @@ describe("createWebLlmAskAiClient", () => {
     });
 
     it("checks WebGPU via isSupported() without eagerly loading @mlc-ai/web-llm", async () => {
-        const loadModule = vi.fn(async () => createFakeWebLlm().module);
+        const loadModule = vi.fn<() => Promise<WebLlmModuleLike>>(
+            async () => createFakeWebLlm().module,
+        );
         const supportedClient = createWebLlmAskAiClient({
             checkWebGpu: async () => true,
             loadModule,
@@ -298,26 +306,32 @@ describe("createWebLlmAskAiClient", () => {
     });
 
     it("recovers automatically when WebLLM throws a disposed-object error before emitting text", async () => {
-        const unload = vi.fn(async () => {});
-        const createFirst = vi.fn(async () => {
+        const unload = vi.fn<() => Promise<void>>(async () => {});
+        const createFirst = vi.fn<
+            WebLlmEngineLike["chat"]["completions"]["create"]
+        >(async () => {
             throw new Error("The current Object has already been disposed");
         });
-        const createSecond = vi.fn(async () => ({
+        const createSecond = vi.fn<
+            WebLlmEngineLike["chat"]["completions"]["create"]
+        >(async () => ({
             async *[Symbol.asyncIterator]() {
                 yield { choices: [{ delta: { content: "Recovered!" } }] };
             },
         }));
 
         let engineCount = 0;
-        const CreateMLCEngine = vi.fn(async (): Promise<WebLlmEngineLike> => {
-            engineCount += 1;
-            const create = engineCount === 1 ? createFirst : createSecond;
-            return {
-                reload: vi.fn(async () => {}),
-                unload,
-                chat: { completions: { create } },
-            };
-        });
+        const CreateMLCEngine = vi.fn<WebLlmModuleLike["CreateMLCEngine"]>(
+            async (): Promise<WebLlmEngineLike> => {
+                engineCount += 1;
+                const create = engineCount === 1 ? createFirst : createSecond;
+                return {
+                    reload: vi.fn<WebLlmEngineLike["reload"]>(async () => {}),
+                    unload,
+                    chat: { completions: { create } },
+                };
+            },
+        );
 
         const client = createWebLlmAskAiClient({
             checkWebGpu: () => true,
@@ -336,8 +350,8 @@ describe("createWebLlmAskAiClient", () => {
 
     it("serializes concurrent prepare calls and clears engine state on abort", async () => {
         let resolveLoad!: (engine: WebLlmEngineLike) => void;
-        const unload = vi.fn(async () => {});
-        const CreateMLCEngine = vi.fn(
+        const unload = vi.fn<() => Promise<void>>(async () => {});
+        const CreateMLCEngine = vi.fn<WebLlmModuleLike["CreateMLCEngine"]>(
             () =>
                 new Promise<WebLlmEngineLike>((resolve) => {
                     resolveLoad = resolve;
@@ -359,11 +373,13 @@ describe("createWebLlmAskAiClient", () => {
 
         controller.abort();
         resolveLoad({
-            reload: vi.fn(async () => {}),
+            reload: vi.fn<WebLlmEngineLike["reload"]>(async () => {}),
             unload,
             chat: {
                 completions: {
-                    create: vi.fn(async () => ({
+                    create: vi.fn<
+                        WebLlmEngineLike["chat"]["completions"]["create"]
+                    >(async () => ({
                         async *[Symbol.asyncIterator]() {},
                     })),
                 },
@@ -376,11 +392,13 @@ describe("createWebLlmAskAiClient", () => {
 
         // Next prepare should create a brand-new engine rather than calling reload() on the unloaded one
         CreateMLCEngine.mockImplementationOnce(async () => ({
-            reload: vi.fn(async () => {}),
+            reload: vi.fn<WebLlmEngineLike["reload"]>(async () => {}),
             unload,
             chat: {
                 completions: {
-                    create: vi.fn(async () => ({
+                    create: vi.fn<
+                        WebLlmEngineLike["chat"]["completions"]["create"]
+                    >(async () => ({
                         async *[Symbol.asyncIterator]() {},
                     })),
                 },

@@ -765,21 +765,18 @@ describe("@pureform-docs/react", () => {
 
     it("opens AskAiSheet from DocsLayout and streams answer with citations", async () => {
         const adapter = createMemoryAdapter("/docs");
-        const aiClient: AskAiClient = {
-            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
-                const citations = [
-                    { title: "Installation", url: "/docs/install" },
-                ];
-                options?.onEvent?.({ type: "citations", citations });
-                options?.onEvent?.({ type: "text", delta: "Run " });
-                options?.onEvent?.({
-                    type: "text",
-                    delta: "bun add pureform.",
-                });
-                options?.onEvent?.({ type: "done" });
-                return { text: "Run bun add pureform.", citations };
-            }),
-        };
+        const ask = vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+            const citations = [{ title: "Installation", url: "/docs/install" }];
+            options?.onEvent?.({ type: "citations", citations });
+            options?.onEvent?.({ type: "text", delta: "Run " });
+            options?.onEvent?.({
+                type: "text",
+                delta: "bun add pureform.",
+            });
+            options?.onEvent?.({ type: "done" });
+            return { text: "Run bun add pureform.", citations };
+        });
+        const aiClient: AskAiClient = { ask };
 
         render(
             <PureformProvider registry={createTestRegistry()}>
@@ -820,7 +817,7 @@ describe("@pureform-docs/react", () => {
         });
         const citationLink = screen.getByRole("link", { name: "Installation" });
         expect(citationLink).toBeTruthy();
-        expect(aiClient.ask).toHaveBeenCalledTimes(1);
+        expect(ask).toHaveBeenCalledTimes(1);
 
         const sheetSurface = citationLink.closest("[data-state]");
         expect(sheetSurface?.getAttribute("data-state")).toBe("open");
@@ -836,17 +833,19 @@ describe("@pureform-docs/react", () => {
         const adapter = createMemoryAdapter("/docs");
         let ready = false;
         let selected = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
-        const selectModel = vi.fn(async (modelId: string) => {
-            selected = modelId;
-            ready = false;
-            return {
-                state: "needs-download" as const,
-                downloadSize:
-                    modelId === "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
-                        ? "~1.0 GB"
-                        : "~380 MB",
-            };
-        });
+        const selectModel = vi.fn<NonNullable<AskAiClient["selectModel"]>>(
+            async (modelId: string) => {
+                selected = modelId;
+                ready = false;
+                return {
+                    state: "needs-download" as const,
+                    downloadSize:
+                        modelId === "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
+                            ? "~1.0 GB"
+                            : "~380 MB",
+                };
+            },
+        );
         const prepare = vi.fn<NonNullable<AskAiClient["prepare"]>>(
             async (options) => {
                 options?.onProgress?.({
@@ -993,10 +992,12 @@ describe("@pureform-docs/react", () => {
         ];
 
         let selected = "model-a";
-        const selectModel = vi.fn(async (modelId: string) => {
-            selected = modelId;
-            return { state: "ready" as const };
-        });
+        const selectModel = vi.fn<NonNullable<AskAiClient["selectModel"]>>(
+            async (modelId: string) => {
+                selected = modelId;
+                return { state: "ready" as const };
+            },
+        );
         const aiClient: AskAiClient = {
             models,
             getModels: async () => models,

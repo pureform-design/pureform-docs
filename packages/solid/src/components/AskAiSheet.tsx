@@ -12,6 +12,7 @@ import {
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Button } from "@pureform/solid/button";
 import { Dialog } from "@pureform/solid/dialog";
+import { IconButton } from "@pureform/solid/icon-button";
 import { LinearProgress } from "@pureform/solid/linear-progress";
 import { Select } from "@pureform/solid/select";
 import { SideSheet } from "@pureform/solid/side-sheet";
@@ -265,13 +266,15 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
             if (activeClient.getModels) {
                 const resolved = activeClient.getModels();
                 if (isPromiseLike(resolved)) {
-                    void resolved
-                        .then((next) => applyModels(next))
-                        .catch(() => {
+                    void (async () => {
+                        try {
+                            await applyModels(await resolved);
+                        } catch {
                             if (!cancelled) {
                                 refreshStatus(activeClient, () => cancelled);
                             }
-                        });
+                        }
+                    })();
                 } else {
                     void applyModels(resolved);
                 }
@@ -556,7 +559,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                             </Text>
                         )}
                     </Show>
-                    <Show when={client()?.prepare}>
+                    <Show when={typeof client()?.prepare === "function"}>
                         <div class={slots().statusActions}>
                             <Button
                                 type="button"
@@ -652,393 +655,458 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
 
     return (
         <Show when={client()}>
-            <SideSheet
+            <SideSheet.Root
                 side="end"
                 open={isOpen()}
                 onOpenChange={(details) => setOpen(details.open)}
-                headline={
-                    <span class={slots().headline}>
-                        <LucideIcon icon={Sparkles} size={18} />
-                        {props.title ?? "Ask Docs AI"}
-                    </span>
-                }
-                closeLabel="Close AI assistant"
                 tokens={{ width: "min(560px, 100vw)" }}
-                body={
-                    <div class={slots().body}>
-                        <Show when={runtimeBadge() || models().length > 1}>
-                            <div class={slots().headerMeta}>
-                                <Show when={runtimeBadge()}>
-                                    {(badge) => (
-                                        <div class={slots().runtimeBadge}>
-                                            {badge()}
-                                        </div>
-                                    )}
-                                </Show>
-                                <Show when={models().length > 1}>
-                                    <div class={slots().modelSelect}>
-                                        <Select.Root
-                                            variant="outlined"
-                                            positioning={{ strategy: "fixed" }}
-                                            items={models().map((model) => ({
-                                                value: model.id,
-                                                label: model.label,
-                                                ...(model.disabled
-                                                    ? { disabled: true }
-                                                    : {}),
-                                            }))}
-                                            value={
-                                                selectedModel() ??
-                                                models()[0]?.id ??
-                                                null
-                                            }
-                                            disabled={
-                                                streaming() || preparing()
-                                            }
-                                            onValueChange={(details) => {
-                                                if (details.value) {
-                                                    void handleSelectModel(
-                                                        details.value,
-                                                    );
-                                                }
-                                            }}
-                                        >
-                                            <Select.Container>
-                                                <Select.Input />
-                                                <Select.Label>
-                                                    Model
-                                                </Select.Label>
-                                                <Select.TrailingIcon>
-                                                    <LucideIcon
-                                                        icon={ChevronDown}
-                                                        size={18}
-                                                    />
-                                                </Select.TrailingIcon>
-                                            </Select.Container>
-                                            <Select.HiddenSelect />
-                                            <Select.Positioner>
-                                                <Select.Content>
-                                                    <For each={models()}>
-                                                        {(model) => (
-                                                            <Select.Item
-                                                                item={{
-                                                                    value: model.id,
-                                                                    label: model.label,
-                                                                    ...(model.disabled
-                                                                        ? {
-                                                                              disabled: true,
-                                                                          }
-                                                                        : {}),
-                                                                }}
+            >
+                <SideSheet.Backdrop />
+                <SideSheet.Positioner>
+                    <SideSheet.Content>
+                        <SideSheet.Header>
+                            <SideSheet.Headline>
+                                <span class={slots().headline}>
+                                    <LucideIcon icon={Sparkles} size={18} />
+                                    {props.title ?? "Ask Docs AI"}
+                                </span>
+                            </SideSheet.Headline>
+                            <SideSheet.CloseTrigger
+                                as={IconButton}
+                                aria-label="Close AI assistant"
+                                icon={<LucideIcon icon={X} size={20} />}
+                            />
+                        </SideSheet.Header>
+                        <SideSheet.Body>
+                            <div class={slots().body}>
+                                <Show
+                                    when={runtimeBadge() || models().length > 1}
+                                >
+                                    <div class={slots().headerMeta}>
+                                        <Show when={runtimeBadge()}>
+                                            {(badge) => (
+                                                <div
+                                                    class={slots().runtimeBadge}
+                                                >
+                                                    {badge()}
+                                                </div>
+                                            )}
+                                        </Show>
+                                        <Show when={models().length > 1}>
+                                            <div class={slots().modelSelect}>
+                                                <Select.Root
+                                                    variant="outlined"
+                                                    positioning={{
+                                                        strategy: "fixed",
+                                                    }}
+                                                    items={models().map(
+                                                        (model) => ({
+                                                            value: model.id,
+                                                            label: model.label,
+                                                            ...(model.disabled
+                                                                ? {
+                                                                      disabled: true,
+                                                                  }
+                                                                : {}),
+                                                        }),
+                                                    )}
+                                                    value={
+                                                        selectedModel() ??
+                                                        models()[0]?.id ??
+                                                        null
+                                                    }
+                                                    disabled={
+                                                        streaming() ||
+                                                        preparing()
+                                                    }
+                                                    onValueChange={(
+                                                        details,
+                                                    ) => {
+                                                        if (details.value) {
+                                                            void handleSelectModel(
+                                                                details.value,
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    <Select.Container>
+                                                        <Select.Input />
+                                                        <Select.Label>
+                                                            Model
+                                                        </Select.Label>
+                                                        <Select.TrailingIcon>
+                                                            <LucideIcon
+                                                                icon={
+                                                                    ChevronDown
+                                                                }
+                                                                size={18}
+                                                            />
+                                                        </Select.TrailingIcon>
+                                                    </Select.Container>
+                                                    <Select.HiddenSelect />
+                                                    <Select.Positioner>
+                                                        <Select.Content>
+                                                            <For
+                                                                each={models()}
                                                             >
-                                                                <Select.ItemLabel>
-                                                                    <span
-                                                                        class={
-                                                                            slots()
-                                                                                .modelOption
-                                                                        }
+                                                                {(model) => (
+                                                                    <Select.Item
+                                                                        item={{
+                                                                            value: model.id,
+                                                                            label: model.label,
+                                                                            ...(model.disabled
+                                                                                ? {
+                                                                                      disabled: true,
+                                                                                  }
+                                                                                : {}),
+                                                                        }}
                                                                     >
-                                                                        <span>
-                                                                            {
-                                                                                model.label
-                                                                            }
-                                                                        </span>
-                                                                        <Show
-                                                                            when={
-                                                                                model.disabled &&
-                                                                                model.disabledReason
-                                                                            }
-                                                                        >
-                                                                            {(
-                                                                                reason,
-                                                                            ) => (
-                                                                                <span
-                                                                                    class={
-                                                                                        slots()
-                                                                                            .modelOptionSubtitle
+                                                                        <Select.ItemLabel>
+                                                                            <span
+                                                                                class={
+                                                                                    slots()
+                                                                                        .modelOption
+                                                                                }
+                                                                            >
+                                                                                <span>
+                                                                                    {
+                                                                                        model.label
+                                                                                    }
+                                                                                </span>
+                                                                                <Show
+                                                                                    when={
+                                                                                        model.disabled &&
+                                                                                        model.disabledReason
                                                                                     }
                                                                                 >
-                                                                                    {reason()}
-                                                                                </span>
-                                                                            )}
-                                                                        </Show>
-                                                                    </span>
-                                                                </Select.ItemLabel>
-                                                            </Select.Item>
-                                                        )}
-                                                    </For>
-                                                </Select.Content>
-                                            </Select.Positioner>
-                                        </Select.Root>
+                                                                                    {(
+                                                                                        reason,
+                                                                                    ) => (
+                                                                                        <span
+                                                                                            class={
+                                                                                                slots()
+                                                                                                    .modelOptionSubtitle
+                                                                                            }
+                                                                                        >
+                                                                                            {reason()}
+                                                                                        </span>
+                                                                                    )}
+                                                                                </Show>
+                                                                            </span>
+                                                                        </Select.ItemLabel>
+                                                                    </Select.Item>
+                                                                )}
+                                                            </For>
+                                                        </Select.Content>
+                                                    </Select.Positioner>
+                                                </Select.Root>
+                                            </div>
+                                        </Show>
                                     </div>
                                 </Show>
-                            </div>
-                        </Show>
 
-                        {renderStatusCard()}
+                                {renderStatusCard()}
 
-                        <div
-                            ref={(el) => {
-                                messagesEl = el;
-                                if (shouldAutoScroll) {
-                                    el.scrollTop = el.scrollHeight;
-                                }
-                            }}
-                            class={slots().messages}
-                            aria-live="polite"
-                            onScroll={handleMessagesScroll}
-                        >
-                            <Show
-                                when={entries().length > 0}
-                                fallback={
-                                    <Show when={canSubmit()}>
-                                        <Text
-                                            as="p"
-                                            textStyle="bodyMedium"
-                                            class={slots().empty}
-                                        >
-                                            {props.emptyMessage ??
-                                                "Ask a question about these docs. Answers are grounded in the indexed documentation pages."}
-                                        </Text>
-                                    </Show>
-                                }
-                            >
-                                <For each={entries()}>
-                                    {(entry) => (
-                                        <div
-                                            class={`${slots().message} ${
-                                                entry.role === "user"
-                                                    ? slots().messageUser
-                                                    : slots().messageAssistant
-                                            }`}
-                                        >
-                                            <div class={slots().messageRole}>
-                                                {entry.role === "user"
-                                                    ? "You"
-                                                    : "Docs AI"}
-                                            </div>
-                                            <div class={slots().messageContent}>
-                                                <Show
-                                                    when={
-                                                        entry.role ===
-                                                            "assistant" &&
-                                                        entry.content.length > 0
-                                                    }
-                                                    fallback={
-                                                        entry.content ? (
-                                                            entry.content
-                                                        ) : (
-                                                            <Show
-                                                                when={
-                                                                    streaming() &&
-                                                                    entry.role ===
-                                                                        "assistant"
-                                                                }
-                                                            >
-                                                                <div
-                                                                    class={
-                                                                        slots()
-                                                                            .thinkingSkeleton
-                                                                    }
-                                                                >
-                                                                    <Skeleton
-                                                                        shape="text"
-                                                                        animation="shimmer"
-                                                                        label="Generating answer"
-                                                                        tokens={{
-                                                                            width: "100%",
-                                                                        }}
-                                                                    />
-                                                                    <Skeleton
-                                                                        shape="text"
-                                                                        animation="shimmer"
-                                                                        tokens={{
-                                                                            width: "85%",
-                                                                        }}
-                                                                    />
-                                                                    <Skeleton
-                                                                        shape="text"
-                                                                        animation="shimmer"
-                                                                        tokens={{
-                                                                            width: "60%",
-                                                                        }}
-                                                                    />
-                                                                </div>
-                                                            </Show>
-                                                        )
-                                                    }
+                                <div
+                                    ref={(el) => {
+                                        messagesEl = el;
+                                        if (shouldAutoScroll) {
+                                            el.scrollTop = el.scrollHeight;
+                                        }
+                                    }}
+                                    class={slots().messages}
+                                    aria-live="polite"
+                                    onScroll={handleMessagesScroll}
+                                >
+                                    <Show
+                                        when={entries().length > 0}
+                                        fallback={
+                                            <Show when={canSubmit()}>
+                                                <Text
+                                                    as="p"
+                                                    textStyle="bodyMedium"
+                                                    class={slots().empty}
                                                 >
-                                                    <MarkdownContent
-                                                        content={entry.content}
-                                                    />
-                                                </Show>
-                                            </div>
-                                            <Show
-                                                when={
-                                                    entry.citations &&
-                                                    entry.citations.length > 0
-                                                }
-                                            >
-                                                <div class={slots().citations}>
-                                                    <For
-                                                        each={
-                                                            entry.citations ??
-                                                            []
+                                                    {props.emptyMessage ??
+                                                        "Ask a question about these docs. Answers are grounded in the indexed documentation pages."}
+                                                </Text>
+                                            </Show>
+                                        }
+                                    >
+                                        <For each={entries()}>
+                                            {(entry) => (
+                                                <div
+                                                    class={`${slots().message} ${
+                                                        entry.role === "user"
+                                                            ? slots()
+                                                                  .messageUser
+                                                            : slots()
+                                                                  .messageAssistant
+                                                    }`}
+                                                >
+                                                    <div
+                                                        class={
+                                                            slots().messageRole
                                                         }
                                                     >
-                                                        {(citation) => (
-                                                            <Link
-                                                                href={
-                                                                    citation.url
+                                                        {entry.role === "user"
+                                                            ? "You"
+                                                            : "Docs AI"}
+                                                    </div>
+                                                    <div
+                                                        class={
+                                                            slots()
+                                                                .messageContent
+                                                        }
+                                                    >
+                                                        <Show
+                                                            when={
+                                                                entry.role ===
+                                                                    "assistant" &&
+                                                                entry.content
+                                                                    .length > 0
+                                                            }
+                                                            fallback={
+                                                                entry.content ? (
+                                                                    entry.content
+                                                                ) : (
+                                                                    <Show
+                                                                        when={
+                                                                            streaming() &&
+                                                                            entry.role ===
+                                                                                "assistant"
+                                                                        }
+                                                                    >
+                                                                        <div
+                                                                            class={
+                                                                                slots()
+                                                                                    .thinkingSkeleton
+                                                                            }
+                                                                        >
+                                                                            <Skeleton
+                                                                                shape="text"
+                                                                                animation="shimmer"
+                                                                                label="Generating answer"
+                                                                                tokens={{
+                                                                                    width: "100%",
+                                                                                }}
+                                                                            />
+                                                                            <Skeleton
+                                                                                shape="text"
+                                                                                animation="shimmer"
+                                                                                tokens={{
+                                                                                    width: "85%",
+                                                                                }}
+                                                                            />
+                                                                            <Skeleton
+                                                                                shape="text"
+                                                                                animation="shimmer"
+                                                                                tokens={{
+                                                                                    width: "60%",
+                                                                                }}
+                                                                            />
+                                                                        </div>
+                                                                    </Show>
+                                                                )
+                                                            }
+                                                        >
+                                                            <MarkdownContent
+                                                                content={
+                                                                    entry.content
                                                                 }
-                                                                class={
-                                                                    slots()
-                                                                        .citationLink
-                                                                }
-                                                                onClick={() =>
-                                                                    setOpen(
-                                                                        false,
-                                                                    )
+                                                            />
+                                                        </Show>
+                                                    </div>
+                                                    <Show
+                                                        when={
+                                                            entry.citations &&
+                                                            entry.citations
+                                                                .length > 0
+                                                        }
+                                                    >
+                                                        <div
+                                                            class={
+                                                                slots()
+                                                                    .citations
+                                                            }
+                                                        >
+                                                            <For
+                                                                each={
+                                                                    entry.citations ??
+                                                                    []
                                                                 }
                                                             >
-                                                                {citation.title}
-                                                            </Link>
-                                                        )}
-                                                    </For>
+                                                                {(citation) => (
+                                                                    <Link
+                                                                        href={
+                                                                            citation.url
+                                                                        }
+                                                                        class={
+                                                                            slots()
+                                                                                .citationLink
+                                                                        }
+                                                                        onClick={() =>
+                                                                            setOpen(
+                                                                                false,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            citation.title
+                                                                        }
+                                                                    </Link>
+                                                                )}
+                                                            </For>
+                                                        </div>
+                                                    </Show>
                                                 </div>
-                                            </Show>
-                                        </div>
+                                            )}
+                                        </For>
+                                    </Show>
+                                </div>
+
+                                <Show when={error()}>
+                                    {(message) => (
+                                        <Text
+                                            as="p"
+                                            role="alert"
+                                            textStyle="bodySmall"
+                                            class={slots().error}
+                                        >
+                                            {message()}
+                                        </Text>
                                     )}
-                                </For>
-                            </Show>
-                        </div>
+                                </Show>
 
-                        <Show when={error()}>
-                            {(message) => (
-                                <Text
-                                    as="p"
-                                    role="alert"
-                                    textStyle="bodySmall"
-                                    class={slots().error}
+                                <form
+                                    class={slots().form}
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        if (!canSubmit()) return;
+                                        const formValue = new FormData(
+                                            event.currentTarget,
+                                        ).get("question");
+                                        const text =
+                                            typeof formValue === "string" &&
+                                            formValue.length > 0
+                                                ? formValue
+                                                : input();
+                                        void handleSubmit(text);
+                                    }}
                                 >
-                                    {message()}
-                                </Text>
-                            )}
-                        </Show>
-
-                        <form
-                            class={slots().form}
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                if (!canSubmit()) return;
-                                const formValue = new FormData(
-                                    event.currentTarget,
-                                ).get("question");
-                                const text =
-                                    typeof formValue === "string" &&
-                                    formValue.length > 0
-                                        ? formValue
-                                        : input();
-                                void handleSubmit(text);
-                            }}
-                        >
-                            <TextArea
-                                name="question"
-                                variant="outlined"
-                                aria-label="Ask a documentation question"
-                                rows={2}
-                                disabled={!canSubmit()}
-                                placeholder={
-                                    props.placeholder ??
-                                    "Ask anything about the docs..."
-                                }
-                                value={input()}
-                                onValueChange={(details) =>
-                                    setInput(details.value)
-                                }
-                            />
-                            <div class={slots().formActions}>
-                                <Button
-                                    type="button"
-                                    variant="text"
-                                    color="error"
-                                    size="small"
-                                    disabled={
-                                        entries().length === 0 && !streaming()
-                                    }
-                                    icon={
-                                        <LucideIcon icon={Trash2} size={14} />
-                                    }
-                                    label="Clear"
-                                    onClick={() => setConfirmClearOpen(true)}
-                                />
-                                <Show
-                                    when={streaming()}
-                                    fallback={
+                                    <TextArea
+                                        name="question"
+                                        variant="outlined"
+                                        aria-label="Ask a documentation question"
+                                        rows={2}
+                                        disabled={!canSubmit()}
+                                        placeholder={
+                                            props.placeholder ??
+                                            "Ask anything about the docs..."
+                                        }
+                                        value={input()}
+                                        onValueChange={(details) =>
+                                            setInput(details.value)
+                                        }
+                                    />
+                                    <div class={slots().formActions}>
                                         <Button
-                                            type="submit"
-                                            variant="filled"
+                                            type="button"
+                                            variant="text"
+                                            color="error"
                                             size="small"
                                             disabled={
-                                                !canSubmit() ||
-                                                input().trim().length === 0
+                                                entries().length === 0 &&
+                                                !streaming()
                                             }
                                             icon={
                                                 <LucideIcon
-                                                    icon={Send}
+                                                    icon={Trash2}
                                                     size={14}
                                                 />
                                             }
-                                            label="Ask"
+                                            label="Clear"
+                                            onClick={() =>
+                                                setConfirmClearOpen(true)
+                                            }
                                         />
-                                    }
-                                >
-                                    <Button
-                                        type="button"
-                                        variant="outlined"
-                                        color="error"
-                                        size="small"
-                                        icon={
-                                            <LucideIcon
-                                                icon={Square}
-                                                size={14}
+                                        <Show
+                                            when={streaming()}
+                                            fallback={
+                                                <Button
+                                                    type="submit"
+                                                    variant="filled"
+                                                    size="small"
+                                                    disabled={
+                                                        !canSubmit() ||
+                                                        input().trim()
+                                                            .length === 0
+                                                    }
+                                                    icon={
+                                                        <LucideIcon
+                                                            icon={Send}
+                                                            size={14}
+                                                        />
+                                                    }
+                                                    label="Ask"
+                                                />
+                                            }
+                                        >
+                                            <Button
+                                                type="button"
+                                                variant="outlined"
+                                                color="error"
+                                                size="small"
+                                                icon={
+                                                    <LucideIcon
+                                                        icon={Square}
+                                                        size={14}
+                                                    />
+                                                }
+                                                label="Stop"
+                                                onClick={handleStop}
                                             />
-                                        }
-                                        label="Stop"
-                                        onClick={handleStop}
-                                    />
-                                </Show>
+                                        </Show>
+                                    </div>
+                                </form>
                             </div>
-                        </form>
-                    </div>
-                }
-            />
-            <Dialog
+                        </SideSheet.Body>
+                    </SideSheet.Content>
+                </SideSheet.Positioner>
+            </SideSheet.Root>
+            <Dialog.Root
                 open={confirmClearOpen()}
                 onOpenChange={(details) => setConfirmClearOpen(details.open)}
-                headline="Clear conversation?"
-                body="This removes all messages from the current chat session."
-                actions={
-                    <>
-                        <Button
-                            type="button"
-                            variant="text"
-                            label="Cancel"
-                            onClick={() => setConfirmClearOpen(false)}
-                        />
-                        <Button
-                            type="button"
-                            variant="filled"
-                            color="error"
-                            label="Clear"
-                            onClick={() => {
-                                handleClear();
-                                setConfirmClearOpen(false);
-                            }}
-                        />
-                    </>
-                }
-            />
+            >
+                <Dialog.Backdrop />
+                <Dialog.Positioner>
+                    <Dialog.Content>
+                        <Dialog.Headline>Clear conversation?</Dialog.Headline>
+                        <Dialog.Body>
+                            This removes all messages from the current chat
+                            session.
+                        </Dialog.Body>
+                        <Dialog.Actions>
+                            <Button
+                                type="button"
+                                variant="text"
+                                label="Cancel"
+                                onClick={() => setConfirmClearOpen(false)}
+                            />
+                            <Button
+                                type="button"
+                                variant="filled"
+                                color="error"
+                                label="Clear"
+                                onClick={() => {
+                                    handleClear();
+                                    setConfirmClearOpen(false);
+                                }}
+                            />
+                        </Dialog.Actions>
+                    </Dialog.Content>
+                </Dialog.Positioner>
+            </Dialog.Root>
         </Show>
     );
 }
