@@ -73,9 +73,10 @@ export default defineConfig(githubActions(), {
                         "packages/solid/**",
                         "packages/react/**",
                         "packages/solid-start/**",
+                        "packages/tanstack-router/**",
+                        "packages/tanstack-router-react/**",
+                        "packages/tanstack-router-solid/**",
                         "packages/tanstack-start/**",
-                        "packages/tanstack-start-react/**",
-                        "packages/tanstack-start-solid/**",
                         "packages/preset/**",
                         // @anchor:new-core-trigger
                     ],
@@ -100,15 +101,19 @@ export default defineConfig(githubActions(), {
                         kind: "manifest",
                     },
                     {
+                        path: "packages/tanstack-router/package.json",
+                        kind: "manifest",
+                    },
+                    {
+                        path: "packages/tanstack-router-react/package.json",
+                        kind: "manifest",
+                    },
+                    {
+                        path: "packages/tanstack-router-solid/package.json",
+                        kind: "manifest",
+                    },
+                    {
                         path: "packages/tanstack-start/package.json",
-                        kind: "manifest",
-                    },
-                    {
-                        path: "packages/tanstack-start-react/package.json",
-                        kind: "manifest",
-                    },
-                    {
-                        path: "packages/tanstack-start-solid/package.json",
                         kind: "manifest",
                     },
                     {

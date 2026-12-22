@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import {
     createDocsHead,
-    createTanStackStartReactAdapter,
+    createTanStackRouterReactAdapter,
     parseSplatSlug,
 } from "./index";
 
-describe("@pureform-docs/tanstack-start-react", () => {
-    it("re-exports framework-agnostic TanStack Start helpers", () => {
+describe("@pureform-docs/tanstack-router-react", () => {
+    it("re-exports framework-agnostic TanStack Router helpers", () => {
         expect(parseSplatSlug("guides/intro")).toEqual(["guides", "intro"]);
         expect(createDocsHead(undefined, { siteTitle: "Docs" })).toEqual({
             meta: [{ title: "Docs" }],
         });
     });
 
-    it("creates a React FrameworkAdapter named tanstack-start-react", () => {
-        const adapter = createTanStackStartReactAdapter();
-        expect(adapter.name).toBe("tanstack-start-react");
+    it("creates a React FrameworkAdapter named tanstack-router-react", () => {
+        const adapter = createTanStackRouterReactAdapter();
+        expect(adapter.name).toBe("tanstack-router-react");
         expect(typeof adapter.usePathname).toBe("function");
         expect(typeof adapter.useNavigate).toBe("function");
         expect(typeof adapter.Link).toBe("function");

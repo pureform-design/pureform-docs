@@ -1,5 +1,5 @@
 import { createBuiltinSearchEngine } from "@pureform-docs/core";
-import { createDocsSearchRouteHandlers } from "@pureform-docs/tanstack-start-react";
+import { createDocsSearchRouteHandlers } from "@pureform-docs/tanstack-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { documents } from "virtual:pureform-docs/search";
 

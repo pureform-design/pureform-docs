@@ -1,4 +1,4 @@
-import { DocsLayout, DocsPage } from "@pureform-docs/tanstack-start-solid";
+import { DocsLayout, DocsPage } from "@pureform-docs/tanstack-router-solid";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 
 export const Route = createFileRoute("/")({

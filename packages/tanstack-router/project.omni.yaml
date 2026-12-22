@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/omni-oss/json-schemas/refs/heads/main/project.json
-name: "@pureform-docs/tanstack-start-react"
+name: "@pureform-docs/tanstack-router"
 
 extends:
   - "@workspace/omni/presets/ts-vite-lib.omni.yaml"
@@ -7,8 +7,6 @@ extends:
 dependencies:
   append:
     - "@pureform-docs/core"
-    - "@pureform-docs/react"
-    - "@pureform-docs/tanstack-start"
     - "@pureform-docs/tsconfig"
     - "@pureform-docs/vite-config"
     - "@pureform-docs/vitest-config"

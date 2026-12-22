@@ -1,4 +1,4 @@
-import { createDocsLlmsRouteHandlers } from "@pureform-docs/tanstack-start-react";
+import { createDocsLlmsRouteHandlers } from "@pureform-docs/tanstack-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { source } from "virtual:pureform-docs/source";
 

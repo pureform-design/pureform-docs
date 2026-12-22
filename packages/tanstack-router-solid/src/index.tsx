@@ -10,7 +10,7 @@ import {
 } from "@tanstack/solid-router";
 import { omit } from "solid-js";
 
-export * from "@pureform-docs/tanstack-start";
+export * from "@pureform-docs/tanstack-router";
 export {
     DocsLayout,
     DocsPage,
@@ -77,9 +77,9 @@ const TanStackSolidDocsLink: SolidDocsLink = (props) => {
     );
 };
 
-export function createTanStackStartSolidAdapter(): SolidFrameworkAdapter {
+export function createTanStackRouterSolidAdapter(): SolidFrameworkAdapter {
     return {
-        name: "tanstack-start-solid",
+        name: "tanstack-router-solid",
         usePathname() {
             const location = useLocation();
             return () => location().pathname;

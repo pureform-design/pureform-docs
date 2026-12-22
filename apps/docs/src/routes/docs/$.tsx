@@ -4,7 +4,7 @@ import {
     createDocsHead,
     createDocsLoader,
     DocsNotFoundError,
-} from "@pureform-docs/tanstack-start";
+} from "@pureform-docs/tanstack-router";
 import type { JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
 import { createEffect, createSignal, Show } from "solid-js";

@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-export * from "@pureform-docs/tanstack-start";
+export * from "@pureform-docs/tanstack-router";
 export {
     DocsLayout,
     DocsPage,
@@ -68,9 +68,9 @@ function TanStackReactDocsLink({
     );
 }
 
-export function createTanStackStartReactAdapter(): ReactFrameworkAdapter {
+export function createTanStackRouterReactAdapter(): ReactFrameworkAdapter {
     return {
-        name: "tanstack-start-react",
+        name: "tanstack-router-react",
         usePathname() {
             const pathname = useRouterState({
                 select: (state) => state.location.pathname,

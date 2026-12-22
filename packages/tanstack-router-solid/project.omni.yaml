@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/omni-oss/json-schemas/refs/heads/main/project.json
-name: "@pureform-docs/tanstack-start-solid"
+name: "@pureform-docs/tanstack-router-solid"
 
 extends:
   - "@workspace/omni/presets/ts-vite-lib.omni.yaml"
@@ -8,7 +8,7 @@ dependencies:
   append:
     - "@pureform-docs/core"
     - "@pureform-docs/solid"
-    - "@pureform-docs/tanstack-start"
+    - "@pureform-docs/tanstack-router"
     - "@pureform-docs/tsconfig"
     - "@pureform-docs/vite-config"
     - "@pureform-docs/vitest-config"

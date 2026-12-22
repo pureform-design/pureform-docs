@@ -1,7 +1,7 @@
 import {
-    createTanStackStartReactAdapter,
+    createTanStackRouterReactAdapter,
     DocsProvider,
-} from "@pureform-docs/tanstack-start-react";
+} from "@pureform-docs/tanstack-router-react";
 import { PureformProvider } from "@pureform/react";
 import {
     createRootRoute,
@@ -17,7 +17,7 @@ import { registry } from "../../.pureform";
 import pureformCssUrl from "../../.pureform/styles.css?url";
 import appCssUrl from "../styles.css?url";
 
-const adapter = createTanStackStartReactAdapter();
+const adapter = createTanStackRouterReactAdapter();
 
 export const Route = createRootRoute({
     head: () => ({

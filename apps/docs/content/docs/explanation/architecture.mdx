@@ -25,7 +25,7 @@ Instead of shipping a separate CSS framework or duplicating stylesheets between 
 
 ## Thin UI kits over a tiny `FrameworkAdapter`
 
-Both `@pureform-docs/solid` and `@pureform-docs/react` depend on a three-member `FrameworkAdapter` contract: `usePathname`, `useNavigate`, and `Link`. Meta-framework packages (`@pureform-docs/solid-start`, `@pureform-docs/tanstack-start-react`, `@pureform-docs/tanstack-start-solid`) only need to implement those three primitives plus route-loader and Web Fetch middleware glue.
+Both `@pureform-docs/solid` and `@pureform-docs/react` depend on a three-member `FrameworkAdapter` contract: `usePathname`, `useNavigate`, and `Link`. Router adapter packages (`@pureform-docs/tanstack-router-react`, `@pureform-docs/tanstack-router-solid`) only need to implement those three primitives and re-export `@pureform-docs/tanstack-router` route-loader and head helpers, while server-side packages (`@pureform-docs/tanstack-start`, `@pureform-docs/solid-start`) provide Web Fetch middleware and API route handlers.
 
 For TanStack Router adapters, `<Link>` is configured with exact matching (`activeOptions={{ exact: true }}`) because Pureform's `Tree` highlights `[aria-current]:not([aria-current=false])`; default prefix matching would highlight parent routes such as `/docs` alongside nested pages.
 
