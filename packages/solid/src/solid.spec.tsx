@@ -26,6 +26,7 @@ import {
     DocsLayout,
     DocsPage,
     DocsProvider,
+    MarkdownContent,
     TypeTable,
 } from "./index.js";
 
@@ -1102,5 +1103,44 @@ describe("@pureform-docs/solid", () => {
         expect(screen.getByText("string")).toBeTruthy();
         expect(screen.queryByText("Default")).toBeNull();
         expect(screen.queryByText("Description")).toBeNull();
+    });
+
+    it("renders MarkdownContent using MDX-provided components", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    mdxComponents={{
+                        strong: (props: { children?: unknown }) => (
+                            <strong data-testid="mdx-strong">
+                                {props.children as string}
+                            </strong>
+                        ),
+                    }}
+                >
+                    <MarkdownContent
+                        content={
+                            "Use **Framework adapters** (`@pureform-docs/solid-start`) and see [Adapters](/docs/adapters).\n\n- Item one\n- Item two"
+                        }
+                    />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(screen.getByTestId("mdx-strong").textContent).toBe(
+            "Framework adapters",
+        );
+        expect(screen.getByText("@pureform-docs/solid-start").tagName).toBe(
+            "CODE",
+        );
+        expect(
+            screen.getByRole("link", { name: "Adapters" }).getAttribute("href"),
+        ).toBe("/docs/adapters");
+        expect(screen.getByText("Item one")).toBeTruthy();
+        expect(screen.getByText("Item two")).toBeTruthy();
     });
 });

@@ -26,6 +26,7 @@ import {
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
+import { MarkdownContent } from "./MarkdownContent.js";
 
 const ASK_AI_SLOTS = {
     body: "pf-docs-ask-ai-body",
@@ -611,11 +612,18 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                                                 : "Docs AI"}
                                         </div>
                                         <div className={slots.messageContent}>
-                                            {entry.content ||
+                                            {entry.role === "assistant" &&
+                                            entry.content.length > 0 ? (
+                                                <MarkdownContent
+                                                    content={entry.content}
+                                                />
+                                            ) : (
+                                                entry.content ||
                                                 (streaming &&
                                                 entry.role === "assistant"
                                                     ? "Thinking..."
-                                                    : "")}
+                                                    : "")
+                                            )}
                                         </div>
                                         {entry.citations &&
                                         entry.citations.length > 0 ? (

@@ -19,6 +19,7 @@ import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
+import { MarkdownContent } from "./MarkdownContent.js";
 
 const ASK_AI_SLOTS = {
     body: "pf-docs-ask-ai-body",
@@ -629,11 +630,25 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                                     : "Docs AI"}
                                             </div>
                                             <div class={slots().messageContent}>
-                                                {entry.content ||
-                                                    (streaming() &&
-                                                    entry.role === "assistant"
-                                                        ? "Thinking..."
-                                                        : "")}
+                                                <Show
+                                                    when={
+                                                        entry.role ===
+                                                            "assistant" &&
+                                                        entry.content.length > 0
+                                                    }
+                                                    fallback={
+                                                        entry.content ||
+                                                        (streaming() &&
+                                                        entry.role ===
+                                                            "assistant"
+                                                            ? "Thinking..."
+                                                            : "")
+                                                    }
+                                                >
+                                                    <MarkdownContent
+                                                        content={entry.content}
+                                                    />
+                                                </Show>
                                             </div>
                                             <Show
                                                 when={

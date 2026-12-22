@@ -26,6 +26,10 @@ export { DocsFooter, type DocsFooterProps } from "./components/DocsFooter.js";
 export { DocsLayout, type DocsLayoutProps } from "./components/DocsLayout.js";
 export { DocsPage, type DocsPageProps } from "./components/DocsPage.js";
 export {
+    MarkdownContent,
+    type MarkdownContentProps,
+} from "./components/MarkdownContent.js";
+export {
     PageFeedback,
     type PageFeedbackProps,
 } from "./components/PageFeedback.js";

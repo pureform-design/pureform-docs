@@ -59,6 +59,13 @@ export {
     type LinkCheckOptions,
 } from "./link-check.js";
 export {
+    parseMarkdown,
+    parseMarkdownInline,
+    sanitizeMarkdownHref,
+    type MarkdownBlock,
+    type MarkdownInline,
+} from "./markdown.js";
+export {
     buildLlmsFullTxt,
     buildLlmsTxt,
     createLlmsHandler,
