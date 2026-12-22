@@ -176,6 +176,10 @@ export function createDocsLayout(
                 searchTrigger: {
                     display: when(compact, none, literal("inline-flex")),
                     flexShrink: unitless(0),
+                    providedTokens: {
+                        "components.button.accent":
+                            helpers.sys("onSurfaceVariant"),
+                    },
                 },
                 searchIconTrigger: {
                     display: when(compact, literal("inline-flex"), none),
@@ -184,6 +188,10 @@ export function createDocsLayout(
                 aiTrigger: {
                     display: when(compact, none, literal("inline-flex")),
                     flexShrink: unitless(0),
+                    providedTokens: {
+                        "components.button.accent":
+                            helpers.sys("onSurfaceVariant"),
+                    },
                 },
                 aiIconTrigger: {
                     display: when(compact, literal("inline-flex"), none),
