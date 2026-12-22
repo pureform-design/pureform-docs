@@ -700,6 +700,7 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                                     <Button
                                         type="button"
                                         variant="outlined"
+                                        color="error"
                                         size="small"
                                         icon={
                                             <LucideIcon

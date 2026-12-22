@@ -749,6 +749,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                     <Button
                                         type="button"
                                         variant="outlined"
+                                        color="error"
                                         size="small"
                                         icon={
                                             <LucideIcon
