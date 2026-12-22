@@ -104,6 +104,37 @@ const browserAiClient = createBrowserAskAiClient({
 
 Check `isBrowserAiAvailable()` on the client and pass `browserAiClient` to `<DocsProvider aiClient={aiClient()}>` so the **Ask AI** drawer appears automatically in browsers implementing `LanguageModel` and stays hidden elsewhere.
 
+### Zero-backend SPA chat with WebLLM (WebGPU)
+
+For cross-browser on-device inference (Chrome, Edge, Safari, Firefox with WebGPU) with no server or API keys, install `@mlc-ai/web-llm` and use `createWebLlmAskAiClient` from `@pureform-docs/ai/webllm`:
+
+```bash
+bun add @pureform-docs/ai @mlc-ai/web-llm
+```
+
+```ts
+import { createWebLlmAskAiClient } from "@pureform-docs/ai/webllm";
+
+export const webLlmClient = createWebLlmAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown: (url) =>
+        docsSource.getPages().find((page) => page.url === url)?.raw,
+    // Defaults to "Qwen2.5-0.5B-Instruct-q4f16_1-MLC" with lightweight models only.
+    // Override `models` or `defaultModel` to customize the selectable list.
+});
+```
+
+`@mlc-ai/web-llm` is lazy-loaded only when the user opens the drawer, checks browser cache (`hasModelInCache`), prompts before downloading weights on first use, and exposes a model selector in `<AskAiSheet />` when multiple models are configured.
+
+### Custom & downloadable client-side models
+
+`AskAiClient` supports three inference runtimes via optional `metadata`, `getStatus()`, and `prepare()` hooks so `<AskAiSheet />` can adapt its UI automatically:
+
+- **`runtime: "server"`** (default, e.g. `createFetchAskAiClient`) — Immediately ready to chat with no local setup.
+- **`runtime: "browser"`** (e.g. `createBrowserAskAiClient`) — Shows an on-device badge, checks browser model readiness (`"ready"`, `"needs-download"`, `"downloading"`, or `"unavailable"`), and lets users trigger `prepare()` with download progress if the browser's built-in model isn't downloaded yet.
+- **`runtime: "client"`** (e.g. WebLLM or Transformers.js) — Lets you declare `label` and `downloadSize`, report `"needs-download"` until weights are cached, stream download progress through `prepare({ signal, onProgress })`, or report `"unavailable"` with a clear reason (for example, missing WebGPU support).
+
 ## 3. Connect an MCP client
 
 `createDocsMcpHandler` exposes a Streamable HTTP JSON-RPC 2.0 MCP endpoint (default `/api/mcp`) with three read-only tools:

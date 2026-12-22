@@ -66,9 +66,11 @@ function createTestRegistry(
         card: stubSlots,
         dialog: stubSlots,
         iconButton: stubSlots,
+        linearProgress: stubSlots,
         menu: stubSlots,
         nativeSelect: stubSlots,
         plainTextarea: stubSlots,
+        select: stubSlots,
         dataTable: stubSlots,
         badge: stubSlots,
         scrim: stubSlots,
@@ -807,6 +809,179 @@ describe("@pureform-docs/solid", () => {
         });
         expect(screen.getByRole("link", { name: "Installation" })).toBeTruthy();
         expect(aiClient.ask).toHaveBeenCalledTimes(1);
+    });
+
+    it("handles downloadable client-side AI lifecycle (needs-download -> downloading -> ready) and model selection in AskAiSheet", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        let ready = false;
+        let selected = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+        const selectModel = vi.fn(async (modelId: string) => {
+            selected = modelId;
+            ready = false;
+            return {
+                state: "needs-download" as const,
+                downloadSize:
+                    modelId === "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
+                        ? "~1.0 GB"
+                        : "~380 MB",
+            };
+        });
+        const prepare = vi.fn<NonNullable<AskAiClient["prepare"]>>(
+            async (options) => {
+                options?.onProgress?.({
+                    state: "downloading",
+                    progress: 0.5,
+                    detail: "Fetching weights...",
+                });
+                ready = true;
+                return { state: "ready" };
+            },
+        );
+        const aiClient: AskAiClient = {
+            metadata: {
+                runtime: "client",
+                label: "WebLLM",
+                downloadSize: "~380 MB",
+            },
+            models: [
+                {
+                    id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+                    label: "Qwen 2.5 0.5B",
+                    downloadSize: "~380 MB",
+                },
+                {
+                    id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+                    label: "Qwen 2.5 1.5B",
+                    downloadSize: "~1.0 GB",
+                },
+            ],
+            getSelectedModel: () => selected,
+            selectModel,
+            getStatus: async () =>
+                ready
+                    ? { state: "ready" }
+                    : { state: "needs-download", downloadSize: "~380 MB" },
+            prepare,
+            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+                options?.onEvent?.({ type: "text", delta: "Local answer." });
+                options?.onEvent?.({ type: "done" });
+                return { text: "Local answer.", citations: [] };
+            }),
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+
+        expect(await screen.findByText("On-device · WebLLM")).toBeTruthy();
+        expect(await screen.findByText("Model download required")).toBeTruthy();
+        expect(screen.getByText("Download size: ~380 MB")).toBeTruthy();
+
+        if (typeof Element.prototype.scrollTo !== "function") {
+            Element.prototype.scrollTo = () => {};
+        }
+
+        const modelSelect = await screen.findByRole("combobox", {
+            name: "Model",
+            hidden: true,
+        });
+        fireEvent.click(modelSelect);
+        const options = await screen.findAllByRole("option", {
+            name: "Qwen 2.5 1.5B (~1.0 GB)",
+            hidden: true,
+        });
+        const menuOption = options.find((el) => el.tagName !== "OPTION");
+        expect(menuOption).toBeTruthy();
+        fireEvent.click(menuOption!);
+        await waitFor(() => {
+            expect(selectModel).toHaveBeenCalledWith(
+                "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+            );
+            expect(screen.getByText("Download size: ~1.0 GB")).toBeTruthy();
+        });
+
+        const downloadBtn = await screen.findByRole("button", {
+            name: "Download model",
+            hidden: true,
+        });
+        fireEvent.click(downloadBtn);
+
+        await waitFor(() => {
+            expect(prepare).toHaveBeenCalledTimes(1);
+            expect(screen.queryByText("Model download required")).toBeNull();
+        });
+
+        const textarea = await screen.findByLabelText(
+            "Ask a documentation question",
+        );
+        fireEvent.input(textarea, { target: { value: "Hello" } });
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Ask", hidden: true }),
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText("Local answer.")).toBeTruthy();
+        });
+    });
+
+    it("renders unavailable state and disables prompt when AI client is unavailable", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const aiClient: AskAiClient = {
+            metadata: { runtime: "browser", label: "Browser AI" },
+            getStatus: () => ({
+                state: "unavailable",
+                reason: "WebGPU is not enabled.",
+            }),
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+
+        expect(
+            await screen.findByText("AI assistant unavailable"),
+        ).toBeTruthy();
+        expect(screen.getByText("WebGPU is not enabled.")).toBeTruthy();
+        const askButton = (await screen.findByRole("button", {
+            name: "Ask",
+            hidden: true,
+        })) as HTMLButtonElement;
+        expect(askButton.disabled).toBe(true);
     });
 
     it("renders TypeTable on Pureform Table from array and record inputs", () => {

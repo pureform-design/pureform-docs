@@ -1,22 +1,34 @@
 import type {
     AskAiCitation,
     AskAiClient,
+    AskAiClientMetadata,
+    AskAiClientStatus,
     AskAiMessage,
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Button } from "@pureform/solid/button";
+import { LinearProgress } from "@pureform/solid/linear-progress";
+import { Select } from "@pureform/solid/select";
 import { SideSheet } from "@pureform/solid/side-sheet";
 import { Text } from "@pureform/solid/text";
 import { Textarea } from "@pureform/solid/textarea";
 import type { JSX } from "@solidjs/web";
-import { Send, Square, Trash2 } from "lucide";
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { Download, Send, Square, Trash2, X } from "lucide";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
 
 const ASK_AI_SLOTS = {
     body: "pf-docs-ask-ai-body",
+    headerMeta: "pf-docs-ask-ai-header-meta",
+    runtimeBadge: "pf-docs-ask-ai-runtime-badge",
+    modelSelect: "pf-docs-ask-ai-model-select",
+    statusCard: "pf-docs-ask-ai-status-card",
+    statusTitle: "pf-docs-ask-ai-status-title",
+    statusDetail: "pf-docs-ask-ai-status-detail",
+    statusActions: "pf-docs-ask-ai-status-actions",
+    progressRow: "pf-docs-ask-ai-progress-row",
     messages: "pf-docs-ask-ai-messages",
     empty: "pf-docs-ask-ai-empty",
     message: "pf-docs-ask-ai-message",
@@ -30,6 +42,30 @@ const ASK_AI_SLOTS = {
     form: "pf-docs-ask-ai-form",
     formActions: "pf-docs-ask-ai-form-actions",
 } as const;
+
+type SheetClientStatus = AskAiClientStatus | { readonly state: "checking" };
+
+function formatRuntimeBadge(
+    metadata: AskAiClientMetadata | undefined,
+): string | undefined {
+    if (!metadata) return undefined;
+    if (metadata.runtime === "browser") {
+        return `On-device · ${metadata.label ?? "Browser AI"}`;
+    }
+    if (metadata.runtime === "client") {
+        return `On-device · ${metadata.label ?? "Local model"}`;
+    }
+    return metadata.label;
+}
+
+function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "then" in value &&
+        typeof (value as { readonly then?: unknown }).then === "function"
+    );
+}
 
 interface ChatEntry {
     readonly id: string;
@@ -70,12 +106,168 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
     const [input, setInput] = createSignal("");
     const [streaming, setStreaming] = createSignal(false);
     const [error, setError] = createSignal<string | undefined>(undefined);
+    const [status, setStatus] = createSignal<SheetClientStatus>({
+        state: "ready",
+    });
+    const [selectedModel, setSelectedModel] = createSignal<string | undefined>(
+        undefined,
+    );
+    const [preparing, setPreparing] = createSignal(false);
     let abortController: AbortController | undefined;
+    let prepareController: AbortController | undefined;
     let counter = 0;
 
     onCleanup(() => {
         abortController?.abort();
+        prepareController?.abort();
     });
+
+    const refreshStatus = (
+        activeClient: AskAiClient,
+        isCancelled?: () => boolean,
+    ) => {
+        if (!activeClient.getStatus) {
+            setStatus({ state: "ready" });
+            return;
+        }
+        try {
+            const result = activeClient.getStatus();
+            if (!isPromiseLike(result)) {
+                if (!isCancelled?.()) setStatus(result);
+                return;
+            }
+            setStatus({ state: "checking" });
+            void result
+                .then((resolved) => {
+                    if (!isCancelled?.()) setStatus(resolved);
+                })
+                .catch((err) => {
+                    if (!isCancelled?.()) {
+                        setStatus({
+                            state: "unavailable",
+                            reason:
+                                err instanceof Error
+                                    ? err.message
+                                    : "Unable to check AI availability.",
+                        });
+                    }
+                });
+        } catch (err) {
+            if (!isCancelled?.()) {
+                setStatus({
+                    state: "unavailable",
+                    reason:
+                        err instanceof Error
+                            ? err.message
+                            : "Unable to check AI availability.",
+                });
+            }
+        }
+    };
+
+    createEffect(
+        () => ({ open: isOpen(), activeClient: client() }),
+        ({ open, activeClient }) => {
+            if (!activeClient) return;
+            setSelectedModel(
+                activeClient.getSelectedModel?.() ??
+                    activeClient.models?.[0]?.id,
+            );
+            if (!open || preparing()) return;
+            let cancelled = false;
+            refreshStatus(activeClient, () => cancelled);
+            return () => {
+                cancelled = true;
+            };
+        },
+    );
+
+    const handleSelectModel = async (modelId: string) => {
+        const activeClient = client();
+        if (!activeClient || streaming() || preparing()) return;
+        setSelectedModel(modelId);
+        setError(undefined);
+        if (!activeClient.selectModel) {
+            refreshStatus(activeClient);
+            return;
+        }
+        try {
+            const next = await activeClient.selectModel(modelId);
+            if (next) {
+                setStatus(next);
+            } else {
+                refreshStatus(activeClient);
+            }
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to switch AI model.",
+            );
+            refreshStatus(activeClient);
+        }
+    };
+
+    const handleCancelPrepare = () => {
+        prepareController?.abort();
+        prepareController = undefined;
+        setPreparing(false);
+        const activeClient = client();
+        if (activeClient) refreshStatus(activeClient);
+    };
+
+    const handlePrepare = async () => {
+        const activeClient = client();
+        if (!activeClient?.prepare || preparing()) return;
+
+        const controller = new AbortController();
+        prepareController = controller;
+        setPreparing(true);
+        setError(undefined);
+        setStatus({
+            state: "downloading",
+            detail: "Preparing model...",
+        });
+
+        try {
+            const finalStatus = await activeClient.prepare({
+                signal: controller.signal,
+                onProgress(nextStatus) {
+                    if (!controller.signal.aborted) {
+                        setStatus(nextStatus);
+                    }
+                },
+            });
+            if (!controller.signal.aborted) {
+                setStatus(finalStatus);
+            }
+        } catch (err) {
+            if (!(err instanceof Error && err.name === "AbortError")) {
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : "Unable to download the model.",
+                );
+            }
+            refreshStatus(activeClient);
+        } finally {
+            if (prepareController === controller) {
+                prepareController = undefined;
+            }
+            setPreparing(false);
+        }
+    };
+
+    const canSubmit = () => {
+        const current = status();
+        if (current.state === "ready") return true;
+        if (current.state === "needs-download" && !client()?.prepare) {
+            return true;
+        }
+        return false;
+    };
+
+    const runtimeBadge = () => formatRuntimeBadge(client()?.metadata);
 
     const handleStop = () => {
         abortController?.abort();
@@ -91,7 +283,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
 
     const handleSubmit = async (rawText?: string) => {
         const activeClient = client();
-        if (!activeClient || streaming()) return;
+        if (!activeClient || streaming() || !canSubmit()) return;
         const question = (rawText ?? input()).trim();
         if (!question) return;
 
@@ -184,6 +376,157 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
         }
     };
 
+    const renderStatusCard = () => {
+        const current = status();
+        const metadata = client()?.metadata;
+
+        if (current.state === "checking") {
+            return (
+                <div class={slots().statusCard} role="status">
+                    <Text
+                        as="p"
+                        textStyle="bodySmall"
+                        class={slots().statusDetail}
+                    >
+                        Checking AI availability...
+                    </Text>
+                    <LinearProgress aria-label="Checking AI availability" />
+                </div>
+            );
+        }
+
+        if (current.state === "needs-download") {
+            const activeModelOption = client()?.models?.find(
+                (model) => model.id === selectedModel(),
+            );
+            const downloadSize =
+                current.downloadSize ??
+                activeModelOption?.downloadSize ??
+                metadata?.downloadSize;
+            const detail =
+                current.detail ??
+                metadata?.description ??
+                "This assistant runs locally in your browser and needs to download its model before first use.";
+            return (
+                <div class={slots().statusCard} role="status">
+                    <Text
+                        as="p"
+                        textStyle="titleSmall"
+                        class={slots().statusTitle}
+                    >
+                        Model download required
+                    </Text>
+                    <Text
+                        as="p"
+                        textStyle="bodySmall"
+                        class={slots().statusDetail}
+                    >
+                        {detail}
+                    </Text>
+                    <Show when={downloadSize}>
+                        {(size) => (
+                            <Text
+                                as="p"
+                                textStyle="bodySmall"
+                                class={slots().statusDetail}
+                            >
+                                Download size: {size()}
+                            </Text>
+                        )}
+                    </Show>
+                    <Show when={client()?.prepare}>
+                        <div class={slots().statusActions}>
+                            <Button
+                                type="button"
+                                variant="filled"
+                                size="small"
+                                icon={<LucideIcon icon={Download} size={14} />}
+                                label="Download model"
+                                onClick={() => void handlePrepare()}
+                            />
+                        </div>
+                    </Show>
+                </div>
+            );
+        }
+
+        if (current.state === "downloading") {
+            const percent =
+                typeof current.progress === "number"
+                    ? Math.round(
+                          Math.min(1, Math.max(0, current.progress)) * 100,
+                      )
+                    : undefined;
+            return (
+                <div class={slots().statusCard} role="status">
+                    <Text
+                        as="p"
+                        textStyle="titleSmall"
+                        class={slots().statusTitle}
+                    >
+                        Downloading model
+                        {percent !== undefined ? ` (${percent}%)` : "..."}
+                    </Text>
+                    <div class={slots().progressRow}>
+                        <LinearProgress
+                            {...(percent !== undefined
+                                ? { value: percent }
+                                : {})}
+                            aria-label="Model download progress"
+                        />
+                        <Show when={current.detail}>
+                            {(detail) => (
+                                <Text
+                                    as="p"
+                                    textStyle="bodySmall"
+                                    class={slots().statusDetail}
+                                >
+                                    {detail()}
+                                </Text>
+                            )}
+                        </Show>
+                    </div>
+                    <Show when={preparing()}>
+                        <div class={slots().statusActions}>
+                            <Button
+                                type="button"
+                                variant="outlined"
+                                size="small"
+                                icon={<LucideIcon icon={X} size={14} />}
+                                label="Cancel"
+                                onClick={handleCancelPrepare}
+                            />
+                        </div>
+                    </Show>
+                </div>
+            );
+        }
+
+        if (current.state === "unavailable") {
+            return (
+                <div class={slots().statusCard} role="status">
+                    <Text
+                        as="p"
+                        textStyle="titleSmall"
+                        class={slots().statusTitle}
+                    >
+                        AI assistant unavailable
+                    </Text>
+                    <Text
+                        as="p"
+                        textStyle="bodySmall"
+                        class={slots().statusDetail}
+                    >
+                        {current.reason ??
+                            "This AI client is not supported in your current browser or environment."}
+                    </Text>
+                </div>
+            );
+        }
+
+        return null;
+    };
+
     return (
         <Show when={client()}>
             <SideSheet
@@ -194,18 +537,77 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                 closeLabel="Close AI assistant"
                 body={
                     <div class={slots().body}>
+                        <Show
+                            when={
+                                runtimeBadge() ||
+                                (client()?.models &&
+                                    client()!.models!.length > 1)
+                            }
+                        >
+                            <div class={slots().headerMeta}>
+                                <Show when={runtimeBadge()}>
+                                    {(badge) => (
+                                        <div class={slots().runtimeBadge}>
+                                            {badge()}
+                                        </div>
+                                    )}
+                                </Show>
+                                <Show
+                                    when={
+                                        client()?.models &&
+                                        client()!.models!.length > 1
+                                    }
+                                >
+                                    <div class={slots().modelSelect}>
+                                        <Select
+                                            label="Model"
+                                            variant="outlined"
+                                            positioning={{ strategy: "fixed" }}
+                                            items={(client()?.models ?? []).map(
+                                                (model) => ({
+                                                    value: model.id,
+                                                    label: model.downloadSize
+                                                        ? `${model.label} (${model.downloadSize})`
+                                                        : model.label,
+                                                }),
+                                            )}
+                                            value={
+                                                selectedModel() ??
+                                                client()?.models?.[0]?.id ??
+                                                null
+                                            }
+                                            disabled={
+                                                streaming() || preparing()
+                                            }
+                                            onValueChange={(details) => {
+                                                if (details.value) {
+                                                    void handleSelectModel(
+                                                        details.value,
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                </Show>
+                            </div>
+                        </Show>
+
+                        {renderStatusCard()}
+
                         <div class={slots().messages} aria-live="polite">
                             <Show
                                 when={entries().length > 0}
                                 fallback={
-                                    <Text
-                                        as="p"
-                                        textStyle="bodyMedium"
-                                        class={slots().empty}
-                                    >
-                                        {props.emptyMessage ??
-                                            "Ask a question about these docs. Answers are grounded in the indexed documentation pages."}
-                                    </Text>
+                                    <Show when={canSubmit()}>
+                                        <Text
+                                            as="p"
+                                            textStyle="bodyMedium"
+                                            class={slots().empty}
+                                        >
+                                            {props.emptyMessage ??
+                                                "Ask a question about these docs. Answers are grounded in the indexed documentation pages."}
+                                        </Text>
+                                    </Show>
                                 }
                             >
                                 <For each={entries()}>
@@ -281,6 +683,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                             class={slots().form}
                             onSubmit={(event) => {
                                 event.preventDefault();
+                                if (!canSubmit()) return;
                                 const formValue = new FormData(
                                     event.currentTarget,
                                 ).get("question");
@@ -296,6 +699,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                 name="question"
                                 aria-label="Ask a documentation question"
                                 rows={2}
+                                disabled={!canSubmit()}
                                 placeholder={
                                     props.placeholder ??
                                     "Ask anything about the docs..."
@@ -326,6 +730,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                             type="submit"
                                             variant="filled"
                                             size="small"
+                                            disabled={!canSubmit()}
                                             icon={
                                                 <LucideIcon
                                                     icon={Send}

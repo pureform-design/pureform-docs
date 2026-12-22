@@ -1,0 +1,199 @@
+import type { AskAiStreamEvent, SearchClient } from "@pureform-docs/core";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+    createWebLlmAskAiClient,
+    DEFAULT_WEBLLM_MODEL_ID,
+    DEFAULT_WEBLLM_MODELS,
+    type WebLlmEngineLike,
+    type WebLlmModuleLike,
+} from "./webllm.js";
+
+function createFakeWebLlm(options?: {
+    readonly cachedModels?: Set<string>;
+    readonly replyChunks?: readonly string[];
+}) {
+    const cached = options?.cachedModels ?? new Set<string>();
+    const replyChunks = options?.replyChunks ?? ["Use ", "bun add pureform."];
+    const reload = vi.fn(async (modelId: string) => {
+        cached.add(modelId);
+    });
+    const interruptGenerate = vi.fn();
+    let progressCb:
+        | ((report: { progress: number; text: string }) => void)
+        | undefined;
+
+    const engine: WebLlmEngineLike = {
+        reload: async (modelId) => {
+            progressCb?.({ progress: 0.5, text: `Reloading ${modelId}` });
+            await reload(modelId);
+            progressCb?.({ progress: 1, text: "Done" });
+        },
+        setInitProgressCallback(cb) {
+            progressCb = cb;
+        },
+        interruptGenerate,
+        chat: {
+            completions: {
+                create: vi.fn(async () => ({
+                    async *[Symbol.asyncIterator]() {
+                        for (const content of replyChunks) {
+                            yield { choices: [{ delta: { content } }] };
+                        }
+                    },
+                })),
+            },
+        },
+    };
+
+    const CreateMLCEngine = vi.fn(
+        async (
+            modelId: string,
+            cfg?: {
+                initProgressCallback?: (report: {
+                    progress: number;
+                    text: string;
+                }) => void;
+            },
+        ) => {
+            cfg?.initProgressCallback?.({
+                progress: 0.4,
+                text: `Downloading ${modelId}`,
+            });
+            cached.add(modelId);
+            cfg?.initProgressCallback?.({ progress: 1, text: "Ready" });
+            return engine;
+        },
+    );
+
+    const module: WebLlmModuleLike = {
+        CreateMLCEngine,
+        hasModelInCache: vi.fn(async (modelId: string) => cached.has(modelId)),
+    };
+
+    return { module, engine, CreateMLCEngine, reload, interruptGenerate };
+}
+
+describe("createWebLlmAskAiClient", () => {
+    it("defaults to Qwen2.5-0.5B-Instruct-q4f16_1-MLC and exposes lightweight models", () => {
+        const client = createWebLlmAskAiClient({ checkWebGpu: () => true });
+        expect(client.metadata?.runtime).toBe("client");
+        expect(client.getSelectedModel?.()).toBe(DEFAULT_WEBLLM_MODEL_ID);
+        expect(client.models).toEqual(DEFAULT_WEBLLM_MODELS);
+    });
+
+    it("reports unavailable when WebGPU is missing", async () => {
+        const client = createWebLlmAskAiClient({ checkWebGpu: () => false });
+        expect(await client.getStatus?.()).toMatchObject({
+            state: "unavailable",
+        });
+        expect(await client.prepare?.()).toMatchObject({
+            state: "unavailable",
+        });
+    });
+
+    it("reports needs-download until prepared, streams progress, and switches selectable models", async () => {
+        const fake = createFakeWebLlm();
+        const client = createWebLlmAskAiClient({
+            checkWebGpu: () => true,
+            loadModule: async () => fake.module,
+        });
+
+        expect(await client.getStatus?.()).toMatchObject({
+            state: "needs-download",
+            downloadSize: "~380 MB",
+        });
+
+        const progress: number[] = [];
+        const prepared = await client.prepare?.({
+            onProgress(status) {
+                if (
+                    status.state === "downloading" &&
+                    status.progress !== undefined
+                ) {
+                    progress.push(status.progress);
+                }
+            },
+        });
+
+        expect(prepared).toEqual({ state: "ready" });
+        expect(progress).toEqual([0, 0.4, 1]);
+        expect(fake.CreateMLCEngine).toHaveBeenCalledWith(
+            DEFAULT_WEBLLM_MODEL_ID,
+            expect.any(Object),
+        );
+        expect(await client.getStatus?.()).toEqual({ state: "ready" });
+
+        // Switch to another configured model that is not cached yet
+        const nextStatus = await client.selectModel?.(
+            "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+        );
+        expect(client.getSelectedModel?.()).toBe(
+            "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+        );
+        expect(nextStatus).toMatchObject({
+            state: "needs-download",
+            downloadSize: "~1.0 GB",
+        });
+
+        await client.prepare?.();
+        expect(fake.reload).toHaveBeenCalledWith(
+            "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+        );
+        expect(await client.getStatus?.()).toEqual({ state: "ready" });
+    });
+
+    it("supports custom model list and grounds answers with searchClient citations", async () => {
+        const fake = createFakeWebLlm({
+            cachedModels: new Set(["SmolLM2-360M-Instruct-q4f16_1-MLC"]),
+        });
+        const searchClient: SearchClient = {
+            search: vi.fn(async () => [
+                {
+                    id: "install",
+                    type: "page" as const,
+                    url: "/docs/install",
+                    title: "Install",
+                    content: "Run bun add pureform.",
+                    score: 1,
+                },
+            ]),
+        };
+
+        const client = createWebLlmAskAiClient({
+            models: [
+                {
+                    id: "SmolLM2-360M-Instruct-q4f16_1-MLC",
+                    label: "SmolLM2 360M",
+                    downloadSize: "~250 MB",
+                },
+            ],
+            searchClient,
+            siteTitle: "Pureform Docs",
+            checkWebGpu: () => true,
+            loadModule: async () => fake.module,
+        });
+
+        expect(client.getSelectedModel?.()).toBe(
+            "SmolLM2-360M-Instruct-q4f16_1-MLC",
+        );
+        expect(await client.getStatus?.()).toMatchObject({ state: "ready" });
+
+        const events: AskAiStreamEvent[] = [];
+        const result = await client.ask(
+            { messages: [{ role: "user", content: "How to install?" }] },
+            { onEvent: (e) => events.push(e) },
+        );
+
+        expect(result.text).toBe("Use bun add pureform.");
+        expect(result.citations).toEqual([
+            { title: "Install", url: "/docs/install" },
+        ]);
+        expect(events.map((e) => e.type)).toEqual([
+            "citations",
+            "text",
+            "text",
+            "done",
+        ]);
+    });
+});

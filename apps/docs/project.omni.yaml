@@ -6,6 +6,7 @@ extends:
 
 dependencies:
   append:
+    - "@pureform-docs/ai"
     - "@pureform-docs/core"
     - "@pureform-docs/preset"
     - "@pureform-docs/solid"

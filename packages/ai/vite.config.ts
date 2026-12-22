@@ -10,6 +10,7 @@ export default createConfig({
             lib: {
                 entry: {
                     index: "src/index.ts",
+                    webllm: "src/webllm.ts",
                 },
                 formats: ["es"],
                 fileName: (format, entryName) =>

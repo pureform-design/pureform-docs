@@ -240,8 +240,78 @@ describe("AskAi SSE framing & fetch client", () => {
         expect(await isBrowserAiAvailable()).toBe(false);
 
         const client = createBrowserAskAiClient();
+        expect(client.metadata?.runtime).toBe("browser");
+        expect(await client.getStatus?.()).toMatchObject({
+            state: "unavailable",
+        });
         await expect(
             client.ask({ messages: [{ role: "user", content: "Hi" }] }),
         ).rejects.toThrow("LanguageModel");
+    });
+
+    it("exposes server runtime metadata and ready status on createFetchAskAiClient", async () => {
+        const client = createFetchAskAiClient({
+            endpoint: "/api/ai",
+            label: "Docs Cloud AI",
+        });
+        expect(client.metadata).toEqual({
+            runtime: "server",
+            label: "Docs Cloud AI",
+        });
+        expect(await client.getStatus?.()).toEqual({ state: "ready" });
+    });
+
+    it("reports needs-download status and streams download progress during prepare()", async () => {
+        const destroy = vi.fn();
+        let currentAvailability: "downloadable" | "available" = "downloadable";
+        const factory: BrowserLanguageModelFactory = {
+            availability: async () => currentAvailability,
+            create: async (opts) => {
+                opts?.monitor?.({
+                    addEventListener(type, listener) {
+                        if (type === "downloadprogress") {
+                            listener({ loaded: 0.45 });
+                            listener({ loaded: 100, total: 100 });
+                        }
+                    },
+                });
+                currentAvailability = "available";
+                return {
+                    promptStreaming: () => ({
+                        async *[Symbol.asyncIterator]() {
+                            yield "Ready";
+                        },
+                    }),
+                    destroy,
+                };
+            },
+        };
+
+        const client = createBrowserAskAiClient({
+            languageModel: factory,
+            downloadSize: "~1.5 GB",
+        });
+
+        expect(await client.getStatus?.()).toMatchObject({
+            state: "needs-download",
+            downloadSize: "~1.5 GB",
+        });
+
+        const progressEvents: number[] = [];
+        const finalStatus = await client.prepare?.({
+            onProgress(status) {
+                if (
+                    status.state === "downloading" &&
+                    status.progress !== undefined
+                ) {
+                    progressEvents.push(status.progress);
+                }
+            },
+        });
+
+        expect(progressEvents).toEqual([0, 0.45, 1]);
+        expect(finalStatus).toEqual({ state: "ready" });
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(await client.getStatus?.()).toEqual({ state: "ready" });
     });
 });

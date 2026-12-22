@@ -22,6 +22,11 @@
             "types": "./dist/index.d.ts",
             "import": "./dist/index.mjs",
             "require": "./dist/index.mjs"
+        },
+        "./webllm": {
+            "types": "./dist/webllm.d.ts",
+            "import": "./dist/webllm.mjs",
+            "require": "./dist/webllm.mjs"
         }
     },
     "publishConfig": {
@@ -33,6 +38,7 @@
         "zod": "catalog:"
     },
     "devDependencies": {
+        "@mlc-ai/web-llm": "catalog:",
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
@@ -43,6 +49,15 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
+        "@mlc-ai/web-llm": ">=0.2.0",
         "ai": ">=5.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@mlc-ai/web-llm": {
+            "optional": true
+        },
+        "ai": {
+            "optional": true
+        }
     }
 }

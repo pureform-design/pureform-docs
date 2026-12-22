@@ -33,7 +33,83 @@ export type AskAiStreamEvent =
     | { readonly type: "error"; readonly message: string }
     | { readonly type: "done" };
 
+/**
+ * Where the AI client runs inference:
+ * - `"server"`: Remote HTTP/SSE backend (no local model download).
+ * - `"browser"`: Prepackaged browser built-in AI (e.g. W3C Prompt API `LanguageModel`).
+ * - `"client"`: Downloadable client-side runtime (e.g. WebLLM, Transformers.js).
+ */
+export type AskAiRuntime = "server" | "browser" | "client";
+
+export interface AskAiClientMetadata {
+    /** Where inference executes. Defaults to `"server"` when omitted. */
+    readonly runtime: AskAiRuntime;
+    /** Optional provider or model label shown in the AI drawer (e.g. `"Browser AI"`, `"Qwen 2.5 1.5B"`). */
+    readonly label?: string | undefined;
+    /** Optional description shown before download or setup. */
+    readonly description?: string | undefined;
+    /** Optional human-readable download size hint (e.g. `"~1.0 GB"`). */
+    readonly downloadSize?: string | undefined;
+}
+
+export type AskAiClientStatus =
+    | { readonly state: "ready"; readonly detail?: string | undefined }
+    | {
+          readonly state: "needs-download";
+          readonly detail?: string | undefined;
+          readonly downloadSize?: string | undefined;
+      }
+    | {
+          readonly state: "downloading";
+          /** Normalized progress in `0..1`, or `undefined` when indeterminate. */
+          readonly progress?: number | undefined;
+          readonly detail?: string | undefined;
+      }
+    | {
+          readonly state: "unavailable";
+          readonly reason?: string | undefined;
+      };
+
+export interface AskAiPrepareOptions {
+    readonly signal?: AbortSignal | undefined;
+    readonly onProgress?: ((status: AskAiClientStatus) => void) | undefined;
+}
+
+export interface AskAiModelOption {
+    /** Stable model identifier (e.g. `"Qwen2.5-0.5B-Instruct-q4f16_1-MLC"`). */
+    readonly id: string;
+    /** Human-readable label shown in the model selector. */
+    readonly label: string;
+    /** Optional short description or trade-off note. */
+    readonly description?: string | undefined;
+    /** Optional human-readable download size hint (e.g. `"~380 MB"`). */
+    readonly downloadSize?: string | undefined;
+}
+
 export interface AskAiClient {
+    /** Static metadata describing where and how this client runs inference. */
+    readonly metadata?: AskAiClientMetadata | undefined;
+    /** Optional list of selectable models exposed by this client. */
+    readonly models?: readonly AskAiModelOption[] | undefined;
+    /** Return the currently selected model ID when `models` is provided. */
+    getSelectedModel?(): string | undefined;
+    /**
+     * Switch the active model. Returns the updated status, or `void` to prompt
+     * the UI to re-check `getStatus()`.
+     */
+    selectModel?(
+        modelId: string,
+    ): Promise<AskAiClientStatus | void> | AskAiClientStatus | void;
+    /**
+     * Inspect the client's current readiness (e.g. browser support or cached weights).
+     * When omitted, the UI treats the client as `{ state: "ready" }`.
+     */
+    getStatus?(): Promise<AskAiClientStatus> | AskAiClientStatus;
+    /**
+     * Download, initialize, or warm up a local model before answering questions.
+     * Invoked when the user triggers setup from the `"needs-download"` state.
+     */
+    prepare?(options?: AskAiPrepareOptions): Promise<AskAiClientStatus>;
     ask(
         request: AskAiRequest,
         options?: {
@@ -168,6 +244,10 @@ export interface FetchAskAiClientOptions {
     readonly endpoint?: string | undefined;
     readonly headers?: Readonly<Record<string, string>> | undefined;
     readonly fetchImpl?: typeof fetch | undefined;
+    /** Optional label displayed in the AI drawer header. */
+    readonly label?: string | undefined;
+    /** Optional description displayed in the AI drawer. */
+    readonly description?: string | undefined;
 }
 
 /**
@@ -180,6 +260,16 @@ export function createFetchAskAiClient(
     const fetchFn = options.fetchImpl ?? fetch;
 
     return {
+        metadata: {
+            runtime: "server",
+            ...(options.label ? { label: options.label } : {}),
+            ...(options.description
+                ? { description: options.description }
+                : {}),
+        },
+        getStatus() {
+            return { state: "ready" };
+        },
         async ask(request, callOptions) {
             const response = await fetchFn(endpoint, {
                 method: "POST",
@@ -285,6 +375,18 @@ export interface BrowserLanguageModelSession {
     destroy?(): void;
 }
 
+export interface BrowserLanguageModelDownloadProgressEvent {
+    readonly loaded?: number | undefined;
+    readonly total?: number | undefined;
+}
+
+export interface BrowserLanguageModelDownloadMonitor {
+    addEventListener(
+        type: "downloadprogress",
+        listener: (event: BrowserLanguageModelDownloadProgressEvent) => void,
+    ): void;
+}
+
 export interface BrowserLanguageModelCreateOptions {
     readonly initialPrompts?:
         | readonly BrowserLanguageModelPromptMessage[]
@@ -293,6 +395,9 @@ export interface BrowserLanguageModelCreateOptions {
     readonly signal?: AbortSignal | undefined;
     readonly temperature?: number | undefined;
     readonly topK?: number | undefined;
+    readonly monitor?:
+        | ((monitor: BrowserLanguageModelDownloadMonitor) => void)
+        | undefined;
 }
 
 export interface BrowserLanguageModelFactory {
@@ -411,6 +516,12 @@ export interface BrowserAskAiClientOptions {
     readonly temperature?: number | undefined;
     /** Top-K override for `LanguageModel.create`. */
     readonly topK?: number | undefined;
+    /** Optional label displayed in the AI drawer (defaults to `"Browser AI"`). */
+    readonly label?: string | undefined;
+    /** Optional description displayed when a download is required. */
+    readonly description?: string | undefined;
+    /** Optional human-readable download size hint shown before downloading. */
+    readonly downloadSize?: string | undefined;
     /** Optional `LanguageModel` implementation override (useful for tests). */
     readonly languageModel?: BrowserLanguageModelFactory | undefined;
 }
@@ -440,6 +551,36 @@ async function* iterateChunks(
     }
 }
 
+function mapBrowserAvailabilityToStatus(
+    availability: BrowserAiAvailability,
+    options: BrowserAskAiClientOptions,
+): AskAiClientStatus {
+    if (availability === "available") {
+        return { state: "ready" };
+    }
+    if (availability === "downloadable") {
+        return {
+            state: "needs-download",
+            detail:
+                options.description ??
+                "Your browser supports built-in AI, but its on-device model needs to be downloaded before first use.",
+            ...(options.downloadSize
+                ? { downloadSize: options.downloadSize }
+                : {}),
+        };
+    }
+    if (availability === "downloading") {
+        return {
+            state: "downloading",
+            detail: "Downloading your browser's built-in AI model...",
+        };
+    }
+    return {
+        state: "unavailable",
+        reason: "Browser built-in AI (LanguageModel) is not available in this browser.",
+    };
+}
+
 /**
  * Create a zero-backend `AskAiClient` powered by the browser's built-in
  * Prompt API (`LanguageModel`) grounded with client-side documentation search.
@@ -451,6 +592,77 @@ export function createBrowserAskAiClient(
     const maxContextChars = options.maxContextChars ?? 10_000;
 
     return {
+        metadata: {
+            runtime: "browser",
+            label: options.label ?? "Browser AI",
+            ...(options.description
+                ? { description: options.description }
+                : {}),
+            ...(options.downloadSize
+                ? { downloadSize: options.downloadSize }
+                : {}),
+        },
+        async getStatus() {
+            const availability = await getBrowserAiAvailability(
+                options.languageModel,
+            );
+            return mapBrowserAvailabilityToStatus(availability, options);
+        },
+        async prepare(prepareOptions) {
+            const resolved = resolveBrowserLanguageModel(options.languageModel);
+            if (!resolved) {
+                return {
+                    state: "unavailable",
+                    reason: "Browser built-in AI (LanguageModel) is not available in this browser.",
+                };
+            }
+
+            const availability = await getBrowserAiAvailability(
+                resolved.factory,
+            );
+            if (availability === "unavailable") {
+                return mapBrowserAvailabilityToStatus(availability, options);
+            }
+            if (availability === "available") {
+                return { state: "ready" };
+            }
+
+            prepareOptions?.onProgress?.({
+                state: "downloading",
+                progress: 0,
+                detail: "Downloading your browser's built-in AI model...",
+            });
+
+            const session = await resolved.factory.create({
+                ...(prepareOptions?.signal
+                    ? { signal: prepareOptions.signal }
+                    : {}),
+                monitor(monitor) {
+                    monitor.addEventListener("downloadprogress", (event) => {
+                        const loaded = event.loaded;
+                        const total = event.total;
+                        let progress: number | undefined;
+                        if (typeof loaded === "number") {
+                            if (typeof total === "number" && total > 0) {
+                                progress = Math.min(
+                                    1,
+                                    Math.max(0, loaded / total),
+                                );
+                            } else if (loaded >= 0 && loaded <= 1) {
+                                progress = loaded;
+                            }
+                        }
+                        prepareOptions?.onProgress?.({
+                            state: "downloading",
+                            progress,
+                            detail: "Downloading your browser's built-in AI model...",
+                        });
+                    });
+                },
+            });
+            session.destroy?.();
+            return { state: "ready" };
+        },
         async ask(request, callOptions) {
             const resolved = resolveBrowserLanguageModel(options.languageModel);
             if (!resolved) {

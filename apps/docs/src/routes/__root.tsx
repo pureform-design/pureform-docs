@@ -1,11 +1,9 @@
 import { css } from "$css";
-import { isBrowserAiAvailable, type AskAiClient } from "@pureform-docs/core";
 import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
-import { createSignal, onSettled } from "solid-js";
 
-import { browserAiClient, docsTree, searchClient, siteUrl } from "../docs";
+import { docsTree, searchClient, siteUrl, webLlmAiClient } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
 
@@ -30,25 +28,13 @@ const backLinkStyles = css({
 });
 
 function RootComponent() {
-    const [aiClient, setAiClient] = createSignal<AskAiClient | undefined>(
-        undefined,
-    );
-
-    onSettled(() => {
-        void isBrowserAiAvailable().then((available) => {
-            if (available) {
-                setAiClient(() => browserAiClient);
-            }
-        });
-    });
-
     return (
         <DocsProvider
             adapter={adapter}
             tree={docsTree}
             siteUrl={siteUrl}
             searchClient={searchClient}
-            aiClient={aiClient()}
+            aiClient={webLlmAiClient}
         >
             <Outlet />
         </DocsProvider>

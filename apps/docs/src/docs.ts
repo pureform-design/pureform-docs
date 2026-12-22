@@ -1,5 +1,5 @@
+import { createWebLlmAskAiClient } from "@pureform-docs/ai/webllm";
 import {
-    createBrowserAskAiClient,
     createBuiltinSearchEngine,
     createStaticSearchClient,
     type BuiltinSearchIndexData,
@@ -17,7 +17,7 @@ export const searchClient = createStaticSearchClient(
     createBuiltinSearchEngine(),
 );
 
-export const browserAiClient = createBrowserAskAiClient({
+export const webLlmAiClient = createWebLlmAskAiClient({
     searchClient,
     siteTitle: "Pureform Docs",
     getPageMarkdown: (url) =>
