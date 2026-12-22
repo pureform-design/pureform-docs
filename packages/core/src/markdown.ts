@@ -1,3 +1,5 @@
+import { Lexer, Marked, type Token, type Tokens } from "marked";
+
 export type MarkdownInline =
     | { readonly type: "text"; readonly value: string }
     | { readonly type: "code"; readonly value: string }
@@ -76,372 +78,245 @@ export function sanitizeMarkdownHref(rawHref: string): string | undefined {
     return SAFE_URL_PROTOCOLS.has(protocol) ? trimmed : undefined;
 }
 
-const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
-const FENCE_RE = /^(`{3,}|~{3,})\s*([^\s`~]*)\s*$/;
-const HR_RE = /^(?:[-*_]\s*){3,}$/;
-const BLOCKQUOTE_RE = /^>\s?(.*)$/;
-const UL_ITEM_RE = /^(\s*)[-*+]\s+(.*)$/;
-const OL_ITEM_RE = /^(\s*)\d+[.)]\s+(.*)$/;
-const TABLE_SEP_RE = /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/;
+const MARKED_OPTIONS = { gfm: true, breaks: false } as const;
+const markedInstance = new Marked(MARKED_OPTIONS);
 
-function splitTableRow(line: string): string[] {
-    let trimmed = line.trim();
-    if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
-    if (trimmed.endsWith("|")) trimmed = trimmed.slice(0, -1);
-    return trimmed.split("|").map((cell) => cell.trim());
-}
-
-function isBlockStart(lines: readonly string[], index: number): boolean {
-    const line = lines[index] ?? "";
-    if (line.trim().length === 0) return true;
-    if (FENCE_RE.test(line)) return true;
-    if (HEADING_RE.test(line)) return true;
-    if (HR_RE.test(line.trim())) return true;
-    if (BLOCKQUOTE_RE.test(line)) return true;
-    if (UL_ITEM_RE.test(line) || OL_ITEM_RE.test(line)) return true;
-    if (
-        line.includes("|") &&
-        index + 1 < lines.length &&
-        TABLE_SEP_RE.test(lines[index + 1] ?? "")
-    ) {
-        return true;
+function pushText(nodes: MarkdownInline[], value: string): void {
+    if (value.length === 0) return;
+    const prev = nodes[nodes.length - 1];
+    if (prev && prev.type === "text") {
+        nodes[nodes.length - 1] = { type: "text", value: prev.value + value };
+    } else {
+        nodes.push({ type: "text", value });
     }
-    return false;
 }
 
-/**
- * Parses inline Markdown syntax (inline code, links, bold, italic, strikethrough,
- * and line breaks) into a safe AST without throwing on incomplete streaming tokens.
- */
-export function parseMarkdownInline(source: string): readonly MarkdownInline[] {
+function convertInlineTokens(
+    tokens: readonly Token[] | undefined,
+): readonly MarkdownInline[] {
+    if (!tokens || tokens.length === 0) return [];
     const nodes: MarkdownInline[] = [];
-    let buffer = "";
-    let i = 0;
 
-    const flush = () => {
-        if (buffer.length > 0) {
-            nodes.push({ type: "text", value: buffer });
-            buffer = "";
-        }
-    };
-
-    while (i < source.length) {
-        const ch = source[i]!;
-
-        // Escaped punctuation
-        if (ch === "\\" && i + 1 < source.length) {
-            const next = source[i + 1]!;
-            if ("\\`*_{}[]()#+-.!~|<>".includes(next)) {
-                buffer += next;
-                i += 2;
-                continue;
-            }
-        }
-
-        // Hard or soft line break
-        if (ch === "\n") {
-            flush();
-            nodes.push({ type: "break" });
-            i += 1;
-            continue;
-        }
-
-        // Inline code: `...`
-        if (ch === "`") {
-            let ticks = 1;
-            while (source[i + ticks] === "`") ticks++;
-            const fence = "`".repeat(ticks);
-            const closeIdx = source.indexOf(fence, i + ticks);
-            if (closeIdx !== -1) {
-                flush();
-                nodes.push({
-                    type: "code",
-                    value: source.slice(i + ticks, closeIdx).trim(),
-                });
-                i = closeIdx + ticks;
-                continue;
-            }
-        }
-
-        // Link: [label](href)
-        if (ch === "[") {
-            const closeBracket = source.indexOf("]", i + 1);
-            if (closeBracket !== -1 && source[closeBracket + 1] === "(") {
-                const closeParen = source.indexOf(")", closeBracket + 2);
-                if (closeParen !== -1) {
-                    const label = source.slice(i + 1, closeBracket);
-                    const rawHref = source.slice(closeBracket + 2, closeParen);
-                    const safeHref = sanitizeMarkdownHref(rawHref);
-                    if (safeHref) {
-                        flush();
-                        nodes.push({
-                            type: "link",
-                            href: safeHref,
-                            children: parseMarkdownInline(label),
-                        });
-                        i = closeParen + 1;
-                        continue;
+    for (const token of tokens) {
+        switch (token.type) {
+            case "text": {
+                const t = token as Tokens.Text;
+                if (t.tokens && t.tokens.length > 0) {
+                    for (const child of convertInlineTokens(t.tokens)) {
+                        if (child.type === "text") {
+                            pushText(nodes, child.value);
+                        } else {
+                            nodes.push(child);
+                        }
                     }
+                } else {
+                    pushText(nodes, t.text);
                 }
+                break;
             }
-        }
-
-        // Bold + italic: ***...***
-        if (source.startsWith("***", i)) {
-            const closeIdx = source.indexOf("***", i + 3);
-            if (closeIdx !== -1 && closeIdx > i + 3) {
-                flush();
+            case "escape": {
+                const t = token as Tokens.Escape;
+                pushText(nodes, t.text);
+                break;
+            }
+            case "codespan": {
+                const t = token as Tokens.Codespan;
+                nodes.push({ type: "code", value: t.text });
+                break;
+            }
+            case "strong": {
+                const t = token as Tokens.Strong;
                 nodes.push({
                     type: "strong",
-                    children: [
-                        {
-                            type: "em",
-                            children: parseMarkdownInline(
-                                source.slice(i + 3, closeIdx),
-                            ),
-                        },
-                    ],
+                    children: convertInlineTokens(t.tokens),
                 });
-                i = closeIdx + 3;
-                continue;
+                break;
             }
-        }
-
-        // Bold: **...** or __...__
-        if (source.startsWith("**", i) || source.startsWith("__", i)) {
-            const marker = source.slice(i, i + 2);
-            const closeIdx = source.indexOf(marker, i + 2);
-            if (closeIdx !== -1 && closeIdx > i + 2) {
-                flush();
-                nodes.push({
-                    type: "strong",
-                    children: parseMarkdownInline(
-                        source.slice(i + 2, closeIdx),
-                    ),
-                });
-                i = closeIdx + 2;
-                continue;
-            }
-        }
-
-        // Strikethrough: ~~...~~
-        if (source.startsWith("~~", i)) {
-            const closeIdx = source.indexOf("~~", i + 2);
-            if (closeIdx !== -1 && closeIdx > i + 2) {
-                flush();
-                nodes.push({
-                    type: "del",
-                    children: parseMarkdownInline(
-                        source.slice(i + 2, closeIdx),
-                    ),
-                });
-                i = closeIdx + 2;
-                continue;
-            }
-        }
-
-        // Italic: *...* or _..._ (avoid mid-word underscores like foo_bar_baz)
-        if (
-            (ch === "*" || ch === "_") &&
-            source[i + 1] !== ch &&
-            source[i + 1] !== " " &&
-            (ch !== "_" || i === 0 || !/[A-Za-z0-9]/.test(source[i - 1] ?? ""))
-        ) {
-            const closeIdx = source.indexOf(ch, i + 1);
-            if (
-                closeIdx !== -1 &&
-                closeIdx > i + 1 &&
-                source[closeIdx - 1] !== " " &&
-                (ch !== "_" ||
-                    closeIdx + 1 >= source.length ||
-                    !/[A-Za-z0-9]/.test(source[closeIdx + 1] ?? ""))
-            ) {
-                flush();
+            case "em": {
+                const t = token as Tokens.Em;
                 nodes.push({
                     type: "em",
-                    children: parseMarkdownInline(
-                        source.slice(i + 1, closeIdx),
-                    ),
+                    children: convertInlineTokens(t.tokens),
                 });
-                i = closeIdx + 1;
-                continue;
+                break;
+            }
+            case "del": {
+                const t = token as Tokens.Del;
+                nodes.push({
+                    type: "del",
+                    children: convertInlineTokens(t.tokens),
+                });
+                break;
+            }
+            case "link": {
+                const t = token as Tokens.Link;
+                const safeHref = sanitizeMarkdownHref(t.href);
+                if (safeHref) {
+                    nodes.push({
+                        type: "link",
+                        href: safeHref,
+                        children: convertInlineTokens(t.tokens),
+                    });
+                } else {
+                    pushText(nodes, t.raw);
+                }
+                break;
+            }
+            case "br": {
+                nodes.push({ type: "break" });
+                break;
+            }
+            case "image": {
+                const t = token as Tokens.Image;
+                pushText(nodes, t.text || t.raw);
+                break;
+            }
+            default: {
+                if ("raw" in token && typeof token.raw === "string") {
+                    pushText(nodes, token.raw);
+                }
+                break;
             }
         }
-
-        buffer += ch;
-        i += 1;
     }
 
-    flush();
     return nodes;
 }
 
-/**
- * Parses a Markdown document (including partial/streaming LLM output) into a
- * framework-agnostic block AST suitable for rendering with MDX components.
- */
-export function parseMarkdown(source: string): readonly MarkdownBlock[] {
-    const normalized = source.replace(/\r\n?/g, "\n");
-    const lines = normalized.split("\n");
+function convertBlockTokens(
+    tokens: readonly Token[] | undefined,
+): readonly MarkdownBlock[] {
+    if (!tokens || tokens.length === 0) return [];
     const blocks: MarkdownBlock[] = [];
-    let i = 0;
 
-    while (i < lines.length) {
-        const line = lines[i]!;
-
-        if (line.trim().length === 0) {
-            i += 1;
-            continue;
-        }
-
-        // Fenced code block (handles unclosed fences during streaming)
-        const fenceMatch = FENCE_RE.exec(line);
-        if (fenceMatch) {
-            const fenceChar = fenceMatch[1]![0]!;
-            const fenceLen = fenceMatch[1]!.length;
-            const language = fenceMatch[2]?.trim() || undefined;
-            const codeLines: string[] = [];
-            i += 1;
-            while (i < lines.length) {
-                const candidate = lines[i]!;
-                const closeMatch = FENCE_RE.exec(candidate);
-                if (
-                    closeMatch &&
-                    closeMatch[1]![0] === fenceChar &&
-                    closeMatch[1]!.length >= fenceLen &&
-                    !closeMatch[2]
-                ) {
-                    i += 1;
-                    break;
-                }
-                codeLines.push(candidate);
-                i += 1;
+    for (const token of tokens) {
+        switch (token.type) {
+            case "space":
+            case "def":
+                break;
+            case "heading": {
+                const t = token as Tokens.Heading;
+                const depth = Math.min(6, Math.max(1, t.depth)) as
+                    | 1
+                    | 2
+                    | 3
+                    | 4
+                    | 5
+                    | 6;
+                blocks.push({
+                    type: "heading",
+                    depth,
+                    children: convertInlineTokens(t.tokens),
+                });
+                break;
             }
-            blocks.push({
-                type: "code",
-                language,
-                value: codeLines.join("\n"),
-            });
-            continue;
-        }
-
-        // ATX Heading
-        const headingMatch = HEADING_RE.exec(line);
-        if (headingMatch) {
-            const depth = Math.min(6, Math.max(1, headingMatch[1]!.length)) as
-                | 1
-                | 2
-                | 3
-                | 4
-                | 5
-                | 6;
-            blocks.push({
-                type: "heading",
-                depth,
-                children: parseMarkdownInline(headingMatch[2]!),
-            });
-            i += 1;
-            continue;
-        }
-
-        // Horizontal rule
-        if (HR_RE.test(line.trim())) {
-            blocks.push({ type: "hr" });
-            i += 1;
-            continue;
-        }
-
-        // Blockquote
-        if (BLOCKQUOTE_RE.test(line)) {
-            const quoteLines: string[] = [];
-            while (i < lines.length) {
-                const match = BLOCKQUOTE_RE.exec(lines[i]!);
-                if (!match) break;
-                quoteLines.push(match[1]!);
-                i += 1;
+            case "paragraph": {
+                const t = token as Tokens.Paragraph;
+                blocks.push({
+                    type: "paragraph",
+                    children: convertInlineTokens(t.tokens),
+                });
+                break;
             }
-            blocks.push({
-                type: "blockquote",
-                children: parseMarkdown(quoteLines.join("\n")),
-            });
-            continue;
-        }
-
-        // GFM Table
-        if (
-            line.includes("|") &&
-            i + 1 < lines.length &&
-            TABLE_SEP_RE.test(lines[i + 1]!)
-        ) {
-            const headers = splitTableRow(line).map((cell) =>
-                parseMarkdownInline(cell),
-            );
-            i += 2;
-            const rows: (readonly MarkdownInline[])[][] = [];
-            while (i < lines.length) {
-                const rowLine = lines[i]!;
-                if (rowLine.trim().length === 0 || !rowLine.includes("|")) {
-                    break;
-                }
-                rows.push(
-                    splitTableRow(rowLine).map((cell) =>
-                        parseMarkdownInline(cell),
+            case "text": {
+                const t = token as Tokens.Text;
+                const children =
+                    t.tokens && t.tokens.length > 0
+                        ? convertInlineTokens(t.tokens)
+                        : [{ type: "text" as const, value: t.text }];
+                blocks.push({ type: "paragraph", children });
+                break;
+            }
+            case "code": {
+                const t = token as Tokens.Code;
+                const language = t.lang?.trim() || undefined;
+                blocks.push({
+                    type: "code",
+                    language,
+                    value: t.text,
+                });
+                break;
+            }
+            case "blockquote": {
+                const t = token as Tokens.Blockquote;
+                blocks.push({
+                    type: "blockquote",
+                    children: convertBlockTokens(t.tokens),
+                });
+                break;
+            }
+            case "list": {
+                const t = token as Tokens.List;
+                blocks.push({
+                    type: "list",
+                    ordered: t.ordered,
+                    items: t.items.map((item) =>
+                        convertBlockTokens(item.tokens),
                     ),
-                );
-                i += 1;
+                });
+                break;
             }
-            blocks.push({ type: "table", headers, rows });
-            continue;
-        }
-
-        // Unordered or ordered list
-        const ulMatch = UL_ITEM_RE.exec(line);
-        const olMatch = ulMatch ? null : OL_ITEM_RE.exec(line);
-        if (ulMatch || olMatch) {
-            const ordered = olMatch !== null;
-            const itemRe = ordered ? OL_ITEM_RE : UL_ITEM_RE;
-            const items: (readonly MarkdownBlock[])[] = [];
-
-            while (i < lines.length) {
-                const match = itemRe.exec(lines[i]!);
-                if (!match) break;
-                const itemLines: string[] = [match[2]!];
-                i += 1;
-                while (i < lines.length) {
-                    const nextLine = lines[i]!;
-                    if (nextLine.trim().length === 0) break;
-                    if (itemRe.test(nextLine)) break;
-                    if (
-                        (ordered ? UL_ITEM_RE : OL_ITEM_RE).test(nextLine) &&
-                        !nextLine.startsWith("  ")
-                    ) {
-                        break;
-                    }
-                    if (isBlockStart(lines, i) && !nextLine.startsWith("  ")) {
-                        break;
-                    }
-                    itemLines.push(nextLine.replace(/^\s{1,4}/, ""));
-                    i += 1;
+            case "table": {
+                const t = token as Tokens.Table;
+                blocks.push({
+                    type: "table",
+                    headers: t.header.map((cell) =>
+                        convertInlineTokens(cell.tokens),
+                    ),
+                    rows: t.rows.map((row) =>
+                        row.map((cell) => convertInlineTokens(cell.tokens)),
+                    ),
+                });
+                break;
+            }
+            case "hr": {
+                blocks.push({ type: "hr" });
+                break;
+            }
+            case "html": {
+                const t = token as Tokens.HTML;
+                const trimmed = t.text.trim();
+                if (trimmed.length > 0) {
+                    blocks.push({
+                        type: "paragraph",
+                        children: [{ type: "text", value: trimmed }],
+                    });
                 }
-                items.push(parseMarkdown(itemLines.join("\n")));
+                break;
             }
-
-            blocks.push({ type: "list", ordered, items });
-            continue;
+            default: {
+                if ("raw" in token && typeof token.raw === "string") {
+                    const trimmed = token.raw.trim();
+                    if (trimmed.length > 0) {
+                        blocks.push({
+                            type: "paragraph",
+                            children: [{ type: "text", value: trimmed }],
+                        });
+                    }
+                }
+                break;
+            }
         }
-
-        // Paragraph
-        const paraLines: string[] = [line];
-        i += 1;
-        while (i < lines.length && !isBlockStart(lines, i)) {
-            paraLines.push(lines[i]!);
-            i += 1;
-        }
-        blocks.push({
-            type: "paragraph",
-            children: parseMarkdownInline(paraLines.join("\n")),
-        });
     }
 
     return blocks;
+}
+
+/**
+ * Parses inline Markdown syntax via `marked`'s GFM lexer into a safe AST
+ * without HTML injection or throwing on partial streaming tokens.
+ */
+export function parseMarkdownInline(source: string): readonly MarkdownInline[] {
+    if (source.length === 0) return [];
+    return convertInlineTokens(Lexer.lexInline(source, MARKED_OPTIONS));
+}
+
+/**
+ * Parses a CommonMark + GFM Markdown document (including partial/streaming LLM
+ * output) via `marked.lexer()` into a framework-agnostic block AST suitable for
+ * rendering with MDX components.
+ */
+export function parseMarkdown(source: string): readonly MarkdownBlock[] {
+    if (source.trim().length === 0) return [];
+    return convertBlockTokens(markedInstance.lexer(source));
 }

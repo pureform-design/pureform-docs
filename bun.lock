@@ -185,6 +185,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@pureform-mdx/core": "catalog:",
+        "marked": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -609,6 +610,7 @@
     "eslint-plugin-solid": "^0.20.1",
     "jsdom": "^31.3.0",
     "lucide": "^0.562.0",
+    "marked": "^18.4.2",
     "minisearch": "^7.2.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
@@ -1949,6 +1951,8 @@
     "markdown-extensions": ["markdown-extensions@2.0.0", "", {}, "sha512-o5vL7aDWatOTX8LzaS1WMoaoxIiLRQJuIKKe2wAw6IeULDHaqbiqiggmx+pKvZDb1Sj+pE46Sn1T7lCqfFtg1Q=="],
 
     "markdown-table": ["markdown-table@3.1.0", "", {}, "sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw=="],
+
+    "marked": ["marked@18.4.2", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ=="],
 
     "math-intrinsics": ["math-intrinsics@1.1.0", "", {}, "sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g=="],
 

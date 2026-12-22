@@ -110,4 +110,57 @@ describe("parseMarkdown", () => {
             },
         ]);
     });
+
+    it("supports CommonMark nested lists, reference links, and treats raw HTML as plain text", () => {
+        const blocks = parseMarkdown(
+            [
+                "- Parent",
+                "  - Child",
+                "",
+                "See [Pureform Docs][docs] and <script>alert(1)</script>.",
+                "",
+                "[docs]: https://example.com/docs",
+            ].join("\n"),
+        );
+
+        expect(blocks[0]).toEqual({
+            type: "list",
+            ordered: false,
+            items: [
+                [
+                    {
+                        type: "paragraph",
+                        children: [{ type: "text", value: "Parent" }],
+                    },
+                    {
+                        type: "list",
+                        ordered: false,
+                        items: [
+                            [
+                                {
+                                    type: "paragraph",
+                                    children: [
+                                        { type: "text", value: "Child" },
+                                    ],
+                                },
+                            ],
+                        ],
+                    },
+                ],
+            ],
+        });
+
+        expect(blocks[1]).toEqual({
+            type: "paragraph",
+            children: [
+                { type: "text", value: "See " },
+                {
+                    type: "link",
+                    href: "https://example.com/docs",
+                    children: [{ type: "text", value: "Pureform Docs" }],
+                },
+                { type: "text", value: " and <script>alert(1)</script>." },
+            ],
+        });
+    });
 });

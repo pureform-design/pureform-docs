@@ -29,6 +29,7 @@
     },
     "dependencies": {
         "@pureform-mdx/core": "catalog:",
+        "marked": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
