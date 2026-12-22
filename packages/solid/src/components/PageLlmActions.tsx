@@ -103,15 +103,15 @@ export function PageLlmActions(props: PageLlmActionsProps): JSX.Element {
                 }
                 onClick={() => void handleCopy()}
             />
-            <For each={providerLinks()}>
+            <For each={providerLinks()} keyed={(provider) => provider.id}>
                 {(provider) => (
                     <a
-                        href={provider.href}
+                        href={provider().href}
                         target="_blank"
                         rel="noopener noreferrer"
                         class={slots().link}
                     >
-                        <span>{provider.label}</span>
+                        <span>{provider().label}</span>
                         <LucideIcon icon={ExternalLink} size={12} />
                     </a>
                 )}

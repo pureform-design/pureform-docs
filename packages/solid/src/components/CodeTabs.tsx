@@ -47,7 +47,7 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
     const items = createMemo(() => props.items);
     const itemValues = createMemo(() => items().map((item) => item.value));
 
-    const [internalValue, setInternalValue] = createSignal(
+    const [internalValue, setInternalValue] = createSignal(() =>
         resolveInitialSyncedTab(
             itemValues(),
             props.defaultValue,
@@ -56,15 +56,19 @@ export function CodeTabs(props: CodeTabsProps): JSX.Element {
     );
 
     createEffect(
-        () => props.groupId,
-        (groupId) => {
-            if (!groupId || props.value !== undefined) return;
+        () => ({
+            groupId: props.groupId,
+            controlled: props.value !== undefined,
+            values: itemValues(),
+        }),
+        ({ groupId, controlled, values }) => {
+            if (!groupId || controlled) return;
             const saved = readSyncedTab(groupId);
-            if (saved && itemValues().includes(saved)) {
+            if (saved && values.includes(saved)) {
                 setInternalValue(saved);
             }
             return subscribeSyncedTab(groupId, (next) => {
-                if (itemValues().includes(next)) {
+                if (values.includes(next)) {
                     setInternalValue(next);
                 }
             });

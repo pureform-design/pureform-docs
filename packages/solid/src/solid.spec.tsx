@@ -1286,4 +1286,69 @@ describe("@pureform-docs/solid", () => {
         expect(screen.getByText("Item one")).toBeTruthy();
         expect(screen.getByText("Item two")).toBeTruthy();
     });
+
+    it("preserves Breadcrumbs DOM nodes across sibling navigations without recreating rows", async () => {
+        const source = createDocsSource({
+            baseUrl: "/docs",
+            pages: [
+                {
+                    filePath: "guides/index.mdx",
+                    frontmatter: { title: "Guides" },
+                    toc: [],
+                    markdown: "# Guides",
+                    load: noopLoad,
+                },
+                {
+                    filePath: "guides/routing.mdx",
+                    frontmatter: { title: "Routing" },
+                    toc: [],
+                    markdown: "# Routing",
+                    load: noopLoad,
+                },
+                {
+                    filePath: "guides/theming.mdx",
+                    frontmatter: { title: "Theming" },
+                    toc: [],
+                    markdown: "# Theming",
+                    load: noopLoad,
+                },
+            ],
+            metas: [
+                {
+                    filePath: "guides/meta.json",
+                    data: { title: "Guides", pages: ["routing", "theming"] },
+                },
+            ],
+        });
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsPage title="Routing">
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+        const parentLinkBefore = nav.querySelector("a");
+        const currentSpanBefore = nav.querySelector('[data-current="true"]');
+        expect(parentLinkBefore?.textContent).toBe("Guides");
+        expect(currentSpanBefore?.textContent).toBe("Routing");
+
+        adapter.useNavigate()("/docs/guides/theming");
+
+        await waitFor(() => {
+            expect(
+                nav.querySelector('[data-current="true"]')?.textContent,
+            ).toBe("Theming");
+        });
+
+        expect(nav.querySelector("a")).toBe(parentLinkBefore);
+        expect(nav.querySelector('[data-current="true"]')).toBe(
+            currentSpanBefore,
+        );
+    });
 });

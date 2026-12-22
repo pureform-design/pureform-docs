@@ -5,7 +5,7 @@ import { Button } from "@pureform/solid/button";
 import { IconButton } from "@pureform/solid/icon-button";
 import { SideSheet } from "@pureform/solid/side-sheet";
 import type { JSX } from "@solidjs/web";
-import { Menu, Search, Sparkles } from "lucide";
+import { Menu, Search, Sparkles, X } from "lucide";
 import { createEffect, createSignal, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
@@ -121,14 +121,30 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                 </AppBar.Trailing>
             </AppBar.Root>
 
-            <SideSheet
+            <SideSheet.Root
                 side="start"
                 open={sidebarOpen()}
                 onOpenChange={(details) => setSidebarOpen(details.open)}
-                headline={props.title ?? ctx.tree().name}
-                closeLabel="Close navigation"
-                body={<SidebarNav />}
-            />
+            >
+                <SideSheet.Backdrop />
+                <SideSheet.Positioner>
+                    <SideSheet.Content>
+                        <SideSheet.Header>
+                            <SideSheet.Headline>
+                                {props.title ?? ctx.tree().name}
+                            </SideSheet.Headline>
+                            <SideSheet.CloseTrigger
+                                as={IconButton}
+                                aria-label="Close navigation"
+                                icon={<LucideIcon icon={X} size={20} />}
+                            />
+                        </SideSheet.Header>
+                        <SideSheet.Body>
+                            <SidebarNav />
+                        </SideSheet.Body>
+                    </SideSheet.Content>
+                </SideSheet.Positioner>
+            </SideSheet.Root>
 
             <div class={slots().body}>
                 <Sidebar />

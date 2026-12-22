@@ -31,10 +31,10 @@ export function Breadcrumbs(props: BreadcrumbsProps): JSX.Element {
     return (
         <Show when={items().length > 1}>
             <nav aria-label="Breadcrumb" class={slots().root}>
-                <For each={items()}>
+                <For each={items()} keyed={false}>
                     {(item, idx) => (
                         <>
-                            <Show when={idx() > 0}>
+                            <Show when={idx > 0}>
                                 <span
                                     aria-hidden="true"
                                     class={slots().separator}
@@ -43,23 +43,29 @@ export function Breadcrumbs(props: BreadcrumbsProps): JSX.Element {
                                 </span>
                             </Show>
                             <Show
-                                when={item.url && idx() < items().length - 1}
+                                when={
+                                    idx < items().length - 1
+                                        ? item().url
+                                        : undefined
+                                }
                                 fallback={
                                     <span
                                         class={slots().current}
                                         data-current={
-                                            idx() === items().length - 1
+                                            idx === items().length - 1
                                                 ? "true"
                                                 : undefined
                                         }
                                     >
-                                        {item.name}
+                                        {item().name}
                                     </span>
                                 }
                             >
-                                <Link href={item.url!} class={slots().link}>
-                                    {item.name}
-                                </Link>
+                                {(url) => (
+                                    <Link href={url()} class={slots().link}>
+                                        {item().name}
+                                    </Link>
+                                )}
                             </Show>
                         </>
                     )}

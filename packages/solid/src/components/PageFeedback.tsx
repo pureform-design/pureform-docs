@@ -42,8 +42,12 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
     const [submitted, setSubmitted] = createSignal(false);
     const [submitting, setSubmitting] = createSignal(false);
 
-    let previousResetKey = resetKey();
+    let previousResetKey: string | undefined;
     createEffect(resetKey, (nextResetKey) => {
+        if (previousResetKey === undefined) {
+            previousResetKey = nextResetKey;
+            return;
+        }
         if (nextResetKey === previousResetKey) return;
         previousResetKey = nextResetKey;
         setHelpful(undefined);

@@ -1,8 +1,9 @@
 import type { TocEntry } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
+import { IconButton } from "@pureform/solid/icon-button";
 import { SideSheet } from "@pureform/solid/side-sheet";
 import type { JSX } from "@solidjs/web";
-import { List } from "lucide";
+import { List, X } from "lucide";
 import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { useDocsSlots } from "../styling.js";
@@ -92,13 +93,13 @@ function TocContent(props: TocContentProps): JSX.Element {
                 />
             </div>
             <ul class={props.slots.list}>
-                <For each={props.items}>
+                <For each={props.items} keyed={false}>
                     {(item) => {
-                        const isActive = () => props.activeId === item.id;
+                        const isActive = () => props.activeId === item().id;
                         return (
                             <li
                                 style={{
-                                    "padding-left": `${Math.max(0, item.depth - 2) * 0.75 + 0.75}rem`,
+                                    "padding-left": `${Math.max(0, item().depth - 2) * 0.75 + 0.75}rem`,
                                     "border-inline-start": isActive()
                                         ? "2px solid currentColor"
                                         : undefined,
@@ -108,7 +109,7 @@ function TocContent(props: TocContentProps): JSX.Element {
                                 }}
                             >
                                 <a
-                                    href={`#${item.id}`}
+                                    href={`#${item().id}`}
                                     class={props.slots.link}
                                     data-active={
                                         isActive() ? "true" : undefined
@@ -118,7 +119,7 @@ function TocContent(props: TocContentProps): JSX.Element {
                                     }
                                     onClick={props.onSelect}
                                 >
-                                    {item.title}
+                                    {item().title}
                                 </a>
                             </li>
                         );
@@ -132,7 +133,7 @@ function TocContent(props: TocContentProps): JSX.Element {
 export function Toc(props: TocProps): JSX.Element {
     const slots = useDocsSlots("docsToc", TOC_SLOTS);
     const [activeId, setActiveId] = createSignal<string | undefined>(
-        props.items[0]?.id,
+        () => props.items[0]?.id,
     );
     const [progress, setProgress] = createSignal(0);
     const [sheetOpen, setSheetOpen] = createSignal(false);
@@ -224,25 +225,37 @@ export function Toc(props: TocProps): JSX.Element {
                 <LucideIcon icon={List} size={20} />
             </button>
 
-            <SideSheet
+            <SideSheet.Root
                 side="end"
                 open={sheetOpen()}
                 onOpenChange={(details) => setSheetOpen(details.open)}
-                headline={heading()}
-                closeLabel="Close table of contents"
-                body={
-                    <div class={slots().sheetBody}>
-                        <TocContent
-                            items={props.items}
-                            activeId={activeId()}
-                            progressPercent={progressPercent()}
-                            title="Reading progress"
-                            slots={slots()}
-                            onSelect={() => setSheetOpen(false)}
-                        />
-                    </div>
-                }
-            />
+            >
+                <SideSheet.Backdrop />
+                <SideSheet.Positioner>
+                    <SideSheet.Content>
+                        <SideSheet.Header>
+                            <SideSheet.Headline>{heading()}</SideSheet.Headline>
+                            <SideSheet.CloseTrigger
+                                as={IconButton}
+                                aria-label="Close table of contents"
+                                icon={<LucideIcon icon={X} size={20} />}
+                            />
+                        </SideSheet.Header>
+                        <SideSheet.Body>
+                            <div class={slots().sheetBody}>
+                                <TocContent
+                                    items={props.items}
+                                    activeId={activeId()}
+                                    progressPercent={progressPercent()}
+                                    title="Reading progress"
+                                    slots={slots()}
+                                    onSelect={() => setSheetOpen(false)}
+                                />
+                            </div>
+                        </SideSheet.Body>
+                    </SideSheet.Content>
+                </SideSheet.Positioner>
+            </SideSheet.Root>
         </Show>
     );
 }
