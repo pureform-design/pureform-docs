@@ -537,6 +537,7 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                 onOpenChange={(details) => setOpen(details.open)}
                 headline={props.title ?? "Ask Docs AI"}
                 closeLabel="Close AI assistant"
+                tokens={{ width: "min(560px, 100vw)" }}
                 body={
                     <div className={slots.body}>
                         {runtimeBadge ||

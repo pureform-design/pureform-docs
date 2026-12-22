@@ -538,6 +538,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                 onOpenChange={(details) => setOpen(details.open)}
                 headline={props.title ?? "Ask Docs AI"}
                 closeLabel="Close AI assistant"
+                tokens={{ width: "min(560px, 100vw)" }}
                 body={
                     <div class={slots().body}>
                         <Show
