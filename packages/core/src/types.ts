@@ -147,6 +147,7 @@ export interface DocsPage<TModule = unknown> {
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
     readonly ogImage?: string | undefined;
+    readonly raw?: string | undefined;
 }
 
 export interface DocsSourceInput<TModule = unknown> {
