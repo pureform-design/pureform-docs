@@ -97,6 +97,7 @@ export const DOCS_COMPONENT_NAMES = [
     "docsFeedback",
     "docsPageActions",
     "docsAskAi",
+    "docsTypeTable",
 ] as const;
 
 export type DocsComponentName = (typeof DOCS_COMPONENT_NAMES)[number];
@@ -1111,6 +1112,90 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
     });
 }
 
+const MONOSPACE_FONT = literal(
+    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+);
+
+export function createDocsTypeTable(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsTypeTable",
+        slots: [
+            "root",
+            "header",
+            "title",
+            "scroll",
+            "prop",
+            "required",
+            "type",
+            "defaultValue",
+            "deprecated",
+            "deprecatedNote",
+        ],
+        recipe: {
+            base: {
+                root: {
+                    marginBlockStart: helpers.spacing("4"),
+                    marginBlockEnd: helpers.spacing("4"),
+                    borderWidth: px(1),
+                    borderStyle: solid,
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("medium"),
+                    overflow: hidden,
+                    backgroundColor: helpers.sys("surface"),
+                },
+                header: {
+                    display: flex,
+                    alignItems: center,
+                    justifyContent: spaceBetween,
+                    gap: helpers.spacing("2"),
+                    ...padBlock(helpers.spacing("3")),
+                    ...padInline(helpers.spacing("4")),
+                    backgroundColor: helpers.sys("surfaceContainerLow"),
+                    borderStyle: solid,
+                    borderWidth: px(0),
+                    borderBlockEndWidth: px(1),
+                    borderBlockEndColor: helpers.sys("outlineVariant"),
+                },
+                title: {
+                    ...marginZero,
+                    textStyle: helpers.textStyle("titleSmall"),
+                    fontFamily: MONOSPACE_FONT,
+                    fontWeight: unitless(600),
+                    color: helpers.sys("onSurface"),
+                },
+                scroll: {
+                    overflow: auto,
+                    width: pct(100),
+                },
+                prop: {
+                    fontFamily: MONOSPACE_FONT,
+                    fontWeight: unitless(600),
+                    color: helpers.sys("onSurface"),
+                },
+                required: {
+                    color: helpers.sys("error"),
+                    marginInlineStart: px(2),
+                    fontWeight: unitless(600),
+                },
+                type: {
+                    fontFamily: MONOSPACE_FONT,
+                    color: helpers.sys("primary"),
+                },
+                defaultValue: {
+                    fontFamily: MONOSPACE_FONT,
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+                deprecated: {
+                    marginInlineStart: helpers.spacing("2"),
+                },
+                deprecatedNote: {
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+            },
+        },
+    });
+}
+
 /**
  * Returns all pureform-docs custom components, ready to spread into
  * `pureform({ components: ({ defaults, helpers }) => ({ ...defaults, ...docsComponents(helpers) }) })`.
@@ -1133,5 +1218,6 @@ export function docsComponents(
         docsFeedback: createDocsFeedback(helpers),
         docsPageActions: createDocsPageActions(helpers),
         docsAskAi: createDocsAskAi(helpers),
+        docsTypeTable: createDocsTypeTable(helpers),
     };
 }
