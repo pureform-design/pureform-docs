@@ -45,9 +45,11 @@
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform/bundler": "catalog:",
         "@pureform/cli": "catalog:",
+        "@solidjs/prerender": "catalog:",
         "@solidjs/vite-plugin": "catalog:",
         "@tanstack/router-plugin": "catalog:",
         "@types/node": "catalog:",
+        "prerender-crawler": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:"
     }

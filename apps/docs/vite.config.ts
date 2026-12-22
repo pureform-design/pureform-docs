@@ -1,8 +1,10 @@
 import pandacss from "@pandacss/vite";
 import { pureformDocs } from "@pureform-docs/vite";
 import pureform from "@pureform/bundler/vite";
+import { serverFunctions } from "@solidjs/prerender/integration";
 import solid from "@solidjs/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { prerender } from "prerender-crawler/vite";
 import { defineConfig } from "vite";
 
 import { codegen } from "./pureform.codegen.ts";
@@ -50,7 +52,12 @@ export default defineConfig({
                 renderMode: "async",
                 nodeServer: true,
             },
-            ssr: process.env.VITE_SSR === "true",
+            ssr: true,
+            serverFunctions: true,
+        }),
+        prerender({
+            mode: "static",
+            integrations: [serverFunctions()],
         }),
     ],
     resolve: {
