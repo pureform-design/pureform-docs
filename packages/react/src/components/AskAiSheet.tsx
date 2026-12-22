@@ -6,6 +6,7 @@ import type {
     AskAiClientMetadata,
     AskAiClientStatus,
     AskAiMessage,
+    AskAiModelOption,
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Button } from "@pureform/react/button";
@@ -15,7 +16,15 @@ import { Select } from "@pureform/react/select";
 import { SideSheet } from "@pureform/react/side-sheet";
 import { Text } from "@pureform/react/text";
 import { TextArea } from "@pureform/react/text-area";
-import { Download, Send, Sparkles, Square, Trash2, X } from "lucide";
+import {
+    ChevronDown,
+    Download,
+    Send,
+    Sparkles,
+    Square,
+    Trash2,
+    X,
+} from "lucide";
 import {
     useCallback,
     useEffect,
@@ -34,6 +43,8 @@ const ASK_AI_SLOTS = {
     headerMeta: "pf-docs-ask-ai-header-meta",
     runtimeBadge: "pf-docs-ask-ai-runtime-badge",
     modelSelect: "pf-docs-ask-ai-model-select",
+    modelOption: "pf-docs-ask-ai-model-option",
+    modelOptionSubtitle: "pf-docs-ask-ai-model-option-subtitle",
     statusCard: "pf-docs-ask-ai-status-card",
     statusTitle: "pf-docs-ask-ai-status-title",
     statusDetail: "pf-docs-ask-ai-status-detail",
@@ -129,6 +140,9 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
     const [status, setStatus] = useState<SheetClientStatus>({
         state: "ready",
     });
+    const [models, setModels] = useState<readonly AskAiModelOption[]>(
+        () => client?.models ?? [],
+    );
     const [selectedModel, setSelectedModel] = useState<string | undefined>(
         () => client?.getSelectedModel?.() ?? client?.models?.[0]?.id,
     );
@@ -188,10 +202,32 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
     );
 
     useEffect(() => {
-        if (!client) return;
-        setSelectedModel(client.getSelectedModel?.() ?? client.models?.[0]?.id);
+        if (!client) {
+            setModels([]);
+            return;
+        }
+        const initialModels = client.models ?? [];
+        setModels(initialModels);
+        setSelectedModel(client.getSelectedModel?.() ?? initialModels[0]?.id);
         if (!isOpen || preparing) return;
         let cancelled = false;
+        if (client.getModels) {
+            const resolved = client.getModels();
+            const applyModels = (next: readonly AskAiModelOption[]) => {
+                if (cancelled) return;
+                setModels(next);
+                setSelectedModel(
+                    client.getSelectedModel?.() ??
+                        next.find((m) => !m.disabled)?.id ??
+                        next[0]?.id,
+                );
+            };
+            if (isPromiseLike(resolved)) {
+                void resolved.then(applyModels).catch(() => {});
+            } else {
+                applyModels(resolved);
+            }
+        }
         refreshStatus(client, () => cancelled);
         return () => {
             cancelled = true;
@@ -431,7 +467,7 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
         }
 
         if (status.state === "needs-download") {
-            const activeModelOption = client.models?.find(
+            const activeModelOption = models.find(
                 (model) => model.id === selectedModel,
             );
             const downloadSize =
@@ -575,31 +611,28 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                 tokens={{ width: "min(560px, 100vw)" }}
                 body={
                     <div className={slots.body}>
-                        {runtimeBadge ||
-                        (client.models && client.models.length > 1) ? (
+                        {runtimeBadge || models.length > 1 ? (
                             <div className={slots.headerMeta}>
                                 {runtimeBadge ? (
                                     <div className={slots.runtimeBadge}>
                                         {runtimeBadge}
                                     </div>
                                 ) : null}
-                                {client.models && client.models.length > 1 ? (
+                                {models.length > 1 ? (
                                     <div className={slots.modelSelect}>
-                                        <Select
-                                            label="Model"
+                                        <Select.Root
                                             variant="outlined"
                                             positioning={{ strategy: "fixed" }}
-                                            items={client.models.map(
-                                                (model) => ({
-                                                    value: model.id,
-                                                    label: model.downloadSize
-                                                        ? `${model.label} (${model.downloadSize})`
-                                                        : model.label,
-                                                }),
-                                            )}
+                                            items={models.map((model) => ({
+                                                value: model.id,
+                                                label: model.label,
+                                                ...(model.disabled
+                                                    ? { disabled: true }
+                                                    : {}),
+                                            }))}
                                             value={
                                                 selectedModel ??
-                                                client.models[0]?.id ??
+                                                models[0]?.id ??
                                                 null
                                             }
                                             disabled={streaming || preparing}
@@ -610,7 +643,65 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                                                     );
                                                 }
                                             }}
-                                        />
+                                        >
+                                            <Select.Container>
+                                                <Select.Input />
+                                                <Select.Label>
+                                                    Model
+                                                </Select.Label>
+                                                <Select.TrailingIcon>
+                                                    <LucideIcon
+                                                        icon={ChevronDown}
+                                                        size={18}
+                                                    />
+                                                </Select.TrailingIcon>
+                                            </Select.Container>
+                                            <Select.HiddenSelect />
+                                            <Select.Positioner>
+                                                <Select.Content>
+                                                    {models.map((model) => (
+                                                        <Select.Item
+                                                            key={model.id}
+                                                            item={{
+                                                                value: model.id,
+                                                                label: model.label,
+                                                                ...(model.disabled
+                                                                    ? {
+                                                                          disabled: true,
+                                                                      }
+                                                                    : {}),
+                                                            }}
+                                                        >
+                                                            <Select.ItemLabel>
+                                                                <span
+                                                                    className={
+                                                                        slots.modelOption
+                                                                    }
+                                                                >
+                                                                    <span>
+                                                                        {
+                                                                            model.label
+                                                                        }
+                                                                    </span>
+                                                                    {model.disabled &&
+                                                                    model.disabledReason ? (
+                                                                        <span
+                                                                            className={
+                                                                                slots.modelOptionSubtitle
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                model.disabledReason
+                                                                            }
+                                                                        </span>
+                                                                    ) : null}
+                                                                </span>
+                                                            </Select.ItemLabel>
+                                                        </Select.Item>
+                                                    ))}
+                                                </Select.Content>
+                                            </Select.Positioner>
+                                        </Select.Root>
                                     </div>
                                 ) : null}
                             </div>

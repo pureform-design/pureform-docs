@@ -857,11 +857,21 @@ describe("@pureform-docs/react", () => {
                     id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
                     label: "Qwen 2.5 0.5B",
                     downloadSize: "~380 MB",
+                    requiredFeatures: [],
                 },
                 {
                     id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
                     label: "Qwen 2.5 1.5B",
                     downloadSize: "~1.0 GB",
+                    requiredFeatures: [],
+                },
+                {
+                    id: "Llama-3.2-1B-Instruct-q4f16_1-MLC",
+                    label: "Llama 3.2 1B (FP16)",
+                    downloadSize: "~700 MB",
+                    requiredFeatures: ["shader-f16"],
+                    disabled: true,
+                    disabledReason: "Requires WebGPU shader-f16",
                 },
             ],
             getSelectedModel: () => selected,
@@ -906,19 +916,24 @@ describe("@pureform-docs/react", () => {
             Element.prototype.scrollTo = () => {};
         }
 
-        const modelSelect = await screen.findByRole("combobox", {
+        const modelSelect = (await screen.findByRole("combobox", {
             name: "Model",
-        });
+        })) as HTMLInputElement;
+        expect(modelSelect.value).toBe("Qwen 2.5 0.5B");
         fireEvent.click(modelSelect);
+        expect(
+            await screen.findByText("Requires WebGPU shader-f16"),
+        ).toBeTruthy();
         fireEvent.click(
             await screen.findByRole("option", {
-                name: "Qwen 2.5 1.5B (~1.0 GB)",
+                name: "Qwen 2.5 1.5B",
             }),
         );
         await waitFor(() => {
             expect(selectModel).toHaveBeenCalledWith(
                 "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
             );
+            expect(modelSelect.value).toBe("Qwen 2.5 1.5B");
             expect(screen.getByText("Download size: ~1.0 GB")).toBeTruthy();
         });
 

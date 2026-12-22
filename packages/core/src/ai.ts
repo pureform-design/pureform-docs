@@ -78,12 +78,18 @@ export interface AskAiPrepareOptions {
 export interface AskAiModelOption {
     /** Stable model identifier (e.g. `"Qwen2.5-0.5B-Instruct-q4f16_1-MLC"`). */
     readonly id: string;
-    /** Human-readable label shown in the model selector. */
+    /** Human-readable display name shown in the model selector. */
     readonly label: string;
     /** Optional short description or trade-off note. */
     readonly description?: string | undefined;
     /** Optional human-readable download size hint (e.g. `"~380 MB"`). */
     readonly downloadSize?: string | undefined;
+    /** Runtime features required by this model (e.g. `["shader-f16"]`). */
+    readonly requiredFeatures?: readonly string[] | undefined;
+    /** Whether this model is disabled in the current runtime environment. */
+    readonly disabled?: boolean | undefined;
+    /** Optional subtitle explaining why this model is disabled. */
+    readonly disabledReason?: string | undefined;
 }
 
 export interface AskAiClient {
@@ -91,6 +97,14 @@ export interface AskAiClient {
     readonly metadata?: AskAiClientMetadata | undefined;
     /** Optional list of selectable models exposed by this client. */
     readonly models?: readonly AskAiModelOption[] | undefined;
+    /**
+     * Resolve selectable models with runtime capability checks applied
+     * (e.g. marking models whose `requirements` are missing as `disabled` with
+     * a `disabledReason`). Falls back to `models` when omitted.
+     */
+    getModels?():
+        | Promise<readonly AskAiModelOption[]>
+        | readonly AskAiModelOption[];
     /** Return the currently selected model ID when `models` is provided. */
     getSelectedModel?(): string | undefined;
     /**

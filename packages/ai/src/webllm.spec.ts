@@ -212,4 +212,88 @@ describe("createWebLlmAskAiClient", () => {
         expect(await unsupportedClient.isSupported?.()).toBe(false);
         expect(loadModule).not.toHaveBeenCalled();
     });
+
+    it("replaces default FP16 models with supported FP32 counterparts when shader-f16 is unavailable", async () => {
+        const fake = createFakeWebLlm();
+        const client = createWebLlmAskAiClient({
+            checkWebGpu: () => true,
+            checkShaderF16: () => false,
+            loadModule: async () => fake.module,
+        });
+
+        const resolved = await client.getModels?.();
+        expect(resolved?.map((m) => m.id)).toEqual([
+            "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
+            "SmolLM2-360M-Instruct-q4f32_1-MLC",
+            "Llama-3.2-1B-Instruct-q4f32_1-MLC",
+            "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
+        ]);
+        expect(resolved?.every((m) => !m.disabled)).toBe(true);
+        expect(client.getSelectedModel?.()).toBe(
+            "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
+        );
+
+        await client.prepare?.();
+
+        expect(fake.CreateMLCEngine).toHaveBeenCalledWith(
+            "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
+            expect.any(Object),
+        );
+        expect(await client.getStatus?.()).toEqual({ state: "ready" });
+
+        await client.selectModel?.("SmolLM2-360M-Instruct-q4f32_1-MLC");
+        await client.prepare?.();
+
+        expect(fake.reload).toHaveBeenCalledWith(
+            "SmolLM2-360M-Instruct-q4f32_1-MLC",
+        );
+    });
+
+    it("keeps user-provided models as-is without replacement, disabling entries with unmet requiredFeatures", async () => {
+        const fake = createFakeWebLlm();
+        const client = createWebLlmAskAiClient({
+            models: [
+                {
+                    id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+                    label: "Qwen 2.5 0.5B (FP16)",
+                    downloadSize: "~380 MB",
+                    requiredFeatures: ["shader-f16"],
+                },
+                {
+                    id: "SmolLM2-360M-Instruct-q4f32_1-MLC",
+                    label: "SmolLM2 360M",
+                    downloadSize: "~250 MB",
+                    requiredFeatures: [],
+                },
+            ],
+            checkWebGpu: () => true,
+            checkFeatures: () => [],
+            loadModule: async () => fake.module,
+        });
+
+        const resolved = await client.getModels?.();
+        expect(resolved).toHaveLength(2);
+        expect(resolved?.[0]).toMatchObject({
+            id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+            disabled: true,
+            disabledReason: "Requires WebGPU shader-f16",
+        });
+        expect(resolved?.[1]).toMatchObject({
+            id: "SmolLM2-360M-Instruct-q4f32_1-MLC",
+        });
+        expect(resolved?.[1]?.disabled).toBeFalsy();
+        expect(client.getSelectedModel?.()).toBe(
+            "SmolLM2-360M-Instruct-q4f32_1-MLC",
+        );
+
+        await expect(
+            client.selectModel?.("Qwen2.5-0.5B-Instruct-q4f16_1-MLC"),
+        ).rejects.toThrow("Requires WebGPU shader-f16");
+
+        await client.prepare?.();
+        expect(fake.CreateMLCEngine).toHaveBeenCalledWith(
+            "SmolLM2-360M-Instruct-q4f32_1-MLC",
+            expect.any(Object),
+        );
+    });
 });

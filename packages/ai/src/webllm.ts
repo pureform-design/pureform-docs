@@ -11,8 +11,11 @@ export const DEFAULT_WEBLLM_MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 
 /**
  * Curated lightweight WebLLM models suitable for fast in-browser docs Q&A on
- * common consumer hardware. Pass a custom `models` array to
- * `createWebLlmAskAiClient` to restrict or expand the selectable models.
+ * common consumer hardware. In default mode, FP16 models are preferred and
+ * automatically replaced with their supported FP32 counterparts when the active
+ * WebGPU adapter lacks `shader-f16`. Pass a custom `models` array to
+ * `createWebLlmAskAiClient` to render your exact list (disabling entries whose
+ * `requiredFeatures` are unavailable).
  */
 export const DEFAULT_WEBLLM_MODELS: readonly AskAiModelOption[] = [
     {
@@ -20,26 +23,61 @@ export const DEFAULT_WEBLLM_MODELS: readonly AskAiModelOption[] = [
         label: "Qwen 2.5 0.5B",
         description: "Fastest default with a compact download.",
         downloadSize: "~380 MB",
+        requiredFeatures: ["shader-f16"],
     },
     {
         id: "SmolLM2-360M-Instruct-q4f16_1-MLC",
         label: "SmolLM2 360M",
         description: "Ultra-lightweight model for low-memory devices.",
         downloadSize: "~250 MB",
+        requiredFeatures: ["shader-f16"],
     },
     {
         id: "Llama-3.2-1B-Instruct-q4f16_1-MLC",
         label: "Llama 3.2 1B",
         description: "Compact 1B model with balanced speed and quality.",
         downloadSize: "~700 MB",
+        requiredFeatures: ["shader-f16"],
     },
     {
         id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
         label: "Qwen 2.5 1.5B",
         description: "Higher quality for documentation Q&A and code.",
         downloadSize: "~1.0 GB",
+        requiredFeatures: ["shader-f16"],
     },
 ];
+
+const DEFAULT_WEBLLM_FALLBACKS: Readonly<Record<string, AskAiModelOption>> = {
+    "Qwen2.5-0.5B-Instruct-q4f16_1-MLC": {
+        id: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC",
+        label: "Qwen 2.5 0.5B",
+        description: "Fastest default with a compact download.",
+        downloadSize: "~380 MB",
+        requiredFeatures: [],
+    },
+    "SmolLM2-360M-Instruct-q4f16_1-MLC": {
+        id: "SmolLM2-360M-Instruct-q4f32_1-MLC",
+        label: "SmolLM2 360M",
+        description: "Ultra-lightweight model for low-memory devices.",
+        downloadSize: "~250 MB",
+        requiredFeatures: [],
+    },
+    "Llama-3.2-1B-Instruct-q4f16_1-MLC": {
+        id: "Llama-3.2-1B-Instruct-q4f32_1-MLC",
+        label: "Llama 3.2 1B",
+        description: "Compact 1B model with balanced speed and quality.",
+        downloadSize: "~700 MB",
+        requiredFeatures: [],
+    },
+    "Qwen2.5-1.5B-Instruct-q4f16_1-MLC": {
+        id: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC",
+        label: "Qwen 2.5 1.5B",
+        description: "Higher quality for documentation Q&A and code.",
+        downloadSize: "~1.0 GB",
+        requiredFeatures: [],
+    },
+};
 
 export interface WebLlmInitProgressReport {
     readonly progress: number;
@@ -82,6 +120,10 @@ export interface WebLlmEngineLike {
     };
 }
 
+export interface WebLlmAppConfigLike {
+    readonly model_list?: readonly { readonly model_id: string }[] | undefined;
+}
+
 export interface WebLlmModuleLike {
     CreateMLCEngine(
         modelId: string,
@@ -93,6 +135,7 @@ export interface WebLlmModuleLike {
         },
     ): Promise<WebLlmEngineLike>;
     hasModelInCache?(modelId: string, appConfig?: unknown): Promise<boolean>;
+    readonly prebuiltAppConfig?: WebLlmAppConfigLike | undefined;
 }
 
 export interface WebLlmAskAiClientOptions {
@@ -135,10 +178,22 @@ export interface WebLlmAskAiClientOptions {
     readonly loadModule?: (() => Promise<WebLlmModuleLike>) | undefined;
     /** Optional WebGPU feature detection override (useful for tests). */
     readonly checkWebGpu?: (() => boolean | Promise<boolean>) | undefined;
+    /** Optional WebGPU `shader-f16` feature detection override (useful for tests). */
+    readonly checkShaderF16?: (() => boolean | Promise<boolean>) | undefined;
+    /** Optional WebGPU adapter feature list override (useful for tests). */
+    readonly checkFeatures?:
+        | (() => Iterable<string> | Promise<Iterable<string>>)
+        | undefined;
+}
+
+interface GpuAdapterLike {
+    readonly features?:
+        | (Iterable<string> & { has(feature: string): boolean })
+        | undefined;
 }
 
 interface NavigatorGpuLike {
-    requestAdapter?(): Promise<unknown>;
+    requestAdapter?(): Promise<GpuAdapterLike | null | undefined>;
 }
 
 /**
@@ -169,6 +224,56 @@ export async function isWebGpuSupported(): Promise<boolean> {
     }
 }
 
+/**
+ * Returns the set of WebGPU feature names exposed by the active GPU adapter
+ * (e.g. `"shader-f16"`). Returns an empty set when WebGPU is unavailable.
+ */
+export async function getWebGpuAdapterFeatures(): Promise<ReadonlySet<string>> {
+    if (!isWebGpuAvailable()) return new Set();
+    const gpu = (navigator as Navigator & { readonly gpu?: NavigatorGpuLike })
+        .gpu;
+    if (!gpu || typeof gpu.requestAdapter !== "function") return new Set();
+    try {
+        const adapter = await gpu.requestAdapter();
+        return adapter?.features ? new Set(adapter.features) : new Set();
+    } catch {
+        return new Set();
+    }
+}
+
+/**
+ * Checks whether the active WebGPU adapter supports the `shader-f16` extension
+ * required by `q*f16_*-MLC` models (`enable f16;` in WGSL).
+ */
+export async function isWebGpuShaderF16Supported(): Promise<boolean> {
+    const features = await getWebGpuAdapterFeatures();
+    return features.has("shader-f16");
+}
+
+const F16_MODEL_PATTERN = /(-q\d+)f16(_\d+-MLC)$/;
+
+/**
+ * Maps a `q*f16_*-MLC` model ID to its `q*f32_*-MLC` fallback when the current
+ * WebGPU adapter does not support `shader-f16`.
+ */
+export function resolveWebLlmModelId(
+    modelId: string,
+    supportsShaderF16: boolean,
+    appConfig?: WebLlmAppConfigLike,
+): string {
+    if (supportsShaderF16 || !F16_MODEL_PATTERN.test(modelId)) {
+        return modelId;
+    }
+    const f32Candidate = modelId.replace(F16_MODEL_PATTERN, "$1f32$2");
+    if (
+        appConfig?.model_list &&
+        !appConfig.model_list.some((entry) => entry.model_id === f32Candidate)
+    ) {
+        return modelId;
+    }
+    return f32Candidate;
+}
+
 function createAbortError(): Error {
     const error = new Error("Model download aborted.");
     error.name = "AbortError";
@@ -183,10 +288,8 @@ function createAbortError(): Error {
 export function createWebLlmAskAiClient(
     options: WebLlmAskAiClientOptions = {},
 ): AskAiClient {
-    const models =
-        options.models && options.models.length > 0
-            ? options.models
-            : DEFAULT_WEBLLM_MODELS;
+    const isCustomModels = Boolean(options.models && options.models.length > 0);
+    const models = isCustomModels ? options.models! : DEFAULT_WEBLLM_MODELS;
 
     const initialModelId =
         options.defaultModel &&
@@ -204,9 +307,79 @@ export function createWebLlmAskAiClient(
     let loadedModelId: string | undefined;
     let engine: WebLlmEngineLike | undefined;
     let modulePromise: Promise<WebLlmModuleLike> | undefined;
+    let featuresPromise: Promise<ReadonlySet<string>> | undefined;
 
-    const getActiveModel = () =>
-        models.find((model) => model.id === selectedModelId);
+    const getAdapterFeatures = (): Promise<ReadonlySet<string>> => {
+        if (!featuresPromise) {
+            featuresPromise = (async () => {
+                if (options.checkFeatures) {
+                    return new Set(await options.checkFeatures());
+                }
+                if (options.checkShaderF16) {
+                    const f16 = await options.checkShaderF16();
+                    return f16 ? new Set(["shader-f16"]) : new Set();
+                }
+                if (options.checkWebGpu && !isWebGpuAvailable()) {
+                    return new Set(["shader-f16"]);
+                }
+                return getWebGpuAdapterFeatures();
+            })();
+        }
+        return featuresPromise;
+    };
+
+    const resolveModels = async (): Promise<readonly AskAiModelOption[]> => {
+        const features = await getAdapterFeatures();
+        const replacements = new Map<string, string>();
+        const resolved = models.map((model): AskAiModelOption => {
+            const required = model.requiredFeatures ?? [];
+            const missing = required.filter(
+                (feature) => !features.has(feature),
+            );
+            if (missing.length === 0) {
+                return model;
+            }
+            if (!isCustomModels) {
+                const fallback = DEFAULT_WEBLLM_FALLBACKS[model.id];
+                if (fallback) {
+                    const fallbackMissing = (
+                        fallback.requiredFeatures ?? []
+                    ).filter((feature) => !features.has(feature));
+                    if (fallbackMissing.length === 0) {
+                        replacements.set(model.id, fallback.id);
+                        return fallback;
+                    }
+                }
+            }
+            return {
+                ...model,
+                disabled: true,
+                disabledReason:
+                    model.disabledReason ??
+                    `Requires WebGPU ${missing.join(", ")}`,
+            };
+        });
+
+        const replacedSelected = replacements.get(selectedModelId);
+        if (replacedSelected) {
+            selectedModelId = replacedSelected;
+        }
+
+        const current = resolved.find((model) => model.id === selectedModelId);
+        if (!current || current.disabled) {
+            const firstEnabled = resolved.find((model) => !model.disabled);
+            if (firstEnabled) {
+                selectedModelId = firstEnabled.id;
+            }
+        }
+
+        return resolved;
+    };
+
+    const getActiveModel = (
+        list: readonly AskAiModelOption[] = models,
+    ): AskAiModelOption | undefined =>
+        list.find((model) => model.id === selectedModelId);
 
     const loadWebLlm = (): Promise<WebLlmModuleLike> => {
         if (!modulePromise) {
@@ -225,16 +398,33 @@ export function createWebLlmAskAiClient(
             };
         }
 
-        if (engine && loadedModelId === selectedModelId) {
+        const resolvedModels = await resolveModels();
+        const active = getActiveModel(resolvedModels);
+        if (active?.disabled) {
+            return {
+                state: "unavailable",
+                reason:
+                    active.disabledReason ??
+                    `Model "${active.label}" is not supported by this browser's WebGPU adapter.`,
+            };
+        }
+
+        const runtimeModelId = selectedModelId;
+        if (engine && loadedModelId === runtimeModelId) {
             return { state: "ready" };
         }
 
-        const active = getActiveModel();
+        let webllm: WebLlmModuleLike | undefined;
         try {
-            const webllm = await loadWebLlm();
-            if (typeof webllm.hasModelInCache === "function") {
+            webllm = await loadWebLlm();
+        } catch {
+            // Fall through if module cannot load yet.
+        }
+
+        try {
+            if (webllm && typeof webllm.hasModelInCache === "function") {
                 const cached = await webllm.hasModelInCache(
-                    selectedModelId,
+                    runtimeModelId,
                     options.appConfig,
                 );
                 if (cached) {
@@ -271,12 +461,20 @@ export function createWebLlmAskAiClient(
             throw createAbortError();
         }
 
-        if (engine && loadedModelId === selectedModelId) {
-            return engine;
+        const resolvedModels = await resolveModels();
+        const active = getActiveModel(resolvedModels);
+        if (active?.disabled) {
+            throw new Error(
+                active.disabledReason ??
+                    `Model "${active.label}" is not supported by this browser's WebGPU adapter.`,
+            );
         }
 
         const targetModelId = selectedModelId;
-        const active = getActiveModel();
+        if (engine && loadedModelId === targetModelId) {
+            return engine;
+        }
+
         const webllm = await loadWebLlm();
 
         if (prepareOptions?.signal?.aborted) {
@@ -334,13 +532,22 @@ export function createWebLlmAskAiClient(
                 : {}),
         },
         models,
+        getModels: resolveModels,
         getSelectedModel() {
             return selectedModelId;
         },
         async selectModel(modelId: string) {
-            if (!models.some((model) => model.id === modelId)) {
+            const resolved = await resolveModels();
+            const target = resolved.find((model) => model.id === modelId);
+            if (!target) {
                 throw new Error(
                     `Model "${modelId}" is not in the configured WebLLM model list.`,
+                );
+            }
+            if (target.disabled) {
+                throw new Error(
+                    target.disabledReason ??
+                        `Model "${target.label}" is not supported by this browser's WebGPU adapter.`,
                 );
             }
             selectedModelId = modelId;

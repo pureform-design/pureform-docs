@@ -911,6 +911,8 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
             "headerMeta",
             "runtimeBadge",
             "modelSelect",
+            "modelOption",
+            "modelOptionSubtitle",
             "statusCard",
             "statusTitle",
             "statusDetail",
@@ -964,6 +966,15 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
                 modelSelect: {
                     width: pct(100),
                     maxWidth: pct(100),
+                },
+                modelOption: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: px(2),
+                },
+                modelOptionSubtitle: {
+                    color: helpers.sys("onSurfaceVariant"),
+                    textStyle: helpers.textStyle("bodySmall"),
                 },
                 statusCard: {
                     display: flex,
