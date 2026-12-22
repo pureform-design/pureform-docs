@@ -16,7 +16,6 @@ import { registry } from "../../.pureform";
 
 import pureformCssUrl from "../../.pureform/styles.css?url";
 import appCssUrl from "../styles.css?url";
-import resetCssUrl from "@pureform/css-adapter/reset.css?url";
 
 const adapter = createTanStackStartReactAdapter();
 
@@ -31,7 +30,6 @@ export const Route = createRootRoute({
             { title: "Pureform Docs — TanStack React" },
         ],
         links: [
-            { rel: "stylesheet", href: resetCssUrl },
             { rel: "stylesheet", href: pureformCssUrl },
             { rel: "stylesheet", href: appCssUrl },
         ],

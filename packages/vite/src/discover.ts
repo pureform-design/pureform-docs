@@ -5,8 +5,17 @@ import type { ReadingTime } from "@pureform-docs/core";
 import {
     createHeadingSlugger,
     mdxToMarkdown,
+    type MdxHrefRewriter,
     type TocEntry,
 } from "@pureform-mdx/core";
+
+export interface DiscoverDocsOptions {
+    /**
+     * Rewrite internal links in emitted Markdown to `.md` (default `true`),
+     * disable rewriting (`false`), or supply a custom `MdxHrefRewriter`.
+     */
+    readonly rewriteLinksToMd?: boolean | MdxHrefRewriter | undefined;
+}
 
 export interface DiscoveredPage {
     readonly absolutePath: string;
@@ -86,7 +95,10 @@ function walkDir(currentDir: string, files: string[]): void {
     }
 }
 
-export function discoverDocsFiles(docsDir: string): DiscoveredDocs {
+export function discoverDocsFiles(
+    docsDir: string,
+    options: DiscoverDocsOptions = {},
+): DiscoveredDocs {
     const allFiles: string[] = [];
     walkDir(docsDir, allFiles);
 
@@ -106,7 +118,12 @@ export function discoverDocsFiles(docsDir: string): DiscoveredDocs {
 
         if (/\.(mdx|md)$/i.test(rel)) {
             const raw = readFileSync(absolutePath, "utf8");
-            const { frontmatter, markdown } = mdxToMarkdown(raw);
+            const { frontmatter, markdown } = mdxToMarkdown(
+                raw,
+                options.rewriteLinksToMd !== undefined
+                    ? { rewriteLinksToMd: options.rewriteLinksToMd }
+                    : undefined,
+            );
             const toc = extractTocFromMarkdown(markdown);
             pages.push({
                 absolutePath,

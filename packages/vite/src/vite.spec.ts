@@ -390,4 +390,44 @@ describe("@pureform-docs/vite", () => {
         expect(manualSource).not.toContain(autoIndexId);
         expect(manualSource).toContain("Custom Guides");
     });
+
+    it("forwards rewriteLinksToMd options to mdxToMarkdown", () => {
+        const root = createFixtureDir();
+        const docsDir = join(root, "content", "docs");
+        writeFileSync(
+            join(docsDir, "links.mdx"),
+            `---\ntitle: Links\n---\n\nSee [Guide](/docs/guides/getting-started) and [API](https://example.com).\n`,
+        );
+
+        const defaultDiscovered = discoverDocsFiles(docsDir);
+        const defaultPage = defaultDiscovered.pages.find(
+            (p) => p.filePath === "links.mdx",
+        );
+        expect(defaultPage?.markdown).toContain(
+            "[Guide](/docs/guides/getting-started.md)",
+        );
+
+        const disabledDiscovered = discoverDocsFiles(docsDir, {
+            rewriteLinksToMd: false,
+        });
+        const disabledPage = disabledDiscovered.pages.find(
+            (p) => p.filePath === "links.mdx",
+        );
+        expect(disabledPage?.markdown).toContain(
+            "[Guide](/docs/guides/getting-started)",
+        );
+        expect(disabledPage?.markdown).not.toContain("getting-started.md");
+
+        const customDiscovered = discoverDocsFiles(docsDir, {
+            rewriteLinksToMd: (href) =>
+                href.startsWith("/docs/") ? `${href}.txt` : href,
+        });
+        const customPage = customDiscovered.pages.find(
+            (p) => p.filePath === "links.mdx",
+        );
+        expect(customPage?.markdown).toContain(
+            "[Guide](/docs/guides/getting-started.txt)",
+        );
+        expect(customPage?.markdown).toContain("[API](https://example.com)");
+    });
 });

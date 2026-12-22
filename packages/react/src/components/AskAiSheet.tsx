@@ -17,6 +17,7 @@ import { Dialog } from "@pureform/react/dialog";
 import { LinearProgress } from "@pureform/react/linear-progress";
 import { Select } from "@pureform/react/select";
 import { SideSheet } from "@pureform/react/side-sheet";
+import { Skeleton } from "@pureform/react/skeleton";
 import { Text } from "@pureform/react/text";
 import { TextArea } from "@pureform/react/text-area";
 import {
@@ -60,6 +61,7 @@ const ASK_AI_SLOTS = {
     messageAssistant: "pf-docs-ask-ai-message-assistant",
     messageRole: "pf-docs-ask-ai-message-role",
     messageContent: "pf-docs-ask-ai-message-content",
+    thinkingSkeleton: "pf-docs-ask-ai-thinking-skeleton",
     citations: "pf-docs-ask-ai-citations",
     citationLink: "pf-docs-ask-ai-citation-link",
     error: "pf-docs-ask-ai-error",
@@ -795,13 +797,39 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                                                 <MarkdownContent
                                                     content={entry.content}
                                                 />
-                                            ) : (
-                                                entry.content ||
-                                                (streaming &&
-                                                entry.role === "assistant"
-                                                    ? "Thinking..."
-                                                    : "")
-                                            )}
+                                            ) : entry.content ? (
+                                                entry.content
+                                            ) : streaming &&
+                                              entry.role === "assistant" ? (
+                                                <div
+                                                    className={
+                                                        slots.thinkingSkeleton
+                                                    }
+                                                >
+                                                    <Skeleton
+                                                        shape="text"
+                                                        animation="shimmer"
+                                                        label="Generating answer"
+                                                        tokens={{
+                                                            width: "100%",
+                                                        }}
+                                                    />
+                                                    <Skeleton
+                                                        shape="text"
+                                                        animation="shimmer"
+                                                        tokens={{
+                                                            width: "85%",
+                                                        }}
+                                                    />
+                                                    <Skeleton
+                                                        shape="text"
+                                                        animation="shimmer"
+                                                        tokens={{
+                                                            width: "60%",
+                                                        }}
+                                                    />
+                                                </div>
+                                            ) : null}
                                         </div>
                                         {entry.citations &&
                                         entry.citations.length > 0 ? (

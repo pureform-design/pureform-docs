@@ -63,6 +63,7 @@ function DocsCatchAllPage() {
                 title={data().page.data.title}
                 description={data().page.data.description}
                 toc={data().page.toc}
+                loading={!Content()}
             >
                 <Show when={Content()} keyed>
                     {(Comp) => <Comp />}

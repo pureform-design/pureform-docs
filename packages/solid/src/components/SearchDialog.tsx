@@ -8,6 +8,7 @@ import {
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Dialog } from "@pureform/solid/dialog";
 import { SearchBar } from "@pureform/solid/search-bar";
+import { Skeleton } from "@pureform/solid/skeleton";
 import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
 import { Search } from "lucide";
@@ -23,6 +24,7 @@ const SEARCH_DIALOG_SLOTS = {
     results: "pf-docs-search-results",
     groupLabel: "pf-docs-search-group-label",
     empty: "pf-docs-search-empty",
+    loading: "pf-docs-search-loading",
     item: "pf-docs-search-item",
     itemTitle: "pf-docs-search-item-title",
     itemSnippet: "pf-docs-search-item-snippet",
@@ -52,7 +54,9 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
 
     const [query, setQuery] = createSignal("");
     const [hits, setHits] = createSignal<readonly SearchHit[]>([]);
+    const [searching, setSearching] = createSignal(false);
     const [activeIndex, setActiveIndex] = createSignal(0);
+    let searchRequestId = 0;
 
     const builtinActions = createMemo<readonly CommandAction[]>(() =>
         buildBuiltinCommandActions({
@@ -109,24 +113,37 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
     );
 
     const runSearch = async (text: string) => {
+        const requestId = ++searchRequestId;
         setQuery(text);
         setActiveIndex(0);
         const client = ctx.searchClient();
         if (!client || !text.trim()) {
             setHits([]);
+            setSearching(false);
             return;
         }
-        const results = await client.search({
-            query: text,
-            locale: ctx.locale(),
-        });
-        setHits(results);
+        setSearching(true);
+        try {
+            const results = await client.search({
+                query: text,
+                locale: ctx.locale(),
+            });
+            if (requestId === searchRequestId) {
+                setHits(results);
+            }
+        } finally {
+            if (requestId === searchRequestId) {
+                setSearching(false);
+            }
+        }
     };
 
     const selectEntry = (entry: PaletteEntry) => {
+        searchRequestId++;
         ctx.setSearchOpen(false);
         setQuery("");
         setHits([]);
+        setSearching(false);
         if (entry.kind === "hit") {
             navigate(entry.hit.url);
         } else {
@@ -199,20 +216,48 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                             <ul role="listbox" class={slots().results}>
                                 <Show
                                     when={
+                                        searching() &&
+                                        hits().length === 0 &&
+                                        filteredActions().length === 0
+                                    }
+                                >
+                                    <li class={slots().loading}>
+                                        <Skeleton
+                                            shape="text"
+                                            animation="shimmer"
+                                            label="Searching documentation"
+                                            tokens={{ width: "60%" }}
+                                        />
+                                        <Skeleton
+                                            shape="text"
+                                            animation="shimmer"
+                                            tokens={{ width: "90%" }}
+                                        />
+                                        <Skeleton
+                                            shape="text"
+                                            animation="shimmer"
+                                            tokens={{ width: "75%" }}
+                                        />
+                                    </li>
+                                </Show>
+                                <Show
+                                    when={
                                         hits().length > 0 ||
                                         filteredActions().length > 0
                                     }
                                     fallback={
-                                        <li class={slots().empty}>
-                                            <Text
-                                                as="span"
-                                                textStyle="bodyMedium"
-                                            >
-                                                {query().trim()
-                                                    ? "No results found."
-                                                    : "Type to search documentation."}
-                                            </Text>
-                                        </li>
+                                        <Show when={!searching()}>
+                                            <li class={slots().empty}>
+                                                <Text
+                                                    as="span"
+                                                    textStyle="bodyMedium"
+                                                >
+                                                    {query().trim()
+                                                        ? "No results found."
+                                                        : "Type to search documentation."}
+                                                </Text>
+                                            </li>
+                                        </Show>
                                     }
                                 >
                                     <For each={hits()}>

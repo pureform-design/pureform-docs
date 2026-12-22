@@ -28,7 +28,7 @@ Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResol
 ## Layout and navigation components
 
 - **`DocsLayout`** — Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, `VersionSelect`, and `SearchDialog` (with optional `commandActions`). Props: `title?: string`, `homeUrl?: string` (default `"/"`), `headerExtra?: Element`, `commandActions?: readonly CommandPaletteAction[]`, `children`.
-- **`DocsPage`** — Renders `Breadcrumbs`, page header (including optional `readingTime`), MDX prose container, optional `PageFeedback`, `DocsFooter` (with `editOnGithubUrl` and `lastModified`), and right-hand `Toc`.
+- **`DocsPage`** — Renders `Breadcrumbs`, page header (including optional `readingTime`), MDX prose container (with optional `loading` skeleton placeholder), optional `PageFeedback`, `DocsFooter` (with `editOnGithubUrl` and `lastModified`), and right-hand `Toc`.
 - **`Sidebar`** — Renders root section tabs (when 2+ `root: true` folders exist) and the page tree. Props: `class?: string` (Solid) / `className?: string` (React).
 - **`PageTree` (Solid) / `PageTreeView` (React)** — Recursive Pureform `Tree` rendering pages via `<Tree.Item as={Link}>`, collapsible folders, and separators. Props: `nodes: readonly PageTreeNode[]`.
 - **`Breadcrumbs`** — Ancestor trail computed with `findBreadcrumbs()`. Props: `url?: string`.

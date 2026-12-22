@@ -11,6 +11,7 @@ import pureformConfig from "./pureform.config.ts";
 export const pureformPreset = compilePreset(pureformConfig, {
     name: "pureform",
     prefix: PREFIX,
+    reset: false,
 });
 
 export default defineConfig({
