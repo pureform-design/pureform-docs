@@ -264,13 +264,15 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
         if (client.getModels) {
             const resolved = client.getModels();
             if (isPromiseLike(resolved)) {
-                void resolved
-                    .then((next) => applyModels(next))
-                    .catch(() => {
+                void (async () => {
+                    try {
+                        await applyModels(await resolved);
+                    } catch {
                         if (!cancelled) {
                             refreshStatus(client, () => cancelled);
                         }
-                    });
+                    }
+                })();
             } else {
                 void applyModels(resolved);
             }

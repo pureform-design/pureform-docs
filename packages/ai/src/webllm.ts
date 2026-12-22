@@ -288,7 +288,9 @@ function isDisposedEngineError(error: unknown): boolean {
     const message =
         error instanceof Error
             ? `${error.name}: ${error.message}`
-            : String(error);
+            : typeof error === "string"
+              ? error
+              : "";
     return DISPOSED_ENGINE_ERROR_PATTERN.test(message);
 }
 

@@ -266,13 +266,15 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
             if (activeClient.getModels) {
                 const resolved = activeClient.getModels();
                 if (isPromiseLike(resolved)) {
-                    void resolved
-                        .then((next) => applyModels(next))
-                        .catch(() => {
+                    void (async () => {
+                        try {
+                            await applyModels(await resolved);
+                        } catch {
                             if (!cancelled) {
                                 refreshStatus(activeClient, () => cancelled);
                             }
-                        });
+                        }
+                    })();
                 } else {
                     void applyModels(resolved);
                 }
@@ -557,7 +559,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                             </Text>
                         )}
                     </Show>
-                    <Show when={client()?.prepare}>
+                    <Show when={typeof client()?.prepare === "function"}>
                         <div class={slots().statusActions}>
                             <Button
                                 type="button"
