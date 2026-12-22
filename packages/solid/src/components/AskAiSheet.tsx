@@ -11,7 +11,7 @@ import { LinearProgress } from "@pureform/solid/linear-progress";
 import { Select } from "@pureform/solid/select";
 import { SideSheet } from "@pureform/solid/side-sheet";
 import { Text } from "@pureform/solid/text";
-import { Textarea } from "@pureform/solid/textarea";
+import { TextArea } from "@pureform/solid/text-area";
 import type { JSX } from "@solidjs/web";
 import { Download, Send, Square, Trash2, X } from "lucide";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
@@ -695,8 +695,9 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                 void handleSubmit(text);
                             }}
                         >
-                            <Textarea
+                            <TextArea
                                 name="question"
+                                variant="outlined"
                                 aria-label="Ask a documentation question"
                                 rows={2}
                                 disabled={!canSubmit()}

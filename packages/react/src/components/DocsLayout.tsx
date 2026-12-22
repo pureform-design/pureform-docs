@@ -25,6 +25,8 @@ const LAYOUT_SLOTS = {
     menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
     searchIconTrigger: "pf-docs-search-icon-trigger",
+    aiTrigger: "pf-docs-ai-trigger",
+    aiIconTrigger: "pf-docs-ai-icon-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
 } as const;
@@ -99,14 +101,26 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                         </>
                     ) : null}
                     {ctx.aiClient ? (
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            icon={<LucideIcon icon={Sparkles} />}
-                            label="Ask AI"
-                            onClick={() => ctx.setAiOpen(true)}
-                            aria-label="Open Ask Docs AI"
-                        />
+                        <>
+                            <span className={slots.aiIconTrigger}>
+                                <IconButton
+                                    variant="standard"
+                                    icon={<LucideIcon icon={Sparkles} />}
+                                    onClick={() => ctx.setAiOpen(true)}
+                                    aria-label="Ask AI"
+                                />
+                            </span>
+                            <span className={slots.aiTrigger}>
+                                <Button
+                                    variant="outlined"
+                                    size="small"
+                                    icon={<LucideIcon icon={Sparkles} />}
+                                    label="Ask AI"
+                                    onClick={() => ctx.setAiOpen(true)}
+                                    aria-label="Open Ask Docs AI"
+                                />
+                            </span>
+                        </>
                     ) : null}
                     <VersionSelect />
                     <LocaleSelect />

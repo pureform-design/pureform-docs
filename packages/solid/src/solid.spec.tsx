@@ -80,6 +80,7 @@ function createTestRegistry(
         table: stubSlots,
         tabs: stubSlots,
         text: stubSlots,
+        textArea: stubSlots,
         tree: stubSlots,
         ...extra,
     });
@@ -226,6 +227,8 @@ describe("@pureform-docs/solid", () => {
                 menuTrigger: { class: "" },
                 searchTrigger: { class: "" },
                 searchIconTrigger: { class: "" },
+                aiTrigger: { class: "" },
+                aiIconTrigger: { class: "" },
                 body: { class: "" },
                 main: { class: "" },
             }),
@@ -982,6 +985,72 @@ describe("@pureform-docs/solid", () => {
             hidden: true,
         })) as HTMLButtonElement;
         expect(askButton.disabled).toBe(true);
+    });
+
+    it("resolves ordered AI client fallbacks and hides Ask AI when none are supported", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const unavailableBrowser: AskAiClient = {
+            metadata: { runtime: "browser", label: "Browser AI" },
+            isSupported: async () => false,
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+        const availableWebLlm: AskAiClient = {
+            metadata: { runtime: "client", label: "WebLLM" },
+            isSupported: async () => true,
+            getStatus: async () => ({ state: "ready" }),
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+        const unavailableWebLlm: AskAiClient = {
+            metadata: { runtime: "client", label: "WebLLM" },
+            isSupported: async () => false,
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+
+        const first = render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={[unavailableBrowser, availableWebLlm]}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const trigger = await screen.findByRole("button", {
+            name: "Open Ask Docs AI",
+        });
+        fireEvent.click(trigger);
+        expect(await screen.findByText("On-device · WebLLM")).toBeTruthy();
+        first.unmount();
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={[unavailableBrowser, unavailableWebLlm]}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        await waitFor(() => {
+            expect(
+                screen.queryByRole("button", { name: "Open Ask Docs AI" }),
+            ).toBeNull();
+        });
     });
 
     it("renders TypeTable on Pureform Table from array and record inputs", () => {

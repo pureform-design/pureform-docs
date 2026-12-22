@@ -3,7 +3,7 @@ import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
 
-import { docsTree, searchClient, siteUrl, webLlmAiClient } from "../docs";
+import { aiClients, docsTree, searchClient, siteUrl } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
 
@@ -34,7 +34,7 @@ function RootComponent() {
             tree={docsTree}
             siteUrl={siteUrl}
             searchClient={searchClient}
-            aiClient={webLlmAiClient}
+            aiClient={aiClients}
         >
             <Outlet />
         </DocsProvider>

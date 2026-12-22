@@ -4,7 +4,7 @@ import {
 } from "@pureform-docs/core";
 import { Button } from "@pureform/solid/button";
 import { Text } from "@pureform/solid/text";
-import { Textarea } from "@pureform/solid/textarea";
+import { TextArea } from "@pureform/solid/text-area";
 import type { JSX } from "@solidjs/web";
 import { createSignal, Show } from "solid-js";
 
@@ -102,8 +102,9 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
                             void handleSubmit(event.currentTarget);
                         }}
                     >
-                        <Textarea
+                        <TextArea
                             name="comment"
+                            variant="outlined"
                             aria-label="Additional feedback"
                             rows={3}
                             placeholder={

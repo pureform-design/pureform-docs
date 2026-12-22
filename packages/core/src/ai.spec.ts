@@ -7,8 +7,11 @@ import {
     createFetchAskAiClient,
     formatAskAiSseEvent,
     getBrowserAiAvailability,
+    isAskAiClientSupported,
     isBrowserAiAvailable,
     parseAskAiSseBuffer,
+    resolveAskAiClient,
+    type AskAiClient,
     type AskAiStreamEvent,
     type BrowserLanguageModelFactory,
 } from "./ai.js";
@@ -313,5 +316,43 @@ describe("AskAi SSE framing & fetch client", () => {
         expect(finalStatus).toEqual({ state: "ready" });
         expect(destroy).toHaveBeenCalledTimes(1);
         expect(await client.getStatus?.()).toEqual({ state: "ready" });
+    });
+
+    it("resolves the first supported AskAiClient in order and returns undefined when none are supported", async () => {
+        const makeStub = (
+            label: string,
+            supported: boolean,
+        ): AskAiClient & { readonly getStatus: ReturnType<typeof vi.fn> } => ({
+            metadata: { runtime: "client", label },
+            isSupported: async () => supported,
+            getStatus: vi.fn(async () => ({ state: "ready" as const })),
+            ask: vi.fn(async () => ({ text: "", citations: [] })),
+        });
+
+        const unsupportedBrowser = makeStub("Browser AI", false);
+        const supportedWebLlm = makeStub("WebLLM", true);
+        const supportedBrowser = makeStub("Browser AI", true);
+
+        expect(
+            await resolveAskAiClient([supportedBrowser, supportedWebLlm]),
+        ).toBe(supportedBrowser);
+        expect(
+            await resolveAskAiClient([unsupportedBrowser, supportedWebLlm]),
+        ).toBe(supportedWebLlm);
+        expect(unsupportedBrowser.getStatus).not.toHaveBeenCalled();
+        expect(supportedWebLlm.getStatus).not.toHaveBeenCalled();
+
+        expect(
+            await resolveAskAiClient([
+                unsupportedBrowser,
+                makeStub("WebLLM", false),
+            ]),
+        ).toBeUndefined();
+
+        const statusOnlyUnavailable: AskAiClient = {
+            getStatus: async () => ({ state: "unavailable" }),
+            ask: vi.fn(async () => ({ text: "", citations: [] })),
+        };
+        expect(await isAskAiClientSupported(statusOnlyUnavailable)).toBe(false);
     });
 });

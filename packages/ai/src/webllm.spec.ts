@@ -196,4 +196,20 @@ describe("createWebLlmAskAiClient", () => {
             "done",
         ]);
     });
+
+    it("checks WebGPU via isSupported() without eagerly loading @mlc-ai/web-llm", async () => {
+        const loadModule = vi.fn(async () => createFakeWebLlm().module);
+        const supportedClient = createWebLlmAskAiClient({
+            checkWebGpu: async () => true,
+            loadModule,
+        });
+        const unsupportedClient = createWebLlmAskAiClient({
+            checkWebGpu: async () => false,
+            loadModule,
+        });
+
+        expect(await supportedClient.isSupported?.()).toBe(true);
+        expect(await unsupportedClient.isSupported?.()).toBe(false);
+        expect(loadModule).not.toHaveBeenCalled();
+    });
 });

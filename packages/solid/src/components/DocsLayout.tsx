@@ -24,6 +24,8 @@ const LAYOUT_SLOTS = {
     menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
     searchIconTrigger: "pf-docs-search-icon-trigger",
+    aiTrigger: "pf-docs-ai-trigger",
+    aiIconTrigger: "pf-docs-ai-icon-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
 } as const;
@@ -93,14 +95,24 @@ export function DocsLayout(props: DocsLayoutProps): JSX.Element {
                         </span>
                     </Show>
                     <Show when={ctx.aiClient()}>
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            icon={<LucideIcon icon={Sparkles} />}
-                            label="Ask AI"
-                            aria-label="Open Ask Docs AI"
-                            onClick={() => ctx.setAiOpen(true)}
-                        />
+                        <span class={slots().aiIconTrigger}>
+                            <IconButton
+                                variant="standard"
+                                icon={<LucideIcon icon={Sparkles} />}
+                                aria-label="Ask AI"
+                                onClick={() => ctx.setAiOpen(true)}
+                            />
+                        </span>
+                        <span class={slots().aiTrigger}>
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                icon={<LucideIcon icon={Sparkles} />}
+                                label="Ask AI"
+                                aria-label="Open Ask Docs AI"
+                                onClick={() => ctx.setAiOpen(true)}
+                            />
+                        </span>
                     </Show>
                     <VersionSelect />
                     <LocaleSelect />

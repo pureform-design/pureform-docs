@@ -13,7 +13,7 @@ import { LinearProgress } from "@pureform/react/linear-progress";
 import { Select } from "@pureform/react/select";
 import { SideSheet } from "@pureform/react/side-sheet";
 import { Text } from "@pureform/react/text";
-import { Textarea } from "@pureform/react/textarea";
+import { TextArea } from "@pureform/react/text-area";
 import { Download, Send, Square, Trash2, X } from "lucide";
 import {
     useCallback,
@@ -658,8 +658,9 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                             void handleSubmit(text);
                         }}
                     >
-                        <Textarea
+                        <TextArea
                             name="question"
+                            variant="outlined"
                             aria-label="Ask a documentation question"
                             rows={2}
                             disabled={!canSubmit}

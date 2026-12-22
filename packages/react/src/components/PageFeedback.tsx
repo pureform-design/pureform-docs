@@ -6,7 +6,7 @@ import {
 } from "@pureform-docs/core";
 import { Button } from "@pureform/react/button";
 import { Text } from "@pureform/react/text";
-import { Textarea } from "@pureform/react/textarea";
+import { TextArea } from "@pureform/react/text-area";
 import { useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
@@ -41,15 +41,22 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
     const [submitted, setSubmitted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (form?: HTMLFormElement) => {
         if (helpful === undefined || submitting) return;
+        const formComment = form
+            ? new FormData(form).get("comment")
+            : undefined;
+        const rawComment =
+            typeof formComment === "string" && formComment.length > 0
+                ? formComment
+                : comment;
         setSubmitting(true);
         try {
             await props.onSubmit(
                 buildPageFeedbackPayload(
                     props.url ?? pathname,
                     helpful,
-                    comment,
+                    rawComment,
                 ),
             );
             setSubmitted(true);
@@ -94,10 +101,12 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
                     className={slots.form}
                     onSubmit={(event) => {
                         event.preventDefault();
-                        void handleSubmit();
+                        void handleSubmit(event.currentTarget);
                     }}
                 >
-                    <Textarea
+                    <TextArea
+                        name="comment"
+                        variant="outlined"
                         aria-label="Additional feedback"
                         rows={3}
                         placeholder={

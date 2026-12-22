@@ -126,6 +126,8 @@ export function createDocsLayout(
             "menuTrigger",
             "searchTrigger",
             "searchIconTrigger",
+            "aiTrigger",
+            "aiIconTrigger",
             "body",
             "main",
         ],
@@ -176,6 +178,14 @@ export function createDocsLayout(
                     flexShrink: unitless(0),
                 },
                 searchIconTrigger: {
+                    display: when(compact, literal("inline-flex"), none),
+                    flexShrink: unitless(0),
+                },
+                aiTrigger: {
+                    display: when(compact, none, literal("inline-flex")),
+                    flexShrink: unitless(0),
+                },
+                aiIconTrigger: {
                     display: when(compact, literal("inline-flex"), none),
                     flexShrink: unitless(0),
                 },

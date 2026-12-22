@@ -127,6 +127,41 @@ export const webLlmClient = createWebLlmAskAiClient({
 
 `@mlc-ai/web-llm` is lazy-loaded only when the user opens the drawer, checks browser cache (`hasModelInCache`), prompts before downloading weights on first use, and exposes a model selector in `<AskAiSheet />` when multiple models are configured.
 
+### Ordered fallback preference list
+
+`<DocsProvider>` accepts either a single `AskAiClient` or an **ordered preference list** (`readonly AskAiClient[]`). On mount in the browser, it checks each candidate's system requirements in order via `resolveAskAiClient()` (using each client's lightweight `isSupported()` check without eagerly downloading model runtimes), activates the first supported client, and hides the **Ask AI** button if none are supported:
+
+```tsx
+import { createWebLlmAskAiClient } from "@pureform-docs/ai/webllm";
+import { createBrowserAskAiClient } from "@pureform-docs/core";
+import { DocsProvider } from "@pureform-docs/solid";
+
+const browserAiClient = createBrowserAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown,
+});
+
+const webLlmClient = createWebLlmAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown,
+});
+
+// Prefer built-in Browser AI, fall back to WebLLM (WebGPU), hide if neither is supported.
+// Append a server client (e.g. createFetchAskAiClient({ endpoint: "/api/ai" })) last if you
+// also want a hosted fallback.
+<DocsProvider
+    tree={docsTree}
+    searchClient={searchClient}
+    aiClient={[browserAiClient, webLlmClient]}
+>
+    {props.children}
+</DocsProvider>;
+```
+
+You can also call `resolveAskAiClient(clients)` or `isAskAiClientSupported(client)` directly from `@pureform-docs/core` if you want custom selection logic.
+
 ### Custom & downloadable client-side models
 
 `AskAiClient` supports three inference runtimes via optional `metadata`, `getStatus()`, and `prepare()` hooks so `<AskAiSheet />` can adapt its UI automatically:

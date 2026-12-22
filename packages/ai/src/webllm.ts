@@ -134,7 +134,11 @@ export interface WebLlmAskAiClientOptions {
     /** Optional `@mlc-ai/web-llm` dynamic loader override (useful for tests or custom bundles). */
     readonly loadModule?: (() => Promise<WebLlmModuleLike>) | undefined;
     /** Optional WebGPU feature detection override (useful for tests). */
-    readonly checkWebGpu?: (() => boolean) | undefined;
+    readonly checkWebGpu?: (() => boolean | Promise<boolean>) | undefined;
+}
+
+interface NavigatorGpuLike {
+    requestAdapter?(): Promise<unknown>;
 }
 
 /**
@@ -146,6 +150,23 @@ export function isWebGpuAvailable(): boolean {
         "gpu" in navigator &&
         Boolean((navigator as Navigator & { readonly gpu?: unknown }).gpu)
     );
+}
+
+/**
+ * Async system-requirements check verifying that WebGPU is exposed AND a GPU
+ * adapter can actually be acquired (`navigator.gpu.requestAdapter()`).
+ */
+export async function isWebGpuSupported(): Promise<boolean> {
+    if (!isWebGpuAvailable()) return false;
+    const gpu = (navigator as Navigator & { readonly gpu?: NavigatorGpuLike })
+        .gpu;
+    if (!gpu) return false;
+    if (typeof gpu.requestAdapter !== "function") return true;
+    try {
+        return Boolean(await gpu.requestAdapter());
+    } catch {
+        return false;
+    }
 }
 
 function createAbortError(): Error {
@@ -177,7 +198,7 @@ export function createWebLlmAskAiClient(
 
     const maxContextPages = options.maxContextPages ?? 4;
     const maxContextChars = options.maxContextChars ?? 8_000;
-    const hasWebGpu = options.checkWebGpu ?? isWebGpuAvailable;
+    const hasWebGpu = options.checkWebGpu ?? isWebGpuSupported;
 
     let selectedModelId = initialModelId;
     let loadedModelId: string | undefined;
@@ -197,7 +218,7 @@ export function createWebLlmAskAiClient(
     };
 
     const getStatus = async (): Promise<AskAiClientStatus> => {
-        if (!hasWebGpu()) {
+        if (!(await hasWebGpu())) {
             return {
                 state: "unavailable",
                 reason: "WebGPU is required for local WebLLM inference and is not available in this browser.",
@@ -240,7 +261,7 @@ export function createWebLlmAskAiClient(
         readonly signal?: AbortSignal | undefined;
         readonly onProgress?: ((status: AskAiClientStatus) => void) | undefined;
     }): Promise<WebLlmEngineLike> => {
-        if (!hasWebGpu()) {
+        if (!(await hasWebGpu())) {
             throw new Error(
                 "WebGPU is required for local WebLLM inference and is not available in this browser.",
             );
@@ -325,9 +346,12 @@ export function createWebLlmAskAiClient(
             selectedModelId = modelId;
             return getStatus();
         },
+        isSupported() {
+            return hasWebGpu();
+        },
         getStatus,
         async prepare(prepareOptions) {
-            if (!hasWebGpu()) {
+            if (!(await hasWebGpu())) {
                 return {
                     state: "unavailable",
                     reason: "WebGPU is required for local WebLLM inference and is not available in this browser.",

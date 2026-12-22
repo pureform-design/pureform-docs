@@ -1,9 +1,10 @@
-import type {
-    AskAiClient,
-    I18nConfig,
-    PageTreeRoot,
-    SearchClient,
-    VersionsConfig,
+import {
+    resolveAskAiClient,
+    type AskAiClient,
+    type I18nConfig,
+    type PageTreeRoot,
+    type SearchClient,
+    type VersionsConfig,
 } from "@pureform-docs/core";
 import {
     createMdxComponents,
@@ -15,7 +16,9 @@ import {
 import type { JSX } from "@solidjs/web";
 import {
     createContext,
+    createEffect,
     createSignal,
+    onCleanup,
     useContext,
     type Accessor,
 } from "solid-js";
@@ -68,7 +71,12 @@ export interface DocsProviderProps {
     readonly adapter?: SolidFrameworkAdapter | undefined;
     readonly tree: PageTreeRoot;
     readonly searchClient?: SearchClient | undefined;
-    readonly aiClient?: AskAiClient | undefined;
+    /**
+     * Single `AskAiClient`, or an ordered fallback list (e.g. `[browserAi, webLlm]`)
+     * resolved on the client via `resolveAskAiClient()` so unsupported runtimes
+     * fall back automatically and hide Ask AI when none are available.
+     */
+    readonly aiClient?: AskAiClient | readonly AskAiClient[] | undefined;
     readonly iconResolver?: IconResolver | undefined;
     readonly locale?: string | undefined;
     readonly languages?: readonly string[] | undefined;
@@ -83,17 +91,51 @@ export interface DocsProviderProps {
     readonly children?: JSX.Element;
 }
 
+function isAiClientList(
+    value: AskAiClient | readonly AskAiClient[] | undefined,
+): value is readonly AskAiClient[] {
+    return Array.isArray(value);
+}
+
 export function DocsProvider(props: DocsProviderProps): JSX.Element {
     const adapter = props.adapter ?? createBrowserAdapter();
     const [searchOpen, setSearchOpen] = createSignal(false);
     const [aiOpen, setAiOpen] = createSignal(false);
     const [sidebarOpen, setSidebarOpen] = createSignal(false);
+    const [resolvedAiClient, setResolvedAiClient] = createSignal<
+        AskAiClient | undefined
+    >(undefined);
+
+    createEffect(
+        () => props.aiClient,
+        (candidate) => {
+            if (!isAiClientList(candidate)) {
+                setResolvedAiClient(undefined);
+                return;
+            }
+            let cancelled = false;
+            onCleanup(() => {
+                cancelled = true;
+            });
+            setResolvedAiClient(undefined);
+            void resolveAskAiClient(candidate).then((selected) => {
+                if (!cancelled) {
+                    setResolvedAiClient(selected);
+                }
+            });
+        },
+    );
+
+    const activeAiClient = (): AskAiClient | undefined => {
+        const candidate = props.aiClient;
+        return isAiClientList(candidate) ? resolvedAiClient() : candidate;
+    };
 
     const value: DocsContextValue = {
         adapter,
         tree: () => props.tree,
         searchClient: () => props.searchClient,
-        aiClient: () => props.aiClient,
+        aiClient: activeAiClient,
         iconResolver: () => props.iconResolver,
         locale: () => props.locale,
         languages: () => props.languages ?? [],

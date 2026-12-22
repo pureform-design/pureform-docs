@@ -101,6 +101,12 @@ export interface AskAiClient {
         modelId: string,
     ): Promise<AskAiClientStatus | void> | AskAiClientStatus | void;
     /**
+     * Lightweight system-requirements check (e.g. Browser AI or WebGPU support)
+     * run before enabling Ask AI, without loading heavy model runtimes or weights.
+     * When omitted, `isAskAiClientSupported()` falls back to `getStatus()`.
+     */
+    isSupported?(): Promise<boolean> | boolean;
+    /**
      * Inspect the client's current readiness (e.g. browser support or cached weights).
      * When omitted, the UI treats the client as `{ state: "ready" }`.
      */
@@ -582,6 +588,44 @@ function mapBrowserAvailabilityToStatus(
 }
 
 /**
+ * Check whether an `AskAiClient`'s system requirements are met in the current
+ * runtime. Prefers the lightweight `isSupported()` hook when provided so heavy
+ * client runtimes are not loaded just to probe availability.
+ */
+export async function isAskAiClientSupported(
+    client: AskAiClient,
+): Promise<boolean> {
+    try {
+        if (typeof client.isSupported === "function") {
+            return Boolean(await client.isSupported());
+        }
+        if (typeof client.getStatus === "function") {
+            const status = await client.getStatus();
+            return status.state !== "unavailable";
+        }
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Evaluate an ordered list of candidate `AskAiClient`s and return the first one
+ * whose system requirements are met (e.g. `[browserAi, webLlm]`), or `undefined`
+ * if none are supported in the current environment.
+ */
+export async function resolveAskAiClient(
+    clients: readonly AskAiClient[],
+): Promise<AskAiClient | undefined> {
+    for (const client of clients) {
+        if (await isAskAiClientSupported(client)) {
+            return client;
+        }
+    }
+    return undefined;
+}
+
+/**
  * Create a zero-backend `AskAiClient` powered by the browser's built-in
  * Prompt API (`LanguageModel`) grounded with client-side documentation search.
  */
@@ -601,6 +645,9 @@ export function createBrowserAskAiClient(
             ...(options.downloadSize
                 ? { downloadSize: options.downloadSize }
                 : {}),
+        },
+        isSupported() {
+            return isBrowserAiAvailable(options.languageModel);
         },
         async getStatus() {
             const availability = await getBrowserAiAvailability(
