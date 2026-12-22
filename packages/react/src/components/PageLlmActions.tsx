@@ -71,6 +71,7 @@ export function PageLlmActions(props: PageLlmActionsProps): ReactNode {
     const effectivePageUrl = props.pageUrl ?? pathname;
     const effectiveSiteUrl =
         props.siteUrl ??
+        ctx.siteUrl ??
         (typeof window !== "undefined" ? window.location.origin : undefined);
 
     const resolvedMarkdownUrl = useMemo(

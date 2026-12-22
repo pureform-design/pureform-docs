@@ -39,6 +39,7 @@ export interface DocsContextValue {
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
     readonly baseUrl?: string | undefined;
+    readonly siteUrl?: string | undefined;
     readonly versions?: VersionsConfig | undefined;
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
@@ -72,6 +73,7 @@ export interface DocsProviderProps {
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
     readonly baseUrl?: string | undefined;
+    readonly siteUrl?: string | undefined;
     readonly versions?: VersionsConfig | undefined;
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
@@ -99,6 +101,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             i18n: props.i18n,
             locale: props.locale,
             baseUrl: props.baseUrl,
+            siteUrl: props.siteUrl,
             versions: props.versions,
             version: props.version,
             onVersionChange: props.onVersionChange,
@@ -119,6 +122,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             props.i18n,
             props.locale,
             props.baseUrl,
+            props.siteUrl,
             props.versions,
             props.version,
             props.onVersionChange,

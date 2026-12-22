@@ -16,12 +16,13 @@ Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongsid
     url={page.url}
     llmActions={{
         markdown: page.raw,
-        siteUrl: "https://docs.example.com",
     }}
 >
     <Content />
 </DocsPage>
 ```
+
+`PageLlmActions` automatically reads `siteUrl` from `<DocsProvider siteUrl={siteUrl}>` (which you can import directly from `virtual:pureform-docs/source`) and falls back to `window.location.origin` in the browser, so you don't need to repeat `siteUrl` per page.
 
 When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` automatically. You can also render `<PageLlmActions />` standalone or customize the external provider list via `providers`.
 

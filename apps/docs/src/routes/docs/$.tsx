@@ -9,7 +9,7 @@ import type { JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
 import { createEffect, createSignal, Show } from "solid-js";
 
-import { docsSource } from "../../docs";
+import { docsSource, siteUrl } from "../../docs";
 
 interface MdxMod {
     readonly default: () => JSX.Element;
@@ -20,10 +20,6 @@ const docsLoader = createDocsLoader(docsSource, {
         throw notFound();
     },
 });
-
-const SITE_URL =
-    import.meta.env.VITE_SITE_URL ??
-    "https://view-prod-8xwbvuad0t.launchpad.dpdns.org";
 
 export const Route = createFileRoute("/docs/$")({
     loader: ({ params }) => {
@@ -39,7 +35,7 @@ export const Route = createFileRoute("/docs/$")({
     head: ({ loaderData }) =>
         createDocsHead(loaderData?.page, {
             siteTitle: "Pureform Docs",
-            baseUrl: SITE_URL,
+            ...(siteUrl ? { baseUrl: siteUrl } : {}),
         }),
     component: DocsCatchAllPage,
 });
@@ -131,7 +127,6 @@ function DocsCatchAllPage() {
                         onFeedback={handlePageFeedback}
                         llmActions={{
                             markdown: loaded().page.raw,
-                            siteUrl: SITE_URL,
                         }}
                     >
                         <Show

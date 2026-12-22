@@ -40,6 +40,7 @@ export interface DocsContextValue {
     readonly onLocaleChange: (locale: string) => void;
     readonly i18n: Accessor<I18nConfig | undefined>;
     readonly baseUrl: Accessor<string | undefined>;
+    readonly siteUrl: Accessor<string | undefined>;
     readonly versions: Accessor<VersionsConfig | undefined>;
     readonly version: Accessor<string | undefined>;
     readonly onVersionChange: ((version: string) => void) | undefined;
@@ -74,6 +75,7 @@ export interface DocsProviderProps {
     readonly onLocaleChange?: ((locale: string) => void) | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly baseUrl?: string | undefined;
+    readonly siteUrl?: string | undefined;
     readonly versions?: VersionsConfig | undefined;
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
@@ -98,6 +100,7 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
         onLocaleChange: (next) => props.onLocaleChange?.(next),
         i18n: () => props.i18n,
         baseUrl: () => props.baseUrl,
+        siteUrl: () => props.siteUrl,
         versions: () => props.versions,
         version: () => props.version,
         get onVersionChange() {

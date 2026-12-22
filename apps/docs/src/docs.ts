@@ -5,9 +5,9 @@ import {
     type BuiltinSearchIndexData,
 } from "@pureform-docs/core";
 import { serializedIndex } from "virtual:pureform-docs/search";
-import { source, tree } from "virtual:pureform-docs/source";
+import { siteUrl, source, tree } from "virtual:pureform-docs/source";
 
-export { source as docsSource, tree as docsTree };
+export { siteUrl, source as docsSource, tree as docsTree };
 
 export const searchEngine = createBuiltinSearchEngine();
 void searchEngine.deserialize(serializedIndex as BuiltinSearchIndexData);

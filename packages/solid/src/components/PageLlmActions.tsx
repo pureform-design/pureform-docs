@@ -50,6 +50,7 @@ export function PageLlmActions(props: PageLlmActionsProps): JSX.Element {
         const pageUrl = props.pageUrl ?? pathname();
         const siteUrl =
             props.siteUrl ??
+            ctx.siteUrl() ??
             (typeof window !== "undefined"
                 ? window.location.origin
                 : undefined);

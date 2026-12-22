@@ -5,7 +5,7 @@ import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
 import { createSignal, onSettled } from "solid-js";
 
-import { browserAiClient, docsTree, searchClient } from "../docs";
+import { browserAiClient, docsTree, searchClient, siteUrl } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
 
@@ -46,6 +46,7 @@ function RootComponent() {
         <DocsProvider
             adapter={adapter}
             tree={docsTree}
+            siteUrl={siteUrl}
             searchClient={searchClient}
             aiClient={aiClient()}
         >
