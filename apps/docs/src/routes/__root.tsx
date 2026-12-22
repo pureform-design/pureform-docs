@@ -1,11 +1,11 @@
 import { css } from "$css";
-import { isChromeAiAvailable, type AskAiClient } from "@pureform-docs/core";
+import { isBrowserAiAvailable, type AskAiClient } from "@pureform-docs/core";
 import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
 import { createSignal, onSettled } from "solid-js";
 
-import { chromeAiClient, docsTree, searchClient } from "../docs";
+import { browserAiClient, docsTree, searchClient } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
 
@@ -35,9 +35,9 @@ function RootComponent() {
     );
 
     onSettled(() => {
-        void isChromeAiAvailable().then((available) => {
+        void isBrowserAiAvailable().then((available) => {
             if (available) {
-                setAiClient(() => chromeAiClient);
+                setAiClient(() => browserAiClient);
             }
         });
     });

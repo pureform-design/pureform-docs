@@ -262,18 +262,18 @@ export function createFetchAskAiClient(
     };
 }
 
-export type ChromeAiAvailability =
+export type BrowserAiAvailability =
     | "available"
     | "downloadable"
     | "downloading"
     | "unavailable";
 
-export interface ChromeLanguageModelPromptMessage {
+export interface BrowserLanguageModelPromptMessage {
     readonly role: "system" | "user" | "assistant";
     readonly content: string;
 }
 
-export interface ChromeLanguageModelSession {
+export interface BrowserLanguageModelSession {
     promptStreaming(
         input: string,
         options?: { readonly signal?: AbortSignal | undefined },
@@ -285,9 +285,9 @@ export interface ChromeLanguageModelSession {
     destroy?(): void;
 }
 
-export interface ChromeLanguageModelCreateOptions {
+export interface BrowserLanguageModelCreateOptions {
     readonly initialPrompts?:
-        | readonly ChromeLanguageModelPromptMessage[]
+        | readonly BrowserLanguageModelPromptMessage[]
         | undefined;
     readonly systemPrompt?: string | undefined;
     readonly signal?: AbortSignal | undefined;
@@ -295,22 +295,22 @@ export interface ChromeLanguageModelCreateOptions {
     readonly topK?: number | undefined;
 }
 
-export interface ChromeLanguageModelFactory {
+export interface BrowserLanguageModelFactory {
     availability?(): Promise<string>;
     capabilities?(): Promise<{ readonly available?: string | undefined }>;
     create(
-        options?: ChromeLanguageModelCreateOptions,
-    ): Promise<ChromeLanguageModelSession>;
+        options?: BrowserLanguageModelCreateOptions,
+    ): Promise<BrowserLanguageModelSession>;
 }
 
-interface ResolvedChromeLanguageModel {
-    readonly factory: ChromeLanguageModelFactory;
+interface ResolvedBrowserLanguageModel {
+    readonly factory: BrowserLanguageModelFactory;
     readonly legacy: boolean;
 }
 
-function resolveChromeLanguageModel(
-    override?: ChromeLanguageModelFactory,
-): ResolvedChromeLanguageModel | undefined {
+function resolveBrowserLanguageModel(
+    override?: BrowserLanguageModelFactory,
+): ResolvedBrowserLanguageModel | undefined {
     if (override) {
         return {
             factory: override,
@@ -321,11 +321,11 @@ function resolveChromeLanguageModel(
     }
 
     const g = globalThis as unknown as {
-        readonly LanguageModel?: ChromeLanguageModelFactory | undefined;
+        readonly LanguageModel?: BrowserLanguageModelFactory | undefined;
         readonly ai?:
             | {
                   readonly languageModel?:
-                      | ChromeLanguageModelFactory
+                      | BrowserLanguageModelFactory
                       | undefined;
               }
             | undefined;
@@ -345,9 +345,9 @@ function resolveChromeLanguageModel(
     return undefined;
 }
 
-function normalizeChromeAvailability(
+function normalizeBrowserAiAvailability(
     raw: string | undefined,
-): ChromeAiAvailability {
+): BrowserAiAvailability {
     if (raw === "available" || raw === "readily") return "available";
     if (raw === "downloadable" || raw === "after-download") {
         return "downloadable";
@@ -357,24 +357,24 @@ function normalizeChromeAvailability(
 }
 
 /**
- * Inspect Chrome's built-in Prompt API (`LanguageModel` / legacy `ai.languageModel`)
- * availability in the current browser runtime.
+ * Inspect the browser's built-in Prompt API (`LanguageModel`, with fallback to
+ * legacy `ai.languageModel`) availability in the current runtime.
  */
-export async function getChromeAiAvailability(
-    languageModel?: ChromeLanguageModelFactory,
-): Promise<ChromeAiAvailability> {
-    const resolved = resolveChromeLanguageModel(languageModel);
+export async function getBrowserAiAvailability(
+    languageModel?: BrowserLanguageModelFactory,
+): Promise<BrowserAiAvailability> {
+    const resolved = resolveBrowserLanguageModel(languageModel);
     if (!resolved) return "unavailable";
 
     try {
         if (typeof resolved.factory.availability === "function") {
-            return normalizeChromeAvailability(
+            return normalizeBrowserAiAvailability(
                 await resolved.factory.availability(),
             );
         }
         if (typeof resolved.factory.capabilities === "function") {
             const caps = await resolved.factory.capabilities();
-            return normalizeChromeAvailability(caps?.available);
+            return normalizeBrowserAiAvailability(caps?.available);
         }
         return "available";
     } catch {
@@ -383,16 +383,16 @@ export async function getChromeAiAvailability(
 }
 
 /**
- * Returns `true` when Chrome's built-in Prompt API is usable (`"available"`,
- * `"downloadable"`, or `"downloading"`).
+ * Returns `true` when the browser's built-in Prompt API (`LanguageModel`) is
+ * usable (`"available"`, `"downloadable"`, or `"downloading"`).
  */
-export async function isChromeAiAvailable(
-    languageModel?: ChromeLanguageModelFactory,
+export async function isBrowserAiAvailable(
+    languageModel?: BrowserLanguageModelFactory,
 ): Promise<boolean> {
-    return (await getChromeAiAvailability(languageModel)) !== "unavailable";
+    return (await getBrowserAiAvailability(languageModel)) !== "unavailable";
 }
 
-export interface ChromeAskAiClientOptions {
+export interface BrowserAskAiClientOptions {
     /** Static or remote `SearchClient` used to retrieve relevant docs pages in the browser. */
     readonly searchClient?: SearchClient | undefined;
     /** Optional resolver returning raw markdown for a matched page URL. */
@@ -412,7 +412,7 @@ export interface ChromeAskAiClientOptions {
     /** Top-K override for `LanguageModel.create`. */
     readonly topK?: number | undefined;
     /** Optional `LanguageModel` implementation override (useful for tests). */
-    readonly languageModel?: ChromeLanguageModelFactory | undefined;
+    readonly languageModel?: BrowserLanguageModelFactory | undefined;
 }
 
 async function* iterateChunks(
@@ -441,30 +441,30 @@ async function* iterateChunks(
 }
 
 /**
- * Create a zero-backend `AskAiClient` powered by Chrome's built-in Prompt API
- * (`LanguageModel` / Gemini Nano) grounded with client-side documentation search.
+ * Create a zero-backend `AskAiClient` powered by the browser's built-in
+ * Prompt API (`LanguageModel`) grounded with client-side documentation search.
  */
-export function createChromeAskAiClient(
-    options: ChromeAskAiClientOptions = {},
+export function createBrowserAskAiClient(
+    options: BrowserAskAiClientOptions = {},
 ): AskAiClient {
     const maxContextPages = options.maxContextPages ?? 4;
     const maxContextChars = options.maxContextChars ?? 10_000;
 
     return {
         async ask(request, callOptions) {
-            const resolved = resolveChromeLanguageModel(options.languageModel);
+            const resolved = resolveBrowserLanguageModel(options.languageModel);
             if (!resolved) {
                 throw new Error(
-                    "Chrome Built-in AI (LanguageModel) is not available in this browser.",
+                    "Browser Prompt API (LanguageModel) is not available in this browser.",
                 );
             }
 
-            const availability = await getChromeAiAvailability(
+            const availability = await getBrowserAiAvailability(
                 resolved.factory,
             );
             if (availability === "unavailable") {
                 throw new Error(
-                    "Chrome Built-in AI model is unavailable on this device.",
+                    "Browser LanguageModel is unavailable on this device.",
                 );
             }
 
@@ -535,7 +535,7 @@ export function createChromeAskAiClient(
             const systemPrompt = systemParts.join("\n\n");
 
             const priorMessages = request.messages.slice(0, -1);
-            const createOptions: ChromeLanguageModelCreateOptions =
+            const createOptions: BrowserLanguageModelCreateOptions =
                 resolved.legacy
                     ? {
                           systemPrompt,

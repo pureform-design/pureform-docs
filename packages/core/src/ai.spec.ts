@@ -3,14 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
     buildLlmProviderLinks,
     buildPageMarkdownUrl,
-    createChromeAskAiClient,
+    createBrowserAskAiClient,
     createFetchAskAiClient,
     formatAskAiSseEvent,
-    getChromeAiAvailability,
-    isChromeAiAvailable,
+    getBrowserAiAvailability,
+    isBrowserAiAvailable,
     parseAskAiSseBuffer,
     type AskAiStreamEvent,
-    type ChromeLanguageModelFactory,
+    type BrowserLanguageModelFactory,
 } from "./ai.js";
 
 describe("LLM URL helpers", () => {
@@ -148,28 +148,28 @@ describe("AskAi SSE framing & fetch client", () => {
         ).rejects.toThrow("Message too long");
     });
 
-    it("detects Chrome Built-in AI availability and streams grounded answers", async () => {
+    it("detects browser LanguageModel availability and streams grounded answers", async () => {
         const destroy = vi.fn<() => void>();
-        const create = vi.fn<ChromeLanguageModelFactory["create"]>(
+        const create = vi.fn<BrowserLanguageModelFactory["create"]>(
             async () => ({
                 promptStreaming: () => ({
                     async *[Symbol.asyncIterator]() {
                         yield "Use ";
-                        yield "createChromeAskAiClient().";
+                        yield "createBrowserAskAiClient().";
                     },
                 }),
                 destroy,
             }),
         );
-        const factory: ChromeLanguageModelFactory = {
+        const factory: BrowserLanguageModelFactory = {
             availability: async () => "available",
             create,
         };
 
-        expect(await getChromeAiAvailability(factory)).toBe("available");
-        expect(await isChromeAiAvailable(factory)).toBe(true);
+        expect(await getBrowserAiAvailability(factory)).toBe("available");
+        expect(await isBrowserAiAvailable(factory)).toBe(true);
 
-        const client = createChromeAskAiClient({
+        const client = createBrowserAskAiClient({
             languageModel: factory,
             siteTitle: "Pureform Docs",
             searchClient: {
@@ -178,7 +178,7 @@ describe("AskAi SSE framing & fetch client", () => {
                         id: "/docs/ai",
                         url: "/docs/ai",
                         title: "AI & MCP",
-                        content: "Client-side Chrome Prompt API support.",
+                        content: "Client-side Prompt API support.",
                         type: "page",
                         score: 1,
                     },
@@ -192,7 +192,7 @@ describe("AskAi SSE framing & fetch client", () => {
             { onEvent: (e) => seen.push(e) },
         );
 
-        expect(result.text).toBe("Use createChromeAskAiClient().");
+        expect(result.text).toBe("Use createBrowserAskAiClient().");
         expect(result.citations).toEqual([
             { title: "AI & MCP", url: "/docs/ai" },
         ]);
@@ -205,8 +205,8 @@ describe("AskAi SSE framing & fetch client", () => {
         expect(destroy).toHaveBeenCalledTimes(1);
     });
 
-    it("normalizes legacy Chrome capabilities and cumulative streaming chunks", async () => {
-        const factory: ChromeLanguageModelFactory = {
+    it("normalizes legacy capabilities and cumulative streaming chunks", async () => {
+        const factory: BrowserLanguageModelFactory = {
             capabilities: async () => ({ available: "readily" }),
             create: async () => ({
                 promptStreaming: () => ({
@@ -218,9 +218,9 @@ describe("AskAi SSE framing & fetch client", () => {
             }),
         };
 
-        expect(await getChromeAiAvailability(factory)).toBe("available");
+        expect(await getBrowserAiAvailability(factory)).toBe("available");
 
-        const client = createChromeAskAiClient({ languageModel: factory });
+        const client = createBrowserAskAiClient({ languageModel: factory });
         const deltas: string[] = [];
         const result = await client.ask(
             { messages: [{ role: "user", content: "Say hello" }] },
@@ -235,13 +235,13 @@ describe("AskAi SSE framing & fetch client", () => {
         expect(result.text).toBe("Hello world");
     });
 
-    it("reports unavailable when Chrome Built-in AI is absent", async () => {
-        expect(await getChromeAiAvailability()).toBe("unavailable");
-        expect(await isChromeAiAvailable()).toBe(false);
+    it("reports unavailable when browser LanguageModel is absent", async () => {
+        expect(await getBrowserAiAvailability()).toBe("unavailable");
+        expect(await isBrowserAiAvailable()).toBe(false);
 
-        const client = createChromeAskAiClient();
+        const client = createBrowserAskAiClient();
         await expect(
             client.ask({ messages: [{ role: "user", content: "Hi" }] }),
-        ).rejects.toThrow("Chrome Built-in AI");
+        ).rejects.toThrow("LanguageModel");
     });
 });

@@ -80,20 +80,20 @@ export function App(props) {
 
 When `aiClient` is present, `<DocsLayout>` renders an **Ask AI** button in the header and mounts `<AskAiSheet />` automatically, streaming answers with clickable page citations.
 
-### Zero-backend SPA chat with Chrome Built-in AI
+### Zero-backend SPA chat with the browser Prompt API
 
-For static SPAs with no server runtime or API keys, use `createChromeAskAiClient` and `isChromeAiAvailable` from `@pureform-docs/core`. It grounds Chrome's built-in Prompt API (`LanguageModel` / Gemini Nano) against your static `searchClient`:
+For static SPAs with no server runtime or API keys, use `createBrowserAskAiClient` and `isBrowserAiAvailable` from `@pureform-docs/core`. It grounds the browser's built-in Prompt API (`LanguageModel`) against your static `searchClient`:
 
 ```tsx
 import {
-    createChromeAskAiClient,
-    isChromeAiAvailable,
+    createBrowserAskAiClient,
+    isBrowserAiAvailable,
     type AskAiClient,
 } from "@pureform-docs/core";
 import { DocsProvider } from "@pureform-docs/solid";
 import { createSignal, onSettled } from "solid-js";
 
-const chromeAiClient = createChromeAskAiClient({
+const browserAiClient = createBrowserAskAiClient({
     searchClient,
     siteTitle: "Pureform Docs",
     getPageMarkdown: (url) =>
@@ -101,7 +101,7 @@ const chromeAiClient = createChromeAskAiClient({
 });
 ```
 
-Check `isChromeAiAvailable()` on the client and pass `chromeAiClient` to `<DocsProvider aiClient={aiClient()}>` so the **Ask AI** drawer appears automatically in supported Chrome browsers and stays hidden elsewhere.
+Check `isBrowserAiAvailable()` on the client and pass `browserAiClient` to `<DocsProvider aiClient={aiClient()}>` so the **Ask AI** drawer appears automatically in browsers implementing `LanguageModel` and stays hidden elsewhere.
 
 ## 3. Connect an MCP client
 
