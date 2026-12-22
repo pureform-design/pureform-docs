@@ -69,6 +69,15 @@ function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
     );
 }
 
+const AUTO_SCROLL_THRESHOLD_PX = 4;
+
+function isScrolledToBottom(el: HTMLElement): boolean {
+    return (
+        el.scrollHeight - el.scrollTop - el.clientHeight <=
+        AUTO_SCROLL_THRESHOLD_PX
+    );
+}
+
 interface ChatEntry {
     readonly id: string;
     readonly role: "user" | "assistant";
@@ -278,10 +287,28 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
         setStreaming(false);
     };
 
+    let messagesEl: HTMLDivElement | undefined;
+    let shouldAutoScroll = true;
+
+    const handleMessagesScroll = (
+        event: Event & { currentTarget: HTMLDivElement },
+    ) => {
+        shouldAutoScroll = isScrolledToBottom(event.currentTarget);
+    };
+
+    createEffect(
+        () => ({ open: isOpen(), list: entries() }),
+        ({ open }) => {
+            if (!open || !shouldAutoScroll || !messagesEl) return;
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        },
+    );
+
     const handleClear = () => {
         handleStop();
         setEntries([]);
         setError(undefined);
+        shouldAutoScroll = true;
     };
 
     const handleSubmit = async (rawText?: string) => {
@@ -599,7 +626,17 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
 
                         {renderStatusCard()}
 
-                        <div class={slots().messages} aria-live="polite">
+                        <div
+                            ref={(el) => {
+                                messagesEl = el;
+                                if (shouldAutoScroll) {
+                                    el.scrollTop = el.scrollHeight;
+                                }
+                            }}
+                            class={slots().messages}
+                            aria-live="polite"
+                            onScroll={handleMessagesScroll}
+                        >
                             <Show
                                 when={entries().length > 0}
                                 fallback={

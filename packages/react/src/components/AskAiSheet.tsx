@@ -76,6 +76,15 @@ function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
     );
 }
 
+const AUTO_SCROLL_THRESHOLD_PX = 4;
+
+function isScrolledToBottom(el: HTMLElement): boolean {
+    return (
+        el.scrollHeight - el.scrollTop - el.clientHeight <=
+        AUTO_SCROLL_THRESHOLD_PX
+    );
+}
+
 interface ChatEntry {
     readonly id: string;
     readonly role: "user" | "assistant";
@@ -276,10 +285,29 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
         setStreaming(false);
     }, []);
 
+    const messagesRef = useRef<HTMLDivElement | null>(null);
+    const shouldAutoScrollRef = useRef(true);
+
+    const handleMessagesScroll = useCallback(
+        (event: { readonly currentTarget: HTMLDivElement }) => {
+            shouldAutoScrollRef.current = isScrolledToBottom(
+                event.currentTarget,
+            );
+        },
+        [],
+    );
+
+    useEffect(() => {
+        const el = messagesRef.current;
+        if (!isOpen || !shouldAutoScrollRef.current || !el) return;
+        el.scrollTop = el.scrollHeight;
+    }, [entries, isOpen]);
+
     const handleClear = useCallback(() => {
         handleStop();
         setEntries([]);
         setError(undefined);
+        shouldAutoScrollRef.current = true;
     }, [handleStop]);
 
     const handleSubmit = useCallback(
@@ -584,7 +612,12 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
 
                         {renderStatusCard()}
 
-                        <div className={slots.messages} aria-live="polite">
+                        <div
+                            ref={messagesRef}
+                            className={slots.messages}
+                            aria-live="polite"
+                            onScroll={handleMessagesScroll}
+                        >
                             {entries.length === 0 ? (
                                 canSubmit ? (
                                     <Text
