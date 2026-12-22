@@ -20,6 +20,7 @@
     },
     "include": [
         "src/**/*.*",
+        ".pureform/**/*",
         "vite.config.ts",
         "panda.config.ts",
         "pureform.config.ts",

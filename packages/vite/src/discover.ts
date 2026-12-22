@@ -4,10 +4,10 @@ import { join, relative, sep } from "node:path";
 import type { ReadingTime } from "@pureform-docs/core";
 import {
     createHeadingSlugger,
-    mdxToMarkdown,
     type MdxHrefRewriter,
     type TocEntry,
 } from "@pureform-mdx/core";
+import { mdxToMarkdown } from "@pureform-mdx/core/markdown";
 
 export interface DiscoverDocsOptions {
     /**

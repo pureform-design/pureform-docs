@@ -1,4 +1,5 @@
-export { toMdHref, type MdxHrefRewriter } from "@pureform-mdx/core";
+export type { MdxHrefRewriter } from "@pureform-mdx/core";
+export { toMdHref } from "@pureform-mdx/core/markdown";
 export {
     detectFramework,
     type DetectFrameworkContext,
