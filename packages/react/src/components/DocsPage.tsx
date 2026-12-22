@@ -8,6 +8,7 @@ import {
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Separator } from "@pureform/react/separator";
+import { Skeleton } from "@pureform/react/skeleton";
 import { Text } from "@pureform/react/text";
 import { Clock } from "lucide";
 import type { ReactNode } from "react";
@@ -27,6 +28,7 @@ const PAGE_SLOTS = {
     description: "pf-docs-page-description",
     meta: "pf-docs-page-meta",
     prose: "pf-docs-prose",
+    skeleton: "pf-docs-page-skeleton",
 } as const;
 
 export interface DocsPageProps {
@@ -42,6 +44,8 @@ export interface DocsPageProps {
         | ((payload: PageFeedbackPayload) => void | Promise<void>)
         | undefined;
     readonly llmActions?: boolean | PageLlmActionsProps | undefined;
+    /** Show a skeleton placeholder in the document body while page content is loading. */
+    readonly loading?: boolean | undefined;
     readonly children?: ReactNode;
 }
 
@@ -90,7 +94,53 @@ export function DocsPage(props: DocsPageProps): ReactNode {
                     ) : null}
                 </header>
                 <Separator />
-                <div className={slots.prose}>{props.children}</div>
+                <div
+                    className={slots.prose}
+                    aria-busy={props.loading ? "true" : undefined}
+                >
+                    {props.loading ? (
+                        <div className={slots.skeleton}>
+                            <Skeleton
+                                shape="text"
+                                animation="shimmer"
+                                label="Loading document"
+                                tokens={{ width: "45%", textHeight: "1.5rem" }}
+                            />
+                            <Skeleton
+                                shape="text"
+                                animation="shimmer"
+                                tokens={{ width: "100%" }}
+                            />
+                            <Skeleton
+                                shape="text"
+                                animation="shimmer"
+                                tokens={{ width: "92%" }}
+                            />
+                            <Skeleton
+                                shape="text"
+                                animation="shimmer"
+                                tokens={{ width: "78%" }}
+                            />
+                            <Skeleton
+                                shape="rectangle"
+                                animation="shimmer"
+                                tokens={{ width: "100%", height: "7rem" }}
+                            />
+                            <Skeleton
+                                shape="text"
+                                animation="shimmer"
+                                tokens={{ width: "100%" }}
+                            />
+                            <Skeleton
+                                shape="text"
+                                animation="shimmer"
+                                tokens={{ width: "68%" }}
+                            />
+                        </div>
+                    ) : (
+                        props.children
+                    )}
+                </div>
                 {props.onFeedback ? (
                     <PageFeedback url={props.url} onSubmit={props.onFeedback} />
                 ) : null}

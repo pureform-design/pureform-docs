@@ -1,4 +1,3 @@
-import "@pureform/css-adapter/reset.css";
 import "../.pureform/styles.css";
 import "./styles.css";
 import {
@@ -90,6 +89,7 @@ function App() {
                                 description={page().data.description}
                                 toc={page().toc}
                                 full={page().data.full}
+                                loading={!Content()}
                             >
                                 <Show when={Content()} keyed>
                                     {(Comp) => <Comp />}

@@ -1,3 +1,4 @@
+export { toMdHref, type MdxHrefRewriter } from "@pureform-mdx/core";
 export {
     detectFramework,
     type DetectFrameworkContext,
@@ -14,6 +15,7 @@ export { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 export {
     discoverDocsFiles,
     extractTocFromMarkdown,
+    type DiscoverDocsOptions,
     type DiscoveredDocs,
     type DiscoveredMeta,
     type DiscoveredPage,

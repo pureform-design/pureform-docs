@@ -28,6 +28,7 @@ import {
     type SitemapOptions,
     type VersionsConfig,
 } from "@pureform-docs/core";
+import type { MdxHrefRewriter } from "@pureform-mdx/core";
 import {
     pureformMdx,
     type PureformMdxFrameworkOption,
@@ -112,6 +113,11 @@ export interface PureformDocsViteOptions {
     readonly og?: boolean | OgImageOptions | undefined;
     /** Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing `pureformMdx`. */
     readonly mdx?: false | PureformMdxOptions | undefined;
+    /**
+     * Rewrite internal links in emitted Markdown / `llms-full.txt` to `.md` (default `true`),
+     * disable rewriting (`false`), or pass a custom `MdxHrefRewriter`.
+     */
+    readonly rewriteLinksToMd?: boolean | MdxHrefRewriter | undefined;
 }
 
 interface ResolvedDocsSettings {
@@ -133,6 +139,7 @@ interface ResolvedDocsSettings {
     readonly searchMode: false | "static" | "server" | "both";
     readonly searchEngine: SearchEngine;
     readonly searchStaticFileName: string;
+    readonly rewriteLinksToMd?: boolean | MdxHrefRewriter | undefined;
     readonly configFilePath?: string | undefined;
 }
 
@@ -456,6 +463,9 @@ export function pureformDocs(
             searchMode,
             searchEngine,
             searchStaticFileName,
+            ...(options.rewriteLinksToMd !== undefined
+                ? { rewriteLinksToMd: options.rewriteLinksToMd }
+                : {}),
             ...(configFilePath !== undefined ? { configFilePath } : {}),
         };
         return settings;
@@ -536,7 +546,9 @@ export function pureformDocs(
     }> => {
         const resolved = await resolveSettings(viteConfig.root);
         if (!cachedDiscovery) {
-            const raw = discoverDocsFiles(resolved.docsDir);
+            const raw = discoverDocsFiles(resolved.docsDir, {
+                rewriteLinksToMd: resolved.rewriteLinksToMd,
+            });
             const autoIndexed = buildAutoIndexPages(raw, {
                 baseUrl: resolved.baseUrl,
                 title: resolved.title,

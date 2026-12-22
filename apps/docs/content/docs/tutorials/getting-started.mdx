@@ -163,7 +163,6 @@ Open the search dialog with `⌘K` (or `Ctrl+K`) and type **heading** to jump he
 Replace `src/main.tsx` with a Solid 2 entrypoint that wires `PureformProvider`, `DocsProvider`, `DocsLayout`, `DocsPage`, and static client-side search:
 
 ```tsx
-import "@pureform/css-adapter/reset.css";
 import "../.pureform/styles.css";
 import {
     createBuiltinSearchEngine,
@@ -251,6 +250,7 @@ function App() {
                                 description={page().data.description}
                                 toc={page().toc}
                                 full={page().data.full}
+                                loading={!Content()}
                             >
                                 <Show when={Content()} keyed>
                                     {(Comp) => <Comp />}

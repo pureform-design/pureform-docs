@@ -128,12 +128,9 @@ function DocsCatchAllPage() {
                         llmActions={{
                             markdown: loaded().page.raw,
                         }}
+                        loading={!Content()}
                     >
-                        <Show
-                            when={Content()}
-                            keyed
-                            fallback={<p>Loading document…</p>}
-                        >
+                        <Show when={Content()} keyed>
                             {(Comp) => <Comp />}
                         </Show>
                     </DocsPage>

@@ -79,6 +79,7 @@ function createTestRegistry(
         searchBar: stubSlots,
         separator: stubSlots,
         sideSheet: stubSlots,
+        skeleton: stubSlots,
         table: stubSlots,
         tabs: stubSlots,
         text: stubSlots,
@@ -1065,6 +1066,26 @@ describe("@pureform-docs/solid", () => {
             ).toBeNull();
         });
         expect(selectModel).not.toHaveBeenCalled();
+    });
+
+    it("renders a Skeleton placeholder in DocsPage when loading is true", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsPage title="Introduction" loading>
+                        <p>Hidden body while loading</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(
+            screen.getByRole("status", { name: "Loading document" }),
+        ).toBeTruthy();
+        expect(screen.queryByText("Hidden body while loading")).toBeNull();
     });
 
     it("renders unavailable state and disables prompt when AI client is unavailable", async () => {

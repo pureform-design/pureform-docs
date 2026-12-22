@@ -10,6 +10,7 @@ import {
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Dialog } from "@pureform/react/dialog";
 import { SearchBar } from "@pureform/react/search-bar";
+import { Skeleton } from "@pureform/react/skeleton";
 import { Text } from "@pureform/react/text";
 import { Search } from "lucide";
 import {
@@ -30,6 +31,7 @@ const SEARCH_DIALOG_SLOTS = {
     results: "pf-docs-search-results",
     groupLabel: "pf-docs-search-group-label",
     empty: "pf-docs-search-empty",
+    loading: "pf-docs-search-loading",
     item: "pf-docs-search-item",
     itemTitle: "pf-docs-search-item-title",
     itemSnippet: "pf-docs-search-item-snippet",
@@ -61,6 +63,7 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     const pathname = ctx.adapter.usePathname();
     const [query, setQuery] = useState("");
     const [hits, setHits] = useState<readonly SearchHit[]>([]);
+    const [searching, setSearching] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
 
     const builtinActions = useMemo<readonly CommandAction[]>(
@@ -129,21 +132,29 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     useEffect(() => {
         if (!ctx.searchOpen || !ctx.searchClient || !query.trim()) {
             setHits([]);
+            setSearching(false);
             return;
         }
         let cancelled = false;
+        setSearching(true);
         void Promise.resolve(
             ctx.searchClient.search({
                 ...ctx.searchOptions,
                 query,
                 ...(ctx.locale !== undefined ? { locale: ctx.locale } : {}),
             }),
-        ).then((results) => {
-            if (!cancelled) {
-                setHits(results);
-                setActiveIndex(0);
-            }
-        });
+        )
+            .then((results) => {
+                if (!cancelled) {
+                    setHits(results);
+                    setActiveIndex(0);
+                }
+            })
+            .finally(() => {
+                if (!cancelled) {
+                    setSearching(false);
+                }
+            });
         return () => {
             cancelled = true;
         };
@@ -231,7 +242,26 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
                             />
                         </SearchBar.Root>
                         <ul role="listbox" className={slots.results}>
-                            {entries.length === 0 ? (
+                            {searching && entries.length === 0 ? (
+                                <li className={slots.loading}>
+                                    <Skeleton
+                                        shape="text"
+                                        animation="shimmer"
+                                        label="Searching documentation"
+                                        tokens={{ width: "60%" }}
+                                    />
+                                    <Skeleton
+                                        shape="text"
+                                        animation="shimmer"
+                                        tokens={{ width: "90%" }}
+                                    />
+                                    <Skeleton
+                                        shape="text"
+                                        animation="shimmer"
+                                        tokens={{ width: "75%" }}
+                                    />
+                                </li>
+                            ) : entries.length === 0 ? (
                                 <li className={slots.empty}>
                                     <Text as="span" textStyle="bodyMedium">
                                         {query.trim()

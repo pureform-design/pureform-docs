@@ -397,6 +397,7 @@ export function createDocsPage(
             "description",
             "meta",
             "prose",
+            "skeleton",
         ],
         tokens,
         recipe: {
@@ -475,6 +476,11 @@ export function createDocsPage(
                             },
                         },
                     },
+                },
+                skeleton: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("3"),
                 },
             },
         },
@@ -741,6 +747,7 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
             "results",
             "groupLabel",
             "empty",
+            "loading",
             "item",
             "itemTitle",
             "itemSnippet",
@@ -772,6 +779,13 @@ export function createDocsSearchDialog(helpers: DocsComponentHelpers) {
                     ...padBlock(helpers.spacing("4")),
                     ...padInline(helpers.spacing("3")),
                     color: helpers.sys("onSurfaceVariant"),
+                },
+                loading: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("2"),
+                    ...padBlock(helpers.spacing("3")),
+                    ...padInline(helpers.spacing("3")),
                 },
                 item: {
                     display: literal("block"),
@@ -925,6 +939,7 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
             "messageAssistant",
             "messageRole",
             "messageContent",
+            "thinkingSkeleton",
             "citations",
             "citationLink",
             "error",
@@ -1049,6 +1064,13 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
                 },
                 messageContent: {
                     textStyle: helpers.textStyle("bodyMedium"),
+                },
+                thinkingSkeleton: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("2"),
+                    width: pct(100),
+                    paddingBlockStart: helpers.spacing("1"),
                 },
                 citations: {
                     display: flex,

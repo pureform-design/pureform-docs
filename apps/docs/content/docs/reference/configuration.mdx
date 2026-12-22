@@ -27,6 +27,7 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 - **`feed`** (`boolean | FeedConfig`, default `false`) — Emits `/rss.xml` (RSS 2.0) and `/atom.xml` (Atom 1.0) sorted newest-first by `lastModified`, with optional `include`/`exclude` filters and `limit`. Requires `siteUrl`.
 - **`og`** (`boolean | OgImageOptions`, default `false`) — Generates build-time 1200×630 PNG Open Graph images at `/og/<page>.png` using Satori + ResVG (and serves them on demand in dev). Populates `page.ogImage` for `createDocsHead` / `createDocsHeadTags`.
 - **`mdx`** (`false | PureformMdxOptions`, default `{}`) — Extra options forwarded to `pureformMdx(...)`, or `false` to disable composing it.
+- **`rewriteLinksToMd`** (`boolean | MdxHrefRewriter`, default `true`) — Rewrites internal links in emitted `.md` files and `llms-full.txt` to `.md`. Pass `false` to preserve original hrefs, or pass a custom `MdxHrefRewriter` callback.
 
 ### `PureformDocsSearchOptions`
 

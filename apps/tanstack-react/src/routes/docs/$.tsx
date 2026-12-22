@@ -47,6 +47,7 @@ function DocsCatchAllPage(): ReactNode {
                 title={data.page.data.title}
                 description={data.page.data.description}
                 toc={data.page.toc}
+                loading={!Content}
             >
                 {Content ? <Content /> : null}
             </DocsPage>
