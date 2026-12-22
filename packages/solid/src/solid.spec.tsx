@@ -623,6 +623,14 @@ describe("@pureform-docs/solid", () => {
         expect(
             await screen.findByText("Thanks for your feedback!"),
         ).toBeTruthy();
+
+        const nextLink = screen.getByRole("link", { name: /Next/i });
+        fireEvent.click(nextLink);
+
+        await waitFor(() => {
+            expect(screen.queryByText("Thanks for your feedback!")).toBeNull();
+            expect(screen.getByText("Was this page helpful?")).toBeTruthy();
+        });
     });
 
     it("runs custom command palette actions inside SearchDialog", async () => {

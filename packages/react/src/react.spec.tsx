@@ -615,6 +615,14 @@ describe("@pureform-docs/react", () => {
             });
         });
         expect(screen.getByText("Thanks for your feedback!")).toBeTruthy();
+
+        const nextLink = screen.getByRole("link", { name: /Next/i });
+        fireEvent.click(nextLink);
+
+        await waitFor(() => {
+            expect(screen.queryByText("Thanks for your feedback!")).toBeNull();
+            expect(screen.getByText("Was this page helpful?")).toBeTruthy();
+        });
     });
 
     it("runs custom and built-in command palette actions inside SearchDialog", async () => {
