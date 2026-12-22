@@ -19,7 +19,7 @@ export default createConfig({
                 formats: ["es"],
                 fileName: (format, entryName) =>
                     `${entryName || "index"}.${format === "cjs" ? "cjs" : "mjs"}`,
-                name: "TanstackStartReact",
+                name: "TanstackRouterReact",
             },
         },
     },

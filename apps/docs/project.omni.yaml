@@ -11,7 +11,7 @@ dependencies:
     - "@pureform-docs/preset"
     - "@pureform-docs/solid"
     - "@pureform-docs/solid-start"
-    - "@pureform-docs/tanstack-start"
+    - "@pureform-docs/tanstack-router"
     - "@pureform-docs/vite"
     - "@pureform-docs/tsconfig"
 

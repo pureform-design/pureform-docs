@@ -3,7 +3,7 @@ import {
     createDocsLoader,
     DocsLayout,
     DocsPage,
-} from "@pureform-docs/tanstack-start-react";
+} from "@pureform-docs/tanstack-router-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
 import { source } from "virtual:pureform-docs/source";

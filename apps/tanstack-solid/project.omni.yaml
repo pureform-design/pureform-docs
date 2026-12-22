@@ -8,8 +8,8 @@ dependencies:
   append:
     - "@pureform-docs/core"
     - "@pureform-docs/solid"
+    - "@pureform-docs/tanstack-router-solid"
     - "@pureform-docs/tanstack-start"
-    - "@pureform-docs/tanstack-start-solid"
     - "@pureform-docs/vite"
     - "@pureform-docs/tsconfig"
 

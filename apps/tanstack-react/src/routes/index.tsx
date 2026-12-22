@@ -1,4 +1,4 @@
-import { DocsLayout, DocsPage } from "@pureform-docs/tanstack-start-react";
+import { DocsLayout, DocsPage } from "@pureform-docs/tanstack-router-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

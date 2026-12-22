@@ -60,19 +60,20 @@ User documentation lives in [`apps/docs/content/docs/`](apps/docs/content/docs/i
 
 ## Packages
 
-| Package                               | Purpose                                                                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `@pureform-docs/core`                 | Framework-agnostic source loader, page tree, nav helpers, schemas, built-in search, i18n, and `llms.txt` generators                  |
-| `@pureform-docs/preset`               | Target-agnostic Pureform custom component specs (`docsComponents`, `DOCS_COMPONENT_NAMES`)                                           |
-| `@pureform-docs/vite`                 | Vite plugin wrapping `@pureform-mdx/vite` with virtual modules (`source`, `search`, `llms`) and static build emission                |
-| `@pureform-docs/search-orama`         | Optional Orama search engine adapter                                                                                                 |
-| `@pureform-docs/search-minisearch`    | Optional MiniSearch search engine adapter                                                                                            |
-| `@pureform-docs/solid`                | Solid 2 UI kit (`DocsProvider`, `DocsLayout`, `DocsPage`, `Sidebar`, `PageTree`, `Toc`, `Breadcrumbs`, `SearchDialog`, `DocsFooter`) |
-| `@pureform-docs/react`                | React 19 UI kit with full parity to `@pureform-docs/solid`                                                                           |
-| `@pureform-docs/solid-start`          | Router-agnostic Solid 2 Start integration plus `./tanstack-router` and `./solid-router` subpaths                                     |
-| `@pureform-docs/tanstack-start`       | Shared framework-agnostic TanStack Start route loaders, head builders, and server route handlers                                     |
-| `@pureform-docs/tanstack-start-react` | React 19 TanStack Start entry package                                                                                                |
-| `@pureform-docs/tanstack-start-solid` | Solid 2 TanStack Start entry package                                                                                                 |
+| Package                                | Purpose                                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@pureform-docs/core`                  | Framework-agnostic source loader, page tree, nav helpers, schemas, built-in search, i18n, and `llms.txt` generators                  |
+| `@pureform-docs/preset`                | Target-agnostic Pureform custom component specs (`docsComponents`, `DOCS_COMPONENT_NAMES`)                                           |
+| `@pureform-docs/vite`                  | Vite plugin wrapping `@pureform-mdx/vite` with virtual modules (`source`, `search`, `llms`) and static build emission                |
+| `@pureform-docs/search-orama`          | Optional Orama search engine adapter                                                                                                 |
+| `@pureform-docs/search-minisearch`     | Optional MiniSearch search engine adapter                                                                                            |
+| `@pureform-docs/solid`                 | Solid 2 UI kit (`DocsProvider`, `DocsLayout`, `DocsPage`, `Sidebar`, `PageTree`, `Toc`, `Breadcrumbs`, `SearchDialog`, `DocsFooter`) |
+| `@pureform-docs/react`                 | React 19 UI kit with full parity to `@pureform-docs/solid`                                                                           |
+| `@pureform-docs/solid-start`           | Router-agnostic Solid 2 Start integration plus `./tanstack-router` and `./solid-router` subpaths                                     |
+| `@pureform-docs/tanstack-router`       | Shared framework-agnostic TanStack Router route loaders, splat slug parsers, and head builders                                       |
+| `@pureform-docs/tanstack-router-react` | React 19 TanStack Router adapter entry package                                                                                       |
+| `@pureform-docs/tanstack-router-solid` | Solid 2 TanStack Router adapter entry package                                                                                        |
+| `@pureform-docs/tanstack-start`        | Framework-agnostic TanStack Start server middleware and API route handlers (`/api/search`, `/llms.txt`, `*.md`)                      |
 
 ## Example Apps
 

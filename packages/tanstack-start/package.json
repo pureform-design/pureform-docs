@@ -2,7 +2,7 @@
     "name": "@pureform-docs/tanstack-start",
     "version": "0.0.0",
     "private": true,
-    "description": "Framework-agnostic TanStack Start helpers for @pureform-docs",
+    "description": "Framework-agnostic TanStack Start server helpers for @pureform-docs",
     "license": "MIT",
     "type": "module",
     "exports": {

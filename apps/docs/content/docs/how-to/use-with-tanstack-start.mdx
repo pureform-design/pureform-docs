@@ -3,20 +3,20 @@ title: Use Pureform Docs with TanStack Start
 description: Integrate Pureform Docs with TanStack Start for React 19 or Solid 2 using route loaders, head builders, and server middleware.
 ---
 
-This guide shows how to add Pureform Docs to a TanStack Start application using `@pureform-docs/tanstack-start-react` (React 19) or `@pureform-docs/tanstack-start-solid` (Solid 2). Both entry packages re-export all shared helpers from `@pureform-docs/tanstack-start`.
+This guide shows how to add Pureform Docs to a TanStack Start application using `@pureform-docs/tanstack-router-react` (React 19) or `@pureform-docs/tanstack-router-solid` (Solid 2) for routing and UI, paired with `@pureform-docs/tanstack-start` for server middleware and API route handlers. Both router adapter packages re-export all shared helpers from `@pureform-docs/tanstack-router`.
 
 ## 1. Install dependencies
 
 ### Branch A: React 19
 
 ```sh
-bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/tanstack-start-react @pureform-docs/preset
+bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/tanstack-router-react @pureform-docs/tanstack-start @pureform-docs/preset
 ```
 
 ### Branch B: Solid 2
 
 ```sh
-bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/tanstack-start-solid @pureform-docs/preset
+bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/tanstack-router-solid @pureform-docs/tanstack-start @pureform-docs/preset
 ```
 
 ## 2. Configure `vite.config.ts`
@@ -75,8 +75,8 @@ export default defineConfig({
 
 In `src/routes/__root.tsx`, wrap `<Outlet />` with `<PureformProvider registry={registry}>` and `<DocsProvider>`:
 
-- For React 19, pass `adapter={createTanStackStartReactAdapter()}` from `@pureform-docs/tanstack-start-react`.
-- For Solid 2, pass `adapter={createTanStackStartSolidAdapter()}` from `@pureform-docs/tanstack-start-solid`.
+- For React 19, pass `adapter={createTanStackRouterReactAdapter()}` from `@pureform-docs/tanstack-router-react`.
+- For Solid 2, pass `adapter={createTanStackRouterSolidAdapter()}` from `@pureform-docs/tanstack-router-solid`.
 
 ## 4. Create the catch-all route (`src/routes/docs/$.tsx`)
 
@@ -88,7 +88,7 @@ import {
     createDocsLoader,
     DocsLayout,
     DocsPage,
-} from "@pureform-docs/tanstack-start-react";
+} from "@pureform-docs/tanstack-router-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
 import { source } from "virtual:pureform-docs/source";

@@ -3,7 +3,7 @@ import {
     createDocsLoader,
     DocsLayout,
     DocsPage,
-} from "@pureform-docs/tanstack-start-solid";
+} from "@pureform-docs/tanstack-router-solid";
 import type { JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
 import { createEffect, createSignal, Show } from "solid-js";

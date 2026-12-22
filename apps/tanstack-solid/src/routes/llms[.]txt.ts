@@ -1,4 +1,4 @@
-import { createDocsLlmsRouteHandlers } from "@pureform-docs/tanstack-start-solid";
+import { createDocsLlmsRouteHandlers } from "@pureform-docs/tanstack-start";
 import { createFileRoute } from "@tanstack/solid-router";
 import { source } from "virtual:pureform-docs/source";
 
