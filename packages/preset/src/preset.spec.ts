@@ -30,6 +30,7 @@ describe("@pureform-docs/preset", () => {
         expect(panda.theme?.slotRecipes?.docsToc).toBeDefined();
         expect(panda.theme?.slotRecipes?.docsFooter).toBeDefined();
         expect(panda.theme?.slotRecipes?.docsSearchDialog).toBeDefined();
+        expect(panda.theme?.slotRecipes?.docsTypeTable).toBeDefined();
         expect(panda.theme?.recipes?.docsControl).toBeDefined();
     });
 

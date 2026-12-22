@@ -7,7 +7,21 @@ import {
 } from "@pureform-docs/core";
 import { Badge } from "@pureform-mdx/react";
 import { Table } from "@pureform/react/table";
-import { Text } from "@pureform/react/text";
+
+import { useDocsSlots } from "../styling.js";
+
+const TYPE_TABLE_SLOTS = {
+    root: "pf-docs-type-table",
+    header: "pf-docs-type-table-header",
+    title: "pf-docs-type-table-title",
+    scroll: "pf-docs-type-table-scroll",
+    prop: "pf-docs-type-table-prop",
+    required: "pf-docs-type-table-required",
+    type: "pf-docs-type-table-type",
+    defaultValue: "pf-docs-type-table-default",
+    deprecated: "pf-docs-type-table-deprecated",
+    deprecatedNote: "pf-docs-type-table-deprecated-note",
+} as const;
 
 export interface TypeTableProps {
     /**
@@ -23,29 +37,22 @@ export interface TypeTableProps {
 export type { TypeTableInput, TypeTableProperty };
 
 export function TypeTable({ type, title, className }: TypeTableProps) {
+    const slots = useDocsSlots("docsTypeTable", TYPE_TABLE_SLOTS);
     const properties = normalizeTypeTableProperties(type);
     const showDefault = hasTypeTableDefaults(properties);
     const showDescription = hasTypeTableDescriptions(properties);
 
     return (
         <div
-            className={
-                className
-                    ? `pf-docs-type-table ${className}`
-                    : "pf-docs-type-table"
-            }
+            className={className ? `${slots.root} ${className}` : slots.root}
             data-pf-docs-type-table=""
         >
             {title ? (
-                <Text
-                    as="p"
-                    textStyle="labelLarge"
-                    className="pf-docs-type-table-title"
-                >
-                    {title}
-                </Text>
+                <div className={slots.header}>
+                    <p className={slots.title}>{title}</p>
+                </div>
             ) : null}
-            <div className="pf-docs-type-table-scroll">
+            <div className={slots.scroll}>
                 <Table.Root aria-label={title ?? "Type properties"}>
                     <Table.Header>
                         <Table.HeaderRow>
@@ -75,12 +82,12 @@ export function TypeTable({ type, title, className }: TypeTableProps) {
                                 index={index}
                             >
                                 <Table.Cell>
-                                    <code className="pf-docs-type-table-prop">
+                                    <code className={slots.prop}>
                                         {prop.name}
                                     </code>
                                     {prop.required ? (
                                         <span
-                                            className="pf-docs-type-table-required"
+                                            className={slots.required}
                                             title="Required"
                                             aria-label="required"
                                         >
@@ -89,7 +96,7 @@ export function TypeTable({ type, title, className }: TypeTableProps) {
                                     ) : null}
                                     {prop.deprecated ? (
                                         <Badge
-                                            className="pf-docs-type-table-deprecated"
+                                            className={slots.deprecated}
                                             title={
                                                 typeof prop.deprecated ===
                                                 "string"
@@ -102,14 +109,16 @@ export function TypeTable({ type, title, className }: TypeTableProps) {
                                     ) : null}
                                 </Table.Cell>
                                 <Table.Cell>
-                                    <code className="pf-docs-type-table-type">
+                                    <code className={slots.type}>
                                         {prop.type}
                                     </code>
                                 </Table.Cell>
                                 {showDefault ? (
                                     <Table.Cell>
                                         {prop.defaultValue !== undefined ? (
-                                            <code className="pf-docs-type-table-default">
+                                            <code
+                                                className={slots.defaultValue}
+                                            >
                                                 {prop.defaultValue}
                                             </code>
                                         ) : (
@@ -123,7 +132,9 @@ export function TypeTable({ type, title, className }: TypeTableProps) {
                                             <span>{prop.description}</span>
                                         ) : null}
                                         {typeof prop.deprecated === "string" ? (
-                                            <span className="pf-docs-type-table-deprecated-note">
+                                            <span
+                                                className={slots.deprecatedNote}
+                                            >
                                                 {prop.description ? " " : ""}
                                                 Deprecated: {prop.deprecated}
                                             </span>
