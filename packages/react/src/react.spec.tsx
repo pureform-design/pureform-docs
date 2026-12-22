@@ -793,8 +793,17 @@ describe("@pureform-docs/react", () => {
         const textarea = await screen.findByLabelText(
             "Ask a documentation question",
         );
+        const askButton = screen.getByRole("button", {
+            name: "Ask",
+        }) as HTMLButtonElement;
+        expect(askButton.disabled).toBe(true);
+        fireEvent.change(textarea, { target: { value: "   " } });
+        expect(askButton.disabled).toBe(true);
         fireEvent.change(textarea, { target: { value: "How do I install?" } });
-        fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+        await waitFor(() => {
+            expect(askButton.disabled).toBe(false);
+        });
+        fireEvent.click(askButton);
 
         await waitFor(() => {
             expect(screen.getByText("Run bun add pureform.")).toBeTruthy();
@@ -917,8 +926,15 @@ describe("@pureform-docs/react", () => {
         const textarea = await screen.findByLabelText(
             "Ask a documentation question",
         );
+        const askButton = screen.getByRole("button", {
+            name: "Ask",
+        }) as HTMLButtonElement;
+        expect(askButton.disabled).toBe(true);
         fireEvent.change(textarea, { target: { value: "Hello" } });
-        fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+        await waitFor(() => {
+            expect(askButton.disabled).toBe(false);
+        });
+        fireEvent.click(askButton);
 
         await waitFor(() => {
             expect(screen.getByText("Local answer.")).toBeTruthy();

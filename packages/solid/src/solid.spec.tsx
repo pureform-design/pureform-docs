@@ -801,10 +801,16 @@ describe("@pureform-docs/solid", () => {
         const textarea = await screen.findByLabelText(
             "Ask a documentation question",
         );
-        fireEvent.input(textarea, { target: { value: "How do I install?" } });
-        const askButton = await screen.findByRole("button", {
+        const askButton = (await screen.findByRole("button", {
             name: "Ask",
             hidden: true,
+        })) as HTMLButtonElement;
+        expect(askButton.disabled).toBe(true);
+        fireEvent.input(textarea, { target: { value: "   " } });
+        expect(askButton.disabled).toBe(true);
+        fireEvent.input(textarea, { target: { value: "How do I install?" } });
+        await waitFor(() => {
+            expect(askButton.disabled).toBe(false);
         });
         fireEvent.click(askButton);
 

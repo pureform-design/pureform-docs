@@ -764,7 +764,10 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                                         type="submit"
                                         variant="filled"
                                         size="small"
-                                        disabled={!canSubmit}
+                                        disabled={
+                                            !canSubmit ||
+                                            input.trim().length === 0
+                                        }
                                         icon={
                                             <LucideIcon icon={Send} size={14} />
                                         }
