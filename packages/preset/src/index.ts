@@ -93,6 +93,10 @@ export const DOCS_COMPONENT_NAMES = [
     "docsFooter",
     "docsControl",
     "docsSearchDialog",
+    "docsCodeTabs",
+    "docsFeedback",
+    "docsPageActions",
+    "docsAskAi",
 ] as const;
 
 export type DocsComponentName = (typeof DOCS_COMPONENT_NAMES)[number];
@@ -122,6 +126,8 @@ export function createDocsLayout(
             "menuTrigger",
             "searchTrigger",
             "searchIconTrigger",
+            "aiTrigger",
+            "aiIconTrigger",
             "body",
             "main",
         ],
@@ -170,8 +176,24 @@ export function createDocsLayout(
                 searchTrigger: {
                     display: when(compact, none, literal("inline-flex")),
                     flexShrink: unitless(0),
+                    providedTokens: {
+                        "components.button.accent":
+                            helpers.sys("onSurfaceVariant"),
+                    },
                 },
                 searchIconTrigger: {
+                    display: when(compact, literal("inline-flex"), none),
+                    flexShrink: unitless(0),
+                },
+                aiTrigger: {
+                    display: when(compact, none, literal("inline-flex")),
+                    flexShrink: unitless(0),
+                    providedTokens: {
+                        "components.button.accent":
+                            helpers.sys("onSurfaceVariant"),
+                    },
+                },
+                aiIconTrigger: {
                     display: when(compact, literal("inline-flex"), none),
                     flexShrink: unitless(0),
                 },
@@ -259,6 +281,7 @@ export function createDocsPageTree(helpers: DocsComponentHelpers) {
         name: "docsPageTree",
         slots: [
             "root",
+            "node",
             "separator",
             "link",
             "folderRow",
@@ -273,6 +296,9 @@ export function createDocsPageTree(helpers: DocsComponentHelpers) {
                     display: flex,
                     flexDirection: column,
                     gap: rem(0.125),
+                },
+                node: {
+                    ...padBlock(helpers.spacing("2")),
                 },
                 separator: {
                     textStyle: helpers.textStyle("labelSmall"),
@@ -836,6 +862,233 @@ export function createDocsFeedback(helpers: DocsComponentHelpers) {
     });
 }
 
+export function createDocsPageActions(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsPageActions",
+        slots: ["root", "link"],
+        recipe: {
+            base: {
+                root: {
+                    display: flex,
+                    alignItems: center,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("3"),
+                },
+                link: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    gap: helpers.spacing("1"),
+                    ...padBlock(helpers.spacing("1")),
+                    ...padInline(helpers.spacing("2")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("small"),
+                    textStyle: helpers.textStyle("labelMedium"),
+                    color: when(
+                        "hover",
+                        helpers.sys("onSurface"),
+                        helpers.sys("onSurfaceVariant"),
+                    ),
+                    backgroundColor: when(
+                        "hover",
+                        helpers.sys("surfaceContainer"),
+                        transparent,
+                    ),
+                },
+            },
+        },
+    });
+}
+
+export function createDocsAskAi(helpers: DocsComponentHelpers) {
+    return defineSlotComponent({
+        name: "docsAskAi",
+        slots: [
+            "headline",
+            "body",
+            "headerMeta",
+            "runtimeBadge",
+            "modelSelect",
+            "modelOption",
+            "modelOptionSubtitle",
+            "statusCard",
+            "statusTitle",
+            "statusDetail",
+            "statusActions",
+            "progressRow",
+            "messages",
+            "empty",
+            "message",
+            "messageUser",
+            "messageAssistant",
+            "messageRole",
+            "messageContent",
+            "citations",
+            "citationLink",
+            "error",
+            "form",
+            "formActions",
+        ],
+        recipe: {
+            base: {
+                headline: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    gap: helpers.spacing("2"),
+                },
+                body: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("3"),
+                    height: pct(100),
+                    paddingBlockEnd: helpers.spacing("4"),
+                },
+                headerMeta: {
+                    display: flex,
+                    flexDirection: column,
+                    alignItems: literal("stretch"),
+                    gap: helpers.spacing("2"),
+                },
+                runtimeBadge: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    alignSelf: literal("flex-start"),
+                    gap: helpers.spacing("1"),
+                    ...padBlock(px(2)),
+                    ...padInline(helpers.spacing("2")),
+                    borderRadius: helpers.radius("small"),
+                    backgroundColor: helpers.sys("surfaceContainerHigh"),
+                    color: helpers.sys("onSurfaceVariant"),
+                    textStyle: helpers.textStyle("labelSmall"),
+                },
+                modelSelect: {
+                    width: pct(100),
+                    maxWidth: pct(100),
+                },
+                modelOption: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: px(2),
+                },
+                modelOptionSubtitle: {
+                    color: helpers.sys("onSurfaceVariant"),
+                    textStyle: helpers.textStyle("bodySmall"),
+                },
+                statusCard: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("2"),
+                    ...padBlock(helpers.spacing("3")),
+                    ...padInline(helpers.spacing("3")),
+                    borderRadius: helpers.radius("medium"),
+                    backgroundColor: helpers.sys("surfaceContainerLow"),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                },
+                statusTitle: {
+                    ...marginZero,
+                    textStyle: helpers.textStyle("titleSmall"),
+                    color: helpers.sys("onSurface"),
+                },
+                statusDetail: {
+                    ...marginZero,
+                    textStyle: helpers.textStyle("bodySmall"),
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+                statusActions: {
+                    display: flex,
+                    alignItems: center,
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("1"),
+                },
+                progressRow: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("1"),
+                },
+                messages: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("3"),
+                    flexGrow: unitless(1),
+                    overflow: auto,
+                },
+                empty: {
+                    ...marginZero,
+                    color: helpers.sys("onSurfaceVariant"),
+                    textStyle: helpers.textStyle("bodyMedium"),
+                },
+                message: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("1"),
+                },
+                messageUser: {
+                    alignSelf: literal("flex-end"),
+                    width: literal("fit-content"),
+                    maxWidth: pct(85),
+                    ...padBlock(helpers.spacing("3")),
+                    ...padInline(helpers.spacing("3")),
+                    borderRadius: helpers.radius("large"),
+                    borderEndEndRadius: helpers.radius("extraSmall"),
+                    backgroundColor: helpers.sys("secondaryContainer"),
+                    color: helpers.on("secondaryContainer"),
+                },
+                messageAssistant: {
+                    alignSelf: literal("stretch"),
+                    width: pct(100),
+                    color: helpers.sys("onSurface"),
+                },
+                messageRole: {
+                    textStyle: helpers.textStyle("labelSmall"),
+                    fontWeight: unitless(600),
+                    color: helpers.sys("onSurfaceVariant"),
+                },
+                messageContent: {
+                    textStyle: helpers.textStyle("bodyMedium"),
+                },
+                citations: {
+                    display: flex,
+                    flexWrap: wrap,
+                    gap: helpers.spacing("2"),
+                    marginBlockStart: helpers.spacing("2"),
+                },
+                citationLink: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    ...padBlock(px(2)),
+                    ...padInline(helpers.spacing("2")),
+                    borderWidth: px(1),
+                    borderStyle: literal("solid"),
+                    borderColor: helpers.sys("outlineVariant"),
+                    borderRadius: helpers.radius("small"),
+                    textStyle: helpers.textStyle("labelSmall"),
+                    color: helpers.sys("primary"),
+                },
+                error: {
+                    ...marginZero,
+                    color: helpers.sys("error"),
+                    textStyle: helpers.textStyle("bodySmall"),
+                },
+                form: {
+                    display: flex,
+                    flexDirection: column,
+                    gap: helpers.spacing("2"),
+                },
+                formActions: {
+                    display: flex,
+                    alignItems: center,
+                    justifyContent: spaceBetween,
+                    gap: helpers.spacing("2"),
+                },
+            },
+        },
+    });
+}
+
 /**
  * Returns all pureform-docs custom components, ready to spread into
  * `pureform({ components: ({ defaults, helpers }) => ({ ...defaults, ...docsComponents(helpers) }) })`.
@@ -856,5 +1109,7 @@ export function docsComponents(
         docsSearchDialog: createDocsSearchDialog(helpers),
         docsCodeTabs: createDocsCodeTabs(helpers),
         docsFeedback: createDocsFeedback(helpers),
+        docsPageActions: createDocsPageActions(helpers),
+        docsAskAi: createDocsAskAi(helpers),
     };
 }

@@ -1,4 +1,40 @@
 export type { TocEntry } from "@pureform-mdx/core";
+export {
+    buildLlmProviderLinks,
+    buildPageMarkdownUrl,
+    createBrowserAskAiClient,
+    createFetchAskAiClient,
+    DEFAULT_LLM_PROVIDERS,
+    formatAskAiSseEvent,
+    getBrowserAiAvailability,
+    isAskAiClientSupported,
+    isBrowserAiAvailable,
+    parseAskAiSseBuffer,
+    resolveAskAiClient,
+    type AskAiCitation,
+    type AskAiClient,
+    type AskAiClientMetadata,
+    type AskAiClientStatus,
+    type AskAiMessage,
+    type AskAiModelOption,
+    type AskAiPrepareOptions,
+    type AskAiRequest,
+    type AskAiRole,
+    type AskAiRuntime,
+    type AskAiStreamEvent,
+    type BrowserAiAvailability,
+    type BrowserAskAiClientOptions,
+    type BrowserLanguageModelCreateOptions,
+    type BrowserLanguageModelDownloadMonitor,
+    type BrowserLanguageModelDownloadProgressEvent,
+    type BrowserLanguageModelFactory,
+    type BrowserLanguageModelPromptMessage,
+    type BrowserLanguageModelSession,
+    type BuildLlmProviderLinksOptions,
+    type FetchAskAiClientOptions,
+    type LlmProviderLink,
+    type LlmProviderPreset,
+} from "./ai.js";
 export { defineDocsConfig } from "./config.js";
 export {
     buildAtomFeed,
@@ -23,6 +59,13 @@ export {
     type LinkCheckOptions,
 } from "./link-check.js";
 export {
+    parseMarkdown,
+    parseMarkdownInline,
+    sanitizeMarkdownHref,
+    type MarkdownBlock,
+    type MarkdownInline,
+} from "./markdown.js";
+export {
     buildLlmsFullTxt,
     buildLlmsTxt,
     createLlmsHandler,
@@ -42,11 +85,15 @@ export {
     type BuiltinCommandActionsOptions,
 } from "./command-palette.js";
 export {
+    AI_MODEL_STORAGE_KEY,
     buildPageFeedbackPayload,
+    clearSavedAiModel,
+    readSavedAiModel,
     readSyncedTab,
     resolveInitialSyncedTab,
     subscribeSyncedTab,
     TAB_SYNC_EVENT,
+    writeSavedAiModel,
     writeSyncedTab,
     type TabSyncDetail,
 } from "./preferences.js";

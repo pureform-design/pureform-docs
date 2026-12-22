@@ -3,6 +3,7 @@ import {
     createDocsSource,
     createStaticSearchClient,
     extractSearchDocument,
+    type AskAiClient,
     type PageTreeRoot,
 } from "@pureform-docs/core";
 import { useMDXComponents } from "@pureform-mdx/solid";
@@ -20,11 +21,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 afterEach(cleanup);
 
 import {
+    AskAiSheet,
     CodeTabs,
     createMemoryAdapter,
     DocsLayout,
     DocsPage,
     DocsProvider,
+    MarkdownContent,
     TypeTable,
 } from "./index.js";
 
@@ -65,9 +68,11 @@ function createTestRegistry(
         card: stubSlots,
         dialog: stubSlots,
         iconButton: stubSlots,
+        linearProgress: stubSlots,
         menu: stubSlots,
         nativeSelect: stubSlots,
         plainTextarea: stubSlots,
+        select: stubSlots,
         dataTable: stubSlots,
         badge: stubSlots,
         scrim: stubSlots,
@@ -77,6 +82,7 @@ function createTestRegistry(
         table: stubSlots,
         tabs: stubSlots,
         text: stubSlots,
+        textArea: stubSlots,
         tree: stubSlots,
         ...extra,
     });
@@ -223,6 +229,8 @@ describe("@pureform-docs/solid", () => {
                 menuTrigger: { class: "" },
                 searchTrigger: { class: "" },
                 searchIconTrigger: { class: "" },
+                aiTrigger: { class: "" },
+                aiIconTrigger: { class: "" },
                 body: { class: "" },
                 main: { class: "" },
             }),
@@ -616,6 +624,14 @@ describe("@pureform-docs/solid", () => {
         expect(
             await screen.findByText("Thanks for your feedback!"),
         ).toBeTruthy();
+
+        const nextLink = screen.getByRole("link", { name: /Next/i });
+        fireEvent.click(nextLink);
+
+        await waitFor(() => {
+            expect(screen.queryByText("Thanks for your feedback!")).toBeNull();
+            expect(screen.getByText("Was this page helpful?")).toBeTruthy();
+        });
     });
 
     it("runs custom command palette actions inside SearchDialog", async () => {
@@ -707,6 +723,459 @@ describe("@pureform-docs/solid", () => {
         });
     });
 
+    it("renders PageLlmActions on DocsPage, copies markdown, and links to LLM providers", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+        const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+            Promise.resolve(),
+        );
+        Object.defineProperty(navigator, "clipboard", {
+            value: { writeText },
+            configurable: true,
+        });
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsPage
+                        title="Routing"
+                        url="/docs/guides/routing"
+                        llmActions={{
+                            markdown: "# Routing\n\nBody text.",
+                            siteUrl: "https://docs.example.com",
+                        }}
+                    >
+                        <p>Body</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const chatgptLink = screen.getByRole("link", {
+            name: /Open in ChatGPT/i,
+        });
+        expect(chatgptLink.getAttribute("href")).toContain(
+            encodeURIComponent(
+                "https://docs.example.com/docs/guides/routing.md",
+            ),
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Copy Markdown" }));
+        await waitFor(() => {
+            expect(writeText).toHaveBeenCalledWith("# Routing\n\nBody text.");
+        });
+        expect(
+            await screen.findByRole("button", { name: "Copied" }),
+        ).toBeTruthy();
+    });
+
+    it("opens AskAiSheet from DocsLayout and streams answer with citations", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const aiClient: AskAiClient = {
+            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+                const citations = [
+                    { title: "Installation", url: "/docs/install" },
+                ];
+                options?.onEvent?.({ type: "citations", citations });
+                options?.onEvent?.({ type: "text", delta: "Run " });
+                options?.onEvent?.({
+                    type: "text",
+                    delta: "bun add pureform.",
+                });
+                options?.onEvent?.({ type: "done" });
+                return { text: "Run bun add pureform.", citations };
+            }),
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+        const textarea = await screen.findByLabelText(
+            "Ask a documentation question",
+        );
+        const askButton = (await screen.findByRole("button", {
+            name: "Ask",
+            hidden: true,
+        })) as HTMLButtonElement;
+        expect(askButton.disabled).toBe(true);
+        fireEvent.input(textarea, { target: { value: "   " } });
+        expect(askButton.disabled).toBe(true);
+        fireEvent.input(textarea, { target: { value: "How do I install?" } });
+        await waitFor(() => {
+            expect(askButton.disabled).toBe(false);
+        });
+        fireEvent.click(askButton);
+
+        await waitFor(() => {
+            expect(screen.getByText("Run bun add pureform.")).toBeTruthy();
+        });
+        const citationLink = screen.getByRole("link", { name: "Installation" });
+        expect(citationLink).toBeTruthy();
+        expect(aiClient.ask).toHaveBeenCalledTimes(1);
+
+        const sheetSurface = citationLink.closest("[data-state]");
+        expect(sheetSurface?.getAttribute("data-state")).toBe("open");
+
+        fireEvent.click(citationLink);
+        await waitFor(() => {
+            expect(sheetSurface?.getAttribute("data-state")).toBe("closed");
+        });
+    });
+
+    it("handles downloadable client-side AI lifecycle (needs-download -> downloading -> ready) and model selection in AskAiSheet", async () => {
+        window.localStorage.removeItem("pureform-docs:ai-model");
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        let ready = false;
+        let selected = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+        const selectModel = vi.fn(async (modelId: string) => {
+            selected = modelId;
+            ready = false;
+            return {
+                state: "needs-download" as const,
+                downloadSize:
+                    modelId === "Qwen2.5-1.5B-Instruct-q4f16_1-MLC"
+                        ? "~1.0 GB"
+                        : "~380 MB",
+            };
+        });
+        const prepare = vi.fn<NonNullable<AskAiClient["prepare"]>>(
+            async (options) => {
+                options?.onProgress?.({
+                    state: "downloading",
+                    progress: 0.5,
+                    detail: "Fetching weights...",
+                });
+                ready = true;
+                return { state: "ready" };
+            },
+        );
+        const aiClient: AskAiClient = {
+            metadata: {
+                runtime: "client",
+                label: "WebLLM",
+                downloadSize: "~380 MB",
+            },
+            models: [
+                {
+                    id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+                    label: "Qwen 2.5 0.5B",
+                    downloadSize: "~380 MB",
+                    requiredFeatures: [],
+                },
+                {
+                    id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+                    label: "Qwen 2.5 1.5B",
+                    downloadSize: "~1.0 GB",
+                    requiredFeatures: [],
+                },
+                {
+                    id: "Llama-3.2-1B-Instruct-q4f16_1-MLC",
+                    label: "Llama 3.2 1B (FP16)",
+                    downloadSize: "~700 MB",
+                    requiredFeatures: ["shader-f16"],
+                    disabled: true,
+                    disabledReason: "Requires WebGPU shader-f16",
+                },
+            ],
+            getSelectedModel: () => selected,
+            selectModel,
+            getStatus: async () =>
+                ready
+                    ? { state: "ready" }
+                    : { state: "needs-download", downloadSize: "~380 MB" },
+            prepare,
+            ask: vi.fn<AskAiClient["ask"]>(async (_request, options) => {
+                options?.onEvent?.({ type: "text", delta: "Local answer." });
+                options?.onEvent?.({ type: "done" });
+                return { text: "Local answer.", citations: [] };
+            }),
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+
+        expect(await screen.findByText("On-device · WebLLM")).toBeTruthy();
+        expect(await screen.findByText("Model download required")).toBeTruthy();
+        expect(screen.getByText("Download size: ~380 MB")).toBeTruthy();
+
+        if (typeof Element.prototype.scrollTo !== "function") {
+            Element.prototype.scrollTo = () => {};
+        }
+
+        const modelSelect = (await screen.findByRole("combobox", {
+            name: "Model",
+            hidden: true,
+        })) as HTMLInputElement;
+        expect(modelSelect.value).toBe("Qwen 2.5 0.5B");
+        fireEvent.click(modelSelect);
+        expect(
+            await screen.findByText("Requires WebGPU shader-f16"),
+        ).toBeTruthy();
+        const options = await screen.findAllByRole("option", {
+            name: "Qwen 2.5 1.5B",
+            hidden: true,
+        });
+        const menuOption = options.find((el) => el.tagName !== "OPTION");
+        expect(menuOption).toBeTruthy();
+        fireEvent.click(menuOption!);
+        await waitFor(() => {
+            expect(selectModel).toHaveBeenCalledWith(
+                "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+            );
+            expect(modelSelect.value).toBe("Qwen 2.5 1.5B");
+            expect(screen.getByText("Download size: ~1.0 GB")).toBeTruthy();
+            expect(window.localStorage.getItem("pureform-docs:ai-model")).toBe(
+                "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+            );
+        });
+
+        const downloadBtn = await screen.findByRole("button", {
+            name: "Download model",
+            hidden: true,
+        });
+        fireEvent.click(downloadBtn);
+
+        await waitFor(() => {
+            expect(prepare).toHaveBeenCalledTimes(1);
+            expect(screen.queryByText("Model download required")).toBeNull();
+        });
+
+        const textarea = await screen.findByLabelText(
+            "Ask a documentation question",
+        );
+        fireEvent.input(textarea, { target: { value: "Hello" } });
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Ask", hidden: true }),
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText("Local answer.")).toBeTruthy();
+        });
+    });
+
+    it("restores saved AI model from localStorage and falls back to default when unavailable", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const models = [
+            { id: "model-a", label: "Model A" },
+            { id: "model-b", label: "Model B" },
+            {
+                id: "model-disabled",
+                label: "Model Disabled",
+                disabled: true,
+                disabledReason: "Requires WebGPU shader-f16",
+            },
+        ];
+
+        let selected = "model-a";
+        const selectModel = vi.fn(async (modelId: string) => {
+            selected = modelId;
+            return { state: "ready" as const };
+        });
+        const aiClient: AskAiClient = {
+            models,
+            getModels: async () => models,
+            getSelectedModel: () => selected,
+            selectModel,
+            getStatus: () => ({ state: "ready" }),
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+
+        window.localStorage.setItem("pureform-docs:ai-model", "model-b");
+        const first = render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <AskAiSheet open onOpenChange={() => {}} />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        await waitFor(() => {
+            expect(selectModel).toHaveBeenCalledWith("model-b");
+            const combobox = screen.getByRole("combobox", {
+                name: "Model",
+                hidden: true,
+            }) as HTMLInputElement;
+            expect(combobox.value).toBe("Model B");
+        });
+        first.unmount();
+
+        selected = "model-a";
+        selectModel.mockClear();
+        window.localStorage.setItem("pureform-docs:ai-model", "model-disabled");
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <AskAiSheet open onOpenChange={() => {}} />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        await waitFor(() => {
+            const combobox = screen.getByRole("combobox", {
+                name: "Model",
+                hidden: true,
+            }) as HTMLInputElement;
+            expect(combobox.value).toBe("Model A");
+            expect(
+                window.localStorage.getItem("pureform-docs:ai-model"),
+            ).toBeNull();
+        });
+        expect(selectModel).not.toHaveBeenCalled();
+    });
+
+    it("renders unavailable state and disables prompt when AI client is unavailable", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const aiClient: AskAiClient = {
+            metadata: { runtime: "browser", label: "Browser AI" },
+            getStatus: () => ({
+                state: "unavailable",
+                reason: "WebGPU is not enabled.",
+            }),
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Open Ask Docs AI" }),
+        );
+
+        expect(
+            await screen.findByText("AI assistant unavailable"),
+        ).toBeTruthy();
+        expect(screen.getByText("WebGPU is not enabled.")).toBeTruthy();
+        const askButton = (await screen.findByRole("button", {
+            name: "Ask",
+            hidden: true,
+        })) as HTMLButtonElement;
+        expect(askButton.disabled).toBe(true);
+    });
+
+    it("resolves ordered AI client fallbacks and hides Ask AI when none are supported", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const unavailableBrowser: AskAiClient = {
+            metadata: { runtime: "browser", label: "Browser AI" },
+            isSupported: async () => false,
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+        const availableWebLlm: AskAiClient = {
+            metadata: { runtime: "client", label: "WebLLM" },
+            isSupported: async () => true,
+            getStatus: async () => ({ state: "ready" }),
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+        const unavailableWebLlm: AskAiClient = {
+            metadata: { runtime: "client", label: "WebLLM" },
+            isSupported: async () => false,
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+
+        const first = render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={[unavailableBrowser, availableWebLlm]}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const trigger = await screen.findByRole("button", {
+            name: "Open Ask Docs AI",
+        });
+        fireEvent.click(trigger);
+        expect(await screen.findByText("On-device · WebLLM")).toBeTruthy();
+        first.unmount();
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={[unavailableBrowser, unavailableWebLlm]}
+                >
+                    <DocsLayout title="Pureform Docs">
+                        <DocsPage title="Introduction">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        await waitFor(() => {
+            expect(
+                screen.queryByRole("button", { name: "Open Ask Docs AI" }),
+            ).toBeNull();
+        });
+    });
+
     it("renders TypeTable on Pureform Table from array and record inputs", () => {
         render(() => (
             <PureformProvider registry={createTestRegistry()}>
@@ -756,5 +1225,44 @@ describe("@pureform-docs/solid", () => {
         expect(screen.getByText("string")).toBeTruthy();
         expect(screen.queryByText("Default")).toBeNull();
         expect(screen.queryByText("Description")).toBeNull();
+    });
+
+    it("renders MarkdownContent using MDX-provided components", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    mdxComponents={{
+                        strong: (props: { children?: unknown }) => (
+                            <strong data-testid="mdx-strong">
+                                {props.children as string}
+                            </strong>
+                        ),
+                    }}
+                >
+                    <MarkdownContent
+                        content={
+                            "Use **Framework adapters** (`@pureform-docs/solid-start`) and see [Adapters](/docs/adapters).\n\n- Item one\n- Item two"
+                        }
+                    />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(screen.getByTestId("mdx-strong").textContent).toBe(
+            "Framework adapters",
+        );
+        expect(screen.getByText("@pureform-docs/solid-start").tagName).toBe(
+            "CODE",
+        );
+        expect(
+            screen.getByRole("link", { name: "Adapters" }).getAttribute("href"),
+        ).toBe("/docs/adapters");
+        expect(screen.getByText("Item one")).toBeTruthy();
+        expect(screen.getByText("Item two")).toBeTruthy();
     });
 });

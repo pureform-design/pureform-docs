@@ -3,7 +3,7 @@ import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
 
-import { docsTree, searchClient } from "../docs";
+import { aiClients, docsTree, searchClient, siteUrl } from "../docs";
 
 const adapter = createTanStackRouterAdapter();
 
@@ -27,19 +27,25 @@ const backLinkStyles = css({
     color: "onSurface",
 });
 
+function RootComponent() {
+    return (
+        <DocsProvider
+            adapter={adapter}
+            tree={docsTree}
+            siteUrl={siteUrl}
+            searchClient={searchClient}
+            aiClient={aiClients}
+        >
+            <Outlet />
+        </DocsProvider>
+    );
+}
+
 export const Route = createRootRoute({
     head: () => ({
         meta: [{ title: "Pureform Docs" }],
     }),
-    component: () => (
-        <DocsProvider
-            adapter={adapter}
-            tree={docsTree}
-            searchClient={searchClient}
-        >
-            <Outlet />
-        </DocsProvider>
-    ),
+    component: RootComponent,
     notFoundComponent: () => (
         <main class={notFoundStyles}>
             <h1>Page Not Found</h1>

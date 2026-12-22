@@ -1,0 +1,181 @@
+---
+title: Add AI chat, page actions, and MCP
+description: Enable page-level LLM actions, an optional Ask Docs AI drawer powered by Vercel AI SDK, and a Streamable HTTP MCP server.
+---
+
+`pureform-docs` keeps AI integration strictly opt-in. Page-level LLM actions work on any static or server-rendered site with zero extra dependencies, while streaming chat and MCP endpoints live in `@pureform-docs/ai`.
+
+## 1. Enable Page LLM Actions
+
+Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongside **Open in ChatGPT** and **Open in Claude** deep links:
+
+```tsx
+<DocsPage
+    title={page.data.title}
+    description={page.data.description}
+    url={page.url}
+    llmActions={{
+        markdown: page.raw,
+    }}
+>
+    <Content />
+</DocsPage>
+```
+
+`PageLlmActions` automatically reads `siteUrl` from `<DocsProvider siteUrl={siteUrl}>` (which you can import directly from `virtual:pureform-docs/source`) and falls back to `window.location.origin` in the browser, so you don't need to repeat `siteUrl` per page.
+
+When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` automatically. You can also render `<PageLlmActions />` standalone or customize the external provider list via `providers`.
+
+## 2. Add Ask Docs AI chat
+
+Install `@pureform-docs/ai` alongside the Vercel AI SDK (`ai`) and your chosen model provider (for example `@ai-sdk/openai` or `@ai-sdk/anthropic`):
+
+```bash
+bun add @pureform-docs/ai ai @ai-sdk/openai
+```
+
+Create a Web Fetch handler on your server using `createDocsAiHandler` and mount it in `createDocsMiddleware` (or a dedicated route handler):
+
+```ts
+import { openai } from "@ai-sdk/openai";
+import { createDocsAiHandler, createDocsMcpHandler } from "@pureform-docs/ai";
+import { createDocsMiddleware } from "@pureform-docs/tanstack-start";
+
+import { docsSource } from "./docs";
+
+const aiHandler = createDocsAiHandler({
+    source: docsSource,
+    model: openai("gpt-4o-mini"),
+    siteTitle: "Pureform Docs",
+});
+
+const mcpHandler = createDocsMcpHandler({
+    source: docsSource,
+    name: "pureform-docs",
+    version: "1.0.0",
+});
+
+export const docsMiddleware = createDocsMiddleware({
+    source: docsSource,
+    aiHandler,
+    mcpHandler,
+});
+```
+
+On the client, pass `createFetchAskAiClient()` to `<DocsProvider>`:
+
+```tsx
+import { createFetchAskAiClient } from "@pureform-docs/core";
+import { DocsLayout, DocsProvider } from "@pureform-docs/solid";
+
+const aiClient = createFetchAskAiClient({ endpoint: "/api/ai" });
+
+export function App(props) {
+    return (
+        <DocsProvider tree={tree} aiClient={aiClient}>
+            <DocsLayout title="Pureform Docs">{props.children}</DocsLayout>
+        </DocsProvider>
+    );
+}
+```
+
+When `aiClient` is present, `<DocsLayout>` renders an **Ask AI** button in the header and mounts `<AskAiSheet />` automatically, streaming answers with clickable page citations.
+
+### Zero-backend SPA chat with the browser Prompt API
+
+For static SPAs with no server runtime or API keys, use `createBrowserAskAiClient` and `isBrowserAiAvailable` from `@pureform-docs/core`. It grounds the browser's built-in Prompt API (`LanguageModel`) against your static `searchClient`:
+
+```tsx
+import {
+    createBrowserAskAiClient,
+    isBrowserAiAvailable,
+    type AskAiClient,
+} from "@pureform-docs/core";
+import { DocsProvider } from "@pureform-docs/solid";
+import { createSignal, onSettled } from "solid-js";
+
+const browserAiClient = createBrowserAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown: (url) =>
+        docsSource.getPages().find((page) => page.url === url)?.raw,
+});
+```
+
+Check `isBrowserAiAvailable()` on the client and pass `browserAiClient` to `<DocsProvider aiClient={aiClient()}>` so the **Ask AI** drawer appears automatically in browsers implementing `LanguageModel` and stays hidden elsewhere.
+
+### Zero-backend SPA chat with WebLLM (WebGPU)
+
+For cross-browser on-device inference (Chrome, Edge, Safari, Firefox with WebGPU) with no server or API keys, install `@mlc-ai/web-llm` and use `createWebLlmAskAiClient` from `@pureform-docs/ai/webllm`:
+
+```bash
+bun add @pureform-docs/ai @mlc-ai/web-llm
+```
+
+```ts
+import { createWebLlmAskAiClient } from "@pureform-docs/ai/webllm";
+
+export const webLlmClient = createWebLlmAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown: (url) =>
+        docsSource.getPages().find((page) => page.url === url)?.raw,
+    // Defaults to "Qwen2.5-0.5B-Instruct-q4f16_1-MLC" with lightweight models only.
+    // Override `models` or `defaultModel` to customize the selectable list.
+});
+```
+
+`@mlc-ai/web-llm` is lazy-loaded only when the user opens the drawer, checks browser cache (`hasModelInCache`), prompts before downloading weights on first use, and exposes a model selector in `<AskAiSheet />` when multiple models are configured.
+
+### Ordered fallback preference list
+
+`<DocsProvider>` accepts either a single `AskAiClient` or an **ordered preference list** (`readonly AskAiClient[]`). On mount in the browser, it checks each candidate's system requirements in order via `resolveAskAiClient()` (using each client's lightweight `isSupported()` check without eagerly downloading model runtimes), activates the first supported client, and hides the **Ask AI** button if none are supported:
+
+```tsx
+import { createWebLlmAskAiClient } from "@pureform-docs/ai/webllm";
+import { createBrowserAskAiClient } from "@pureform-docs/core";
+import { DocsProvider } from "@pureform-docs/solid";
+
+const browserAiClient = createBrowserAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown,
+});
+
+const webLlmClient = createWebLlmAskAiClient({
+    searchClient,
+    siteTitle: "Pureform Docs",
+    getPageMarkdown,
+});
+
+// Prefer built-in Browser AI, fall back to WebLLM (WebGPU), hide if neither is supported.
+// Append a server client (e.g. createFetchAskAiClient({ endpoint: "/api/ai" })) last if you
+// also want a hosted fallback.
+<DocsProvider
+    tree={docsTree}
+    searchClient={searchClient}
+    aiClient={[browserAiClient, webLlmClient]}
+>
+    {props.children}
+</DocsProvider>;
+```
+
+You can also call `resolveAskAiClient(clients)` or `isAskAiClientSupported(client)` directly from `@pureform-docs/core` if you want custom selection logic.
+
+### Custom & downloadable client-side models
+
+`AskAiClient` supports three inference runtimes via optional `metadata`, `getStatus()`, and `prepare()` hooks so `<AskAiSheet />` can adapt its UI automatically:
+
+- **`runtime: "server"`** (default, e.g. `createFetchAskAiClient`) — Immediately ready to chat with no local setup.
+- **`runtime: "browser"`** (e.g. `createBrowserAskAiClient`) — Shows an on-device badge, checks browser model readiness (`"ready"`, `"needs-download"`, `"downloading"`, or `"unavailable"`), and lets users trigger `prepare()` with download progress if the browser's built-in model isn't downloaded yet.
+- **`runtime: "client"`** (e.g. WebLLM or Transformers.js) — Lets you declare `label` and `downloadSize`, report `"needs-download"` until weights are cached, stream download progress through `prepare({ signal, onProgress })`, or report `"unavailable"` with a clear reason (for example, missing WebGPU support).
+
+## 3. Connect an MCP client
+
+`createDocsMcpHandler` exposes a Streamable HTTP JSON-RPC 2.0 MCP endpoint (default `/api/mcp`) with three read-only tools:
+
+- **`list_docs`** — Lists documentation pages (optionally filtered by `locale`).
+- **`search_docs`** — Full-text search across your documentation using the configured `SearchEngine`.
+- **`get_doc_page`** — Returns the full Markdown source and metadata for a specific page URL.
+
+Point any MCP-compatible editor or agent at `https://your-docs-host/api/mcp`.

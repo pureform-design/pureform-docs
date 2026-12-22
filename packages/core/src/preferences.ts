@@ -1,6 +1,7 @@
 import type { PageFeedbackPayload } from "./types.js";
 
 export const TAB_SYNC_EVENT = "pureform-docs:tab-sync";
+export const AI_MODEL_STORAGE_KEY = "pureform-docs:ai-model";
 const STORAGE_PREFIX = "pureform-docs:tab:";
 
 export interface TabSyncDetail {
@@ -106,4 +107,39 @@ export function subscribeSyncedTab(
         window.removeEventListener(TAB_SYNC_EVENT, handleCustom);
         window.removeEventListener("storage", handleStorage);
     };
+}
+
+export function readSavedAiModel(
+    storageKey: string = AI_MODEL_STORAGE_KEY,
+): string | undefined {
+    if (typeof window === "undefined") return undefined;
+    try {
+        const value = window.localStorage.getItem(storageKey);
+        return value && value.length > 0 ? value : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+export function writeSavedAiModel(
+    modelId: string,
+    storageKey: string = AI_MODEL_STORAGE_KEY,
+): void {
+    if (typeof window === "undefined") return;
+    try {
+        window.localStorage.setItem(storageKey, modelId);
+    } catch {
+        // Ignore storage quota or private-mode restrictions.
+    }
+}
+
+export function clearSavedAiModel(
+    storageKey: string = AI_MODEL_STORAGE_KEY,
+): void {
+    if (typeof window === "undefined") return;
+    try {
+        window.localStorage.removeItem(storageKey);
+    } catch {
+        // Ignore storage restrictions.
+    }
 }

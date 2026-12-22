@@ -101,7 +101,6 @@ export function ThemeToggle(props: ThemeToggleProps): JSX.Element {
                 variant="standard"
                 aria-label={themeLabel()}
                 title={themeLabel()}
-                tokens={{ accent: "var(--pf-colors-on-surface-variant)" }}
                 icon={<LucideIcon icon={themeIcon()} />}
             />
             <Menu.Positioner>

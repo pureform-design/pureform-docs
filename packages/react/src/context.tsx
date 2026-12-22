@@ -1,11 +1,13 @@
 "use client";
 
-import type {
-    I18nConfig,
-    PageTreeRoot,
-    SearchClient,
-    SearchQuery,
-    VersionsConfig,
+import {
+    resolveAskAiClient,
+    type AskAiClient,
+    type I18nConfig,
+    type PageTreeRoot,
+    type SearchClient,
+    type SearchQuery,
+    type VersionsConfig,
 } from "@pureform-docs/core";
 import {
     createMdxComponents,
@@ -17,6 +19,7 @@ import {
 import {
     createContext,
     useContext,
+    useEffect,
     useMemo,
     useState,
     type ComponentProps,
@@ -34,15 +37,19 @@ export interface DocsContextValue {
     readonly tree: PageTreeRoot;
     readonly searchClient?: SearchClient | undefined;
     readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
+    readonly aiClient?: AskAiClient | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
     readonly baseUrl?: string | undefined;
+    readonly siteUrl?: string | undefined;
     readonly versions?: VersionsConfig | undefined;
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
     readonly iconResolver?: IconResolver | undefined;
     readonly searchOpen: boolean;
     readonly setSearchOpen: (open: boolean) => void;
+    readonly aiOpen: boolean;
+    readonly setAiOpen: (open: boolean) => void;
     readonly sidebarOpen: boolean;
     readonly setSidebarOpen: (open: boolean) => void;
 }
@@ -64,9 +71,16 @@ export interface DocsProviderProps {
     readonly tree: PageTreeRoot;
     readonly searchClient?: SearchClient | undefined;
     readonly searchOptions?: Omit<SearchQuery, "query"> | undefined;
+    /**
+     * Single `AskAiClient`, or an ordered fallback list (e.g. `[browserAi, webLlm]`)
+     * resolved on the client via `resolveAskAiClient()` so unsupported runtimes
+     * fall back automatically and hide Ask AI when none are available.
+     */
+    readonly aiClient?: AskAiClient | readonly AskAiClient[] | undefined;
     readonly i18n?: I18nConfig | undefined;
     readonly locale?: string | undefined;
     readonly baseUrl?: string | undefined;
+    readonly siteUrl?: string | undefined;
     readonly versions?: VersionsConfig | undefined;
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
@@ -75,13 +89,47 @@ export interface DocsProviderProps {
     readonly children?: ReactNode;
 }
 
+function isAiClientList(
+    value: AskAiClient | readonly AskAiClient[] | undefined,
+): value is readonly AskAiClient[] {
+    return Array.isArray(value);
+}
+
 /**
  * Root documentation context provider. Wraps children in `@pureform-mdx/react`'s
  * `<MDXProvider>` and exposes router adapter, page tree, search client, and UI state.
  */
 export function DocsProvider(props: DocsProviderProps): ReactNode {
     const [searchOpen, setSearchOpen] = useState(false);
+    const [aiOpen, setAiOpen] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [resolvedAiClient, setResolvedAiClient] = useState<
+        AskAiClient | undefined
+    >(undefined);
+
+    useEffect(() => {
+        const candidate = props.aiClient;
+        if (!isAiClientList(candidate)) {
+            setResolvedAiClient(undefined);
+            return;
+        }
+        let cancelled = false;
+        setResolvedAiClient(undefined);
+        void resolveAskAiClient(candidate).then((selected) => {
+            if (!cancelled) {
+                setResolvedAiClient(selected);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [props.aiClient]);
+
+    const activeAiClient: AskAiClient | undefined = isAiClientList(
+        props.aiClient,
+    )
+        ? resolvedAiClient
+        : props.aiClient;
 
     const value = useMemo<DocsContextValue>(
         () => ({
@@ -89,15 +137,19 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             tree: props.tree,
             searchClient: props.searchClient,
             searchOptions: props.searchOptions,
+            aiClient: activeAiClient,
             i18n: props.i18n,
             locale: props.locale,
             baseUrl: props.baseUrl,
+            siteUrl: props.siteUrl,
             versions: props.versions,
             version: props.version,
             onVersionChange: props.onVersionChange,
             iconResolver: props.iconResolver,
             searchOpen,
             setSearchOpen,
+            aiOpen,
+            setAiOpen,
             sidebarOpen,
             setSidebarOpen,
         }),
@@ -106,14 +158,17 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             props.tree,
             props.searchClient,
             props.searchOptions,
+            activeAiClient,
             props.i18n,
             props.locale,
             props.baseUrl,
+            props.siteUrl,
             props.versions,
             props.version,
             props.onVersionChange,
             props.iconResolver,
             searchOpen,
+            aiOpen,
             sidebarOpen,
         ],
     );

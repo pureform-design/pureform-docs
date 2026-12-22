@@ -179,6 +179,7 @@ export const source = createDocsSource({
 
 export const tree = source.getPageTree();
 export const pages = source.getPages();
+export const siteUrl = ${settings.siteUrl !== undefined ? JSON.stringify(settings.siteUrl) : "undefined"};
 `;
 }
 

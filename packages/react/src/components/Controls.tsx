@@ -107,7 +107,6 @@ export function ThemeToggle(props: ThemeToggleProps): ReactNode {
                 variant="standard"
                 aria-label={themeLabel}
                 title={themeLabel}
-                tokens={{ accent: "var(--pf-colors-on-surface-variant)" }}
                 icon={<LucideIcon icon={themeIcon} />}
             />
             <Menu.Positioner>

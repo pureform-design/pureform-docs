@@ -14,6 +14,7 @@ import { useDocsSlots } from "../styling.js";
 
 const PAGE_TREE_SLOTS = {
     root: "pf-docs-tree",
+    node: "pf-docs-tree-node",
     separator: "pf-docs-tree-separator",
     link: "pf-docs-tree-link",
     folderRow: "pf-docs-tree-folder-row",
@@ -236,6 +237,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                     <Tree.Item
                         key={entry.key}
                         as={Link}
+                        className={slots.node}
                         node={entry.treeNode}
                         indexPath={entry.indexPath}
                         aria-current={active ? "page" : undefined}
@@ -285,6 +287,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                     {indexNode ? (
                         <Tree.BranchControl
                             as={Link}
+                            className={slots.node}
                             aria-current={indexActive ? "page" : undefined}
                             onClick={() => ctx.setSidebarOpen(false)}
                             {...branchLinkProps}
@@ -308,6 +311,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                         </Tree.BranchControl>
                     ) : (
                         <Tree.BranchControl
+                            className={slots.node}
                             onClick={() => {
                                 if (collapsible) {
                                     toggleFolder(entry.treeNode.value);

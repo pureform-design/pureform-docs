@@ -116,6 +116,18 @@ export interface DocsMiddlewareOptions {
     readonly source: DocsSource;
     readonly searchEngine?: SearchEngine | undefined;
     readonly searchPath?: string | undefined;
+    /** Optional Web Fetch handler from `createDocsAiHandler` in `@pureform-docs/ai`. */
+    readonly aiHandler?:
+        | ((request: Request) => Promise<Response> | Response)
+        | undefined;
+    /** Path for the AI chat endpoint. Defaults to `"/api/ai"`. */
+    readonly aiPath?: string | undefined;
+    /** Optional Web Fetch handler from `createDocsMcpHandler` in `@pureform-docs/ai`. */
+    readonly mcpHandler?:
+        | ((request: Request) => Promise<Response> | Response)
+        | undefined;
+    /** Path for the Streamable HTTP MCP endpoint. Defaults to `"/api/mcp"`. */
+    readonly mcpPath?: string | undefined;
     readonly llmsOptions?: LlmsOptions | undefined;
     readonly sitemapOptions?: SitemapOptions | undefined;
     readonly feedOptions?: FeedOptions | undefined;
@@ -126,6 +138,8 @@ export interface DocsMiddlewareOptions {
  * (`StartMiddleware`) and any Fetch-based server runtime.
  *
  * Serves:
+ * - `<aiPath>` (default `/api/ai`) when `aiHandler` is provided
+ * - `<mcpPath>` (default `/api/mcp`) when `mcpHandler` is provided
  * - `GET <searchPath>` (default `/api/search`) via `createServerSearchHandler`
  * - `GET /llms.txt`, `GET /llms-full.txt`, and `GET <page>.md` via `createLlmsHandler`
  * - `GET /sitemap.xml` when `sitemapOptions` is provided
@@ -135,6 +149,8 @@ export interface DocsMiddlewareOptions {
  */
 export function createDocsMiddleware(options: DocsMiddlewareOptions) {
     const searchPath = normalizeUrl(options.searchPath ?? "/api/search");
+    const aiPath = normalizeUrl(options.aiPath ?? "/api/ai");
+    const mcpPath = normalizeUrl(options.mcpPath ?? "/api/mcp");
     const searchHandler = options.searchEngine
         ? createServerSearchHandler(options.searchEngine)
         : undefined;
@@ -151,12 +167,20 @@ export function createDocsMiddleware(options: DocsMiddlewareOptions) {
         event: { readonly request: Request },
         next?: () => Promise<Response> | Response,
     ): Promise<Response | undefined> => {
+        const url = new URL(event.request.url);
+        const pathname = normalizeUrl(url.pathname);
+
+        if (options.aiHandler && pathname === aiPath) {
+            return options.aiHandler(event.request);
+        }
+
+        if (options.mcpHandler && pathname === mcpPath) {
+            return options.mcpHandler(event.request);
+        }
+
         if (event.request.method !== "GET" && event.request.method !== "HEAD") {
             return next ? next() : undefined;
         }
-
-        const url = new URL(event.request.url);
-        const pathname = normalizeUrl(url.pathname);
 
         if (searchHandler && pathname === searchPath) {
             return searchHandler(event.request);
@@ -395,6 +419,7 @@ export function createDocsHeadTags(
 }
 
 export {
+    AskAiSheet,
     Breadcrumbs,
     CodeTabs,
     createBrowserAdapter,
@@ -406,6 +431,7 @@ export {
     DocsProvider,
     LocaleSelect,
     PageFeedback,
+    PageLlmActions,
     PageTree,
     SearchDialog,
     Sidebar,
@@ -413,9 +439,11 @@ export {
     Toc,
     useDocsContext,
     VersionSelect,
+    type AskAiSheetProps,
     type CodeTabItem,
     type CodeTabsProps,
     type PageFeedbackProps,
+    type PageLlmActionsProps,
     type SolidDocsLink,
     type SolidFrameworkAdapter,
     type VersionSelectProps,

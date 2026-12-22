@@ -14,6 +14,7 @@ Provides routing, page tree, search client, locale state, icon resolution, and `
 - **`tree`** (`PageTreeRoot`, required) — Sidebar navigation tree from `source.getPageTree()`.
 - **`adapter`** (`SolidFrameworkAdapter` / `ReactFrameworkAdapter`, default `createBrowserAdapter()`) — Router integration (`usePathname`, `useNavigate`, `Link`).
 - **`searchClient`** (`SearchClient`, optional) — Enables header search trigger and `⌘K` / `Ctrl+K` `SearchDialog`.
+- **`aiClient`** (`AskAiClient`, optional) — Enables the header **Ask AI** trigger and `<AskAiSheet>` streaming drawer.
 - **`iconResolver`** (`(name: string) => Element`, optional) — Resolves `icon` names from frontmatter and `meta.json`.
 - **`locale`** (`string`, optional) — Active locale passed to `LocaleSelect` and search queries.
 - **`languages`** (`readonly string[]`, default `[]`) — Available locales; renders `LocaleSelect` when length > 1.
@@ -95,6 +96,12 @@ All MDX pages wrapped in `<DocsProvider>` automatically receive `@pureform-mdx` 
             type: "(payload: PageFeedbackPayload) => void | Promise<void>",
             required: false,
             description: "Enables the built-in PageFeedback widget at the bottom of the page.",
+        },
+        {
+            name: "llmActions",
+            type: "boolean | PageLlmActionsProps",
+            required: false,
+            description: "Renders Copy Markdown and Open in ChatGPT/Claude links in the page header.",
         },
     ]}
 />

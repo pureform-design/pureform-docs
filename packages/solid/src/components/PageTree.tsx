@@ -13,6 +13,7 @@ import { useDocsSlots } from "../styling.js";
 
 const PAGE_TREE_SLOTS = {
     root: "pf-docs-tree",
+    node: "pf-docs-tree-node",
     separator: "pf-docs-tree-separator",
     link: "pf-docs-tree-link",
     folderRow: "pf-docs-tree-folder-row",
@@ -157,6 +158,7 @@ function buildPageTreeData(
 
 function PageTreeEntries(props: {
     readonly entries: readonly BuiltEntry[];
+    readonly nodeClass: string;
     readonly separatorClass: string;
     readonly onToggleFolder: (value: string) => void;
 }): JSX.Element {
@@ -187,6 +189,7 @@ function PageTreeEntries(props: {
                     return (
                         <Tree.Item
                             as={Link}
+                            class={props.nodeClass}
                             node={entry.treeNode}
                             indexPath={entry.indexPath}
                             aria-current={active() ? "page" : undefined}
@@ -244,6 +247,7 @@ function PageTreeEntries(props: {
                             when={indexNode}
                             fallback={
                                 <Tree.BranchControl
+                                    class={props.nodeClass}
                                     onClick={() => {
                                         if (collapsible) {
                                             props.onToggleFolder(
@@ -274,6 +278,7 @@ function PageTreeEntries(props: {
                         >
                             <Tree.BranchControl
                                 as={Link}
+                                class={props.nodeClass}
                                 aria-current={
                                     indexActive() ? "page" : undefined
                                 }
@@ -316,6 +321,7 @@ function PageTreeEntries(props: {
                             <Tree.Group>
                                 <PageTreeEntries
                                     entries={entry.children}
+                                    nodeClass={props.nodeClass}
                                     separatorClass={props.separatorClass}
                                     onToggleFolder={props.onToggleFolder}
                                 />
@@ -381,6 +387,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
             <Tree.Tree aria-label="Documentation pages">
                 <PageTreeEntries
                     entries={built().entries}
+                    nodeClass={slots().node}
                     separatorClass={slots().separator}
                     onToggleFolder={toggleFolder}
                 />

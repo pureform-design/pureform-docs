@@ -6,8 +6,8 @@ import {
 } from "@pureform-docs/core";
 import { Button } from "@pureform/react/button";
 import { Text } from "@pureform/react/text";
-import { Textarea } from "@pureform/react/textarea";
-import { useState, type ReactNode } from "react";
+import { TextArea } from "@pureform/react/text-area";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
@@ -35,26 +35,50 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsFeedback", FEEDBACK_SLOTS);
     const pathname = ctx.adapter.usePathname()();
+    const pageUrl = props.url ?? pathname;
+    const resetKey = `${props.url ?? ""}\0${pathname}`;
 
     const [helpful, setHelpful] = useState<boolean | undefined>(undefined);
     const [comment, setComment] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const handleSubmit = async () => {
+    const resetKeyRef = useRef(resetKey);
+    resetKeyRef.current = resetKey;
+
+    const previousResetKeyRef = useRef(resetKey);
+    useEffect(() => {
+        if (previousResetKeyRef.current === resetKey) return;
+        previousResetKeyRef.current = resetKey;
+        setHelpful(undefined);
+        setComment("");
+        setSubmitted(false);
+        setSubmitting(false);
+    }, [resetKey]);
+
+    const handleSubmit = async (form?: HTMLFormElement) => {
         if (helpful === undefined || submitting) return;
+        const targetResetKey = resetKey;
+        const targetUrl = pageUrl;
+        const formComment = form
+            ? new FormData(form).get("comment")
+            : undefined;
+        const rawComment =
+            typeof formComment === "string" && formComment.length > 0
+                ? formComment
+                : comment;
         setSubmitting(true);
         try {
             await props.onSubmit(
-                buildPageFeedbackPayload(
-                    props.url ?? pathname,
-                    helpful,
-                    comment,
-                ),
+                buildPageFeedbackPayload(targetUrl, helpful, rawComment),
             );
-            setSubmitted(true);
+            if (resetKeyRef.current === targetResetKey) {
+                setSubmitted(true);
+            }
         } finally {
-            setSubmitting(false);
+            if (resetKeyRef.current === targetResetKey) {
+                setSubmitting(false);
+            }
         }
     };
 
@@ -94,10 +118,12 @@ export function PageFeedback(props: PageFeedbackProps): ReactNode {
                     className={slots.form}
                     onSubmit={(event) => {
                         event.preventDefault();
-                        void handleSubmit();
+                        void handleSubmit(event.currentTarget);
                     }}
                 >
-                    <Textarea
+                    <TextArea
+                        name="comment"
+                        variant="outlined"
                         aria-label="Additional feedback"
                         rows={3}
                         placeholder={

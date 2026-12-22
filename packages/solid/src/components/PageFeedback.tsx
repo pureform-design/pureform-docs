@@ -4,9 +4,9 @@ import {
 } from "@pureform-docs/core";
 import { Button } from "@pureform/solid/button";
 import { Text } from "@pureform/solid/text";
-import { Textarea } from "@pureform/solid/textarea";
+import { TextArea } from "@pureform/solid/text-area";
 import type { JSX } from "@solidjs/web";
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
@@ -34,15 +34,29 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
     const ctx = useDocsContext();
     const slots = useDocsSlots("docsFeedback", FEEDBACK_SLOTS);
     const pathname = ctx.adapter.usePathname();
+    const pageUrl = () => props.url ?? pathname();
+    const resetKey = () => `${props.url ?? ""}\0${pathname()}`;
 
     const [helpful, setHelpful] = createSignal<boolean | undefined>(undefined);
     const [comment, setComment] = createSignal("");
     const [submitted, setSubmitted] = createSignal(false);
     const [submitting, setSubmitting] = createSignal(false);
 
+    let previousResetKey = resetKey();
+    createEffect(resetKey, (nextResetKey) => {
+        if (nextResetKey === previousResetKey) return;
+        previousResetKey = nextResetKey;
+        setHelpful(undefined);
+        setComment("");
+        setSubmitted(false);
+        setSubmitting(false);
+    });
+
     const handleSubmit = async (form?: HTMLFormElement) => {
         const vote = helpful();
         if (vote === undefined || submitting()) return;
+        const targetResetKey = resetKey();
+        const targetUrl = pageUrl();
         const formComment = form
             ? new FormData(form).get("comment")
             : undefined;
@@ -53,15 +67,15 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
         setSubmitting(true);
         try {
             await props.onSubmit(
-                buildPageFeedbackPayload(
-                    props.url ?? pathname(),
-                    vote,
-                    rawComment,
-                ),
+                buildPageFeedbackPayload(targetUrl, vote, rawComment),
             );
-            setSubmitted(true);
+            if (resetKey() === targetResetKey) {
+                setSubmitted(true);
+            }
         } finally {
-            setSubmitting(false);
+            if (resetKey() === targetResetKey) {
+                setSubmitting(false);
+            }
         }
     };
 
@@ -102,8 +116,9 @@ export function PageFeedback(props: PageFeedbackProps): JSX.Element {
                             void handleSubmit(event.currentTarget);
                         }}
                     >
-                        <Textarea
+                        <TextArea
                             name="comment"
+                            variant="outlined"
                             aria-label="Additional feedback"
                             rows={3}
                             placeholder={

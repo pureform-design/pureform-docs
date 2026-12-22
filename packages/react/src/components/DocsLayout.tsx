@@ -6,11 +6,12 @@ import { AppBar } from "@pureform/react/app-bar";
 import { Button } from "@pureform/react/button";
 import { IconButton } from "@pureform/react/icon-button";
 import { SideSheet } from "@pureform/react/side-sheet";
-import { Menu, Search } from "lucide";
+import { Menu, Search, Sparkles } from "lucide";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
+import { AskAiSheet } from "./AskAiSheet.js";
 import { LocaleSelect, ThemeToggle, VersionSelect } from "./Controls.js";
 import { SearchDialog } from "./SearchDialog.js";
 import { Sidebar, SidebarNav } from "./Sidebar.js";
@@ -24,6 +25,8 @@ const LAYOUT_SLOTS = {
     menuTrigger: "pf-docs-menu-trigger",
     searchTrigger: "pf-docs-search-trigger",
     searchIconTrigger: "pf-docs-search-icon-trigger",
+    aiTrigger: "pf-docs-ai-trigger",
+    aiIconTrigger: "pf-docs-ai-icon-trigger",
     body: "pf-docs-body",
     main: "pf-docs-main",
 } as const;
@@ -97,6 +100,28 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                             </span>
                         </>
                     ) : null}
+                    {ctx.aiClient ? (
+                        <>
+                            <span className={slots.aiIconTrigger}>
+                                <IconButton
+                                    variant="standard"
+                                    icon={<LucideIcon icon={Sparkles} />}
+                                    onClick={() => ctx.setAiOpen(true)}
+                                    aria-label="Ask AI"
+                                />
+                            </span>
+                            <span className={slots.aiTrigger}>
+                                <Button
+                                    variant="outlined"
+                                    size="small"
+                                    icon={<LucideIcon icon={Sparkles} />}
+                                    label="Ask AI"
+                                    onClick={() => ctx.setAiOpen(true)}
+                                    aria-label="Open Ask Docs AI"
+                                />
+                            </span>
+                        </>
+                    ) : null}
                     <VersionSelect />
                     <LocaleSelect />
                     <ThemeToggle />
@@ -124,6 +149,7 @@ export function DocsLayout(props: DocsLayoutProps): ReactNode {
                 <main className={slots.main}>{props.children}</main>
             </div>
             <SearchDialog actions={props.commandActions} />
+            <AskAiSheet />
         </div>
     );
 }

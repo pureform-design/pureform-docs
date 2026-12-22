@@ -8,6 +8,7 @@ declare module "virtual:pureform-docs/source" {
     export const source: DocsSource;
     export const tree: PageTreeRoot;
     export const pages: readonly DocsPage[];
+    export const siteUrl: string | undefined;
 }
 
 declare module "virtual:pureform-docs/search" {
