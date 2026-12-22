@@ -28,7 +28,9 @@
         "access": "public"
     },
     "dependencies": {
-        "@pureform-docs/core": "workspace:^"
+        "@modelcontextprotocol/sdk": "catalog:",
+        "@pureform-docs/core": "workspace:^",
+        "zod": "catalog:"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",

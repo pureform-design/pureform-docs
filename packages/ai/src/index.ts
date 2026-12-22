@@ -1,5 +1,9 @@
 export { createDocsAiHandler, type DocsAiHandlerOptions } from "./handler.js";
-export { createDocsMcpHandler, type DocsMcpHandlerOptions } from "./mcp.js";
+export {
+    createDocsMcpHandler,
+    createDocsMcpServer,
+    type DocsMcpHandlerOptions,
+} from "./mcp.js";
 export {
     buildDocsSystemPrompt,
     retrieveDocsContext,

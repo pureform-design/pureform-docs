@@ -177,7 +177,10 @@ describe("createDocsMcpHandler", () => {
         const res = await handler(
             new Request("http://localhost/api/mcp", {
                 method: "POST",
-                headers: { "content-type": "application/json" },
+                headers: {
+                    "content-type": "application/json",
+                    accept: "application/json, text/event-stream",
+                },
                 body: JSON.stringify(body),
             }),
         );
@@ -194,7 +197,11 @@ describe("createDocsMcpHandler", () => {
             jsonrpc: "2.0",
             id: 1,
             method: "initialize",
-            params: {},
+            params: {
+                protocolVersion: "2025-03-26",
+                capabilities: {},
+                clientInfo: { name: "test-client", version: "1.0.0" },
+            },
         });
         expect(init.status).toBe(200);
         expect(init.json.result.serverInfo.name).toBe("pureform-docs-test");
@@ -242,7 +249,7 @@ describe("createDocsMcpHandler", () => {
         expect(page.json.result.content[0].text).toContain("onBrokenLinks");
     });
 
-    it("returns JSON-RPC error for unknown methods and tools", async () => {
+    it("returns errors for unknown methods, unknown tools, and invalid arguments", async () => {
         const handler = createDocsMcpHandler({ source: createTestSource() });
 
         const unknownMethod = await callRpc(handler, {
@@ -258,6 +265,14 @@ describe("createDocsMcpHandler", () => {
             method: "tools/call",
             params: { name: "nope", arguments: {} },
         });
-        expect(unknownTool.json.error.code).toBe(-32602);
+        expect(unknownTool.json.result.isError).toBe(true);
+
+        const invalidArgs = await callRpc(handler, {
+            jsonrpc: "2.0",
+            id: 12,
+            method: "tools/call",
+            params: { name: "search_docs", arguments: { query: "" } },
+        });
+        expect(invalidArgs.json.result.isError).toBe(true);
     });
 });
