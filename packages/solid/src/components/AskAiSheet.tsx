@@ -802,6 +802,11 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                                                     slots()
                                                                         .citationLink
                                                                 }
+                                                                onClick={() =>
+                                                                    setOpen(
+                                                                        false,
+                                                                    )
+                                                                }
                                                             >
                                                                 {citation.title}
                                                             </Link>

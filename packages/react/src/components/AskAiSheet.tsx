@@ -766,6 +766,9 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                                                             className={
                                                                 slots.citationLink
                                                             }
+                                                            onClick={() =>
+                                                                setOpen(false)
+                                                            }
                                                         >
                                                             {citation.title}
                                                         </Link>

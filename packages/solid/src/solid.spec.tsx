@@ -825,8 +825,17 @@ describe("@pureform-docs/solid", () => {
         await waitFor(() => {
             expect(screen.getByText("Run bun add pureform.")).toBeTruthy();
         });
-        expect(screen.getByRole("link", { name: "Installation" })).toBeTruthy();
+        const citationLink = screen.getByRole("link", { name: "Installation" });
+        expect(citationLink).toBeTruthy();
         expect(aiClient.ask).toHaveBeenCalledTimes(1);
+
+        const sheetSurface = citationLink.closest("[data-state]");
+        expect(sheetSurface?.getAttribute("data-state")).toBe("open");
+
+        fireEvent.click(citationLink);
+        await waitFor(() => {
+            expect(sheetSurface?.getAttribute("data-state")).toBe("closed");
+        });
     });
 
     it("handles downloadable client-side AI lifecycle (needs-download -> downloading -> ready) and model selection in AskAiSheet", async () => {
