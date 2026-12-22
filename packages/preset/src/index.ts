@@ -906,6 +906,7 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
     return defineSlotComponent({
         name: "docsAskAi",
         slots: [
+            "headline",
             "body",
             "headerMeta",
             "runtimeBadge",
@@ -930,6 +931,11 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
         ],
         recipe: {
             base: {
+                headline: {
+                    display: literal("inline-flex"),
+                    alignItems: center,
+                    gap: helpers.spacing("2"),
+                },
                 body: {
                     display: flex,
                     flexDirection: column,

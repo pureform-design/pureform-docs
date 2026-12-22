@@ -14,7 +14,7 @@ import { SideSheet } from "@pureform/solid/side-sheet";
 import { Text } from "@pureform/solid/text";
 import { TextArea } from "@pureform/solid/text-area";
 import type { JSX } from "@solidjs/web";
-import { Download, Send, Square, Trash2, X } from "lucide";
+import { Download, Send, Sparkles, Square, Trash2, X } from "lucide";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 
 import { useDocsContext } from "../context.js";
@@ -22,6 +22,7 @@ import { useDocsSlots } from "../styling.js";
 import { MarkdownContent } from "./MarkdownContent.js";
 
 const ASK_AI_SLOTS = {
+    headline: "pf-docs-ask-ai-headline",
     body: "pf-docs-ask-ai-body",
     headerMeta: "pf-docs-ask-ai-header-meta",
     runtimeBadge: "pf-docs-ask-ai-runtime-badge",
@@ -564,7 +565,12 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                 side="end"
                 open={isOpen()}
                 onOpenChange={(details) => setOpen(details.open)}
-                headline={props.title ?? "Ask Docs AI"}
+                headline={
+                    <span class={slots().headline}>
+                        <LucideIcon icon={Sparkles} size={18} />
+                        {props.title ?? "Ask Docs AI"}
+                    </span>
+                }
                 closeLabel="Close AI assistant"
                 tokens={{ width: "min(560px, 100vw)" }}
                 body={
