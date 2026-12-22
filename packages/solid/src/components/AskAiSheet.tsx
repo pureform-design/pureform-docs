@@ -7,6 +7,7 @@ import type {
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Button } from "@pureform/solid/button";
+import { Dialog } from "@pureform/solid/dialog";
 import { LinearProgress } from "@pureform/solid/linear-progress";
 import { Select } from "@pureform/solid/select";
 import { SideSheet } from "@pureform/solid/side-sheet";
@@ -113,6 +114,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
         undefined,
     );
     const [preparing, setPreparing] = createSignal(false);
+    const [confirmClearOpen, setConfirmClearOpen] = createSignal(false);
     let abortController: AbortController | undefined;
     let prepareController: AbortController | undefined;
     let counter = 0;
@@ -491,6 +493,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                             <Button
                                 type="button"
                                 variant="outlined"
+                                color="error"
                                 size="small"
                                 icon={<LucideIcon icon={X} size={14} />}
                                 label="Cancel"
@@ -714,6 +717,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                 <Button
                                     type="button"
                                     variant="text"
+                                    color="error"
                                     size="small"
                                     disabled={
                                         entries().length === 0 && !streaming()
@@ -722,7 +726,7 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                                         <LucideIcon icon={Trash2} size={14} />
                                     }
                                     label="Clear"
-                                    onClick={handleClear}
+                                    onClick={() => setConfirmClearOpen(true)}
                                 />
                                 <Show
                                     when={streaming()}
@@ -759,6 +763,32 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
                             </div>
                         </form>
                     </div>
+                }
+            />
+            <Dialog
+                open={confirmClearOpen()}
+                onOpenChange={(details) => setConfirmClearOpen(details.open)}
+                headline="Clear conversation?"
+                body="This removes all messages from the current chat session."
+                actions={
+                    <>
+                        <Button
+                            type="button"
+                            variant="text"
+                            label="Cancel"
+                            onClick={() => setConfirmClearOpen(false)}
+                        />
+                        <Button
+                            type="button"
+                            variant="filled"
+                            color="error"
+                            label="Clear"
+                            onClick={() => {
+                                handleClear();
+                                setConfirmClearOpen(false);
+                            }}
+                        />
+                    </>
                 }
             />
         </Show>

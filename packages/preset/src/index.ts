@@ -273,6 +273,7 @@ export function createDocsPageTree(helpers: DocsComponentHelpers) {
         name: "docsPageTree",
         slots: [
             "root",
+            "node",
             "separator",
             "link",
             "folderRow",
@@ -287,6 +288,9 @@ export function createDocsPageTree(helpers: DocsComponentHelpers) {
                     display: flex,
                     flexDirection: column,
                     gap: rem(0.125),
+                },
+                node: {
+                    ...padBlock(helpers.spacing("2")),
                 },
                 separator: {
                     textStyle: helpers.textStyle("labelSmall"),
@@ -923,12 +927,12 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
                     flexDirection: column,
                     gap: helpers.spacing("3"),
                     height: pct(100),
+                    paddingBlockEnd: helpers.spacing("4"),
                 },
                 headerMeta: {
                     display: flex,
-                    flexWrap: wrap,
-                    alignItems: center,
-                    justifyContent: spaceBetween,
+                    flexDirection: column,
+                    alignItems: literal("stretch"),
                     gap: helpers.spacing("2"),
                 },
                 runtimeBadge: {
@@ -944,6 +948,7 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
                     textStyle: helpers.textStyle("labelSmall"),
                 },
                 modelSelect: {
+                    width: pct(100),
                     maxWidth: pct(100),
                 },
                 statusCard: {
@@ -995,15 +1000,21 @@ export function createDocsAskAi(helpers: DocsComponentHelpers) {
                     display: flex,
                     flexDirection: column,
                     gap: helpers.spacing("1"),
+                    width: literal("fit-content"),
+                    maxWidth: pct(85),
                     ...padBlock(helpers.spacing("3")),
                     ...padInline(helpers.spacing("3")),
-                    borderRadius: helpers.radius("medium"),
+                    borderRadius: helpers.radius("large"),
                 },
                 messageUser: {
+                    alignSelf: literal("flex-end"),
+                    borderEndEndRadius: helpers.radius("extraSmall"),
                     backgroundColor: helpers.sys("secondaryContainer"),
                     color: helpers.on("secondaryContainer"),
                 },
                 messageAssistant: {
+                    alignSelf: literal("flex-start"),
+                    borderEndStartRadius: helpers.radius("extraSmall"),
                     backgroundColor: helpers.sys("surfaceContainerLow"),
                     color: helpers.sys("onSurface"),
                     borderWidth: px(1),

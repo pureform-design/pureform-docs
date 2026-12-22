@@ -9,6 +9,7 @@ import type {
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Button } from "@pureform/react/button";
+import { Dialog } from "@pureform/react/dialog";
 import { LinearProgress } from "@pureform/react/linear-progress";
 import { Select } from "@pureform/react/select";
 import { SideSheet } from "@pureform/react/side-sheet";
@@ -113,6 +114,7 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
     const [input, setInput] = useState("");
     const [streaming, setStreaming] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
+    const [confirmClearOpen, setConfirmClearOpen] = useState(false);
     const [status, setStatus] = useState<SheetClientStatus>({
         state: "ready",
     });
@@ -490,6 +492,7 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
                             <Button
                                 type="button"
                                 variant="outlined"
+                                color="error"
                                 size="small"
                                 icon={<LucideIcon icon={X} size={14} />}
                                 label="Cancel"
@@ -527,185 +530,229 @@ export function AskAiSheet(props: AskAiSheetProps): ReactNode {
     };
 
     return (
-        <SideSheet
-            side="end"
-            open={isOpen}
-            onOpenChange={(details) => setOpen(details.open)}
-            headline={props.title ?? "Ask Docs AI"}
-            closeLabel="Close AI assistant"
-            body={
-                <div className={slots.body}>
-                    {runtimeBadge ||
-                    (client.models && client.models.length > 1) ? (
-                        <div className={slots.headerMeta}>
-                            {runtimeBadge ? (
-                                <div className={slots.runtimeBadge}>
-                                    {runtimeBadge}
-                                </div>
-                            ) : null}
-                            {client.models && client.models.length > 1 ? (
-                                <div className={slots.modelSelect}>
-                                    <Select
-                                        label="Model"
-                                        variant="outlined"
-                                        positioning={{ strategy: "fixed" }}
-                                        items={client.models.map((model) => ({
-                                            value: model.id,
-                                            label: model.downloadSize
-                                                ? `${model.label} (${model.downloadSize})`
-                                                : model.label,
-                                        }))}
-                                        value={
-                                            selectedModel ??
-                                            client.models[0]?.id ??
-                                            null
-                                        }
-                                        disabled={streaming || preparing}
-                                        onValueChange={(details) => {
-                                            if (details.value) {
-                                                void handleSelectModel(
-                                                    details.value,
-                                                );
+        <>
+            <SideSheet
+                side="end"
+                open={isOpen}
+                onOpenChange={(details) => setOpen(details.open)}
+                headline={props.title ?? "Ask Docs AI"}
+                closeLabel="Close AI assistant"
+                body={
+                    <div className={slots.body}>
+                        {runtimeBadge ||
+                        (client.models && client.models.length > 1) ? (
+                            <div className={slots.headerMeta}>
+                                {runtimeBadge ? (
+                                    <div className={slots.runtimeBadge}>
+                                        {runtimeBadge}
+                                    </div>
+                                ) : null}
+                                {client.models && client.models.length > 1 ? (
+                                    <div className={slots.modelSelect}>
+                                        <Select
+                                            label="Model"
+                                            variant="outlined"
+                                            positioning={{ strategy: "fixed" }}
+                                            items={client.models.map(
+                                                (model) => ({
+                                                    value: model.id,
+                                                    label: model.downloadSize
+                                                        ? `${model.label} (${model.downloadSize})`
+                                                        : model.label,
+                                                }),
+                                            )}
+                                            value={
+                                                selectedModel ??
+                                                client.models[0]?.id ??
+                                                null
                                             }
-                                        }}
-                                    />
-                                </div>
-                            ) : null}
-                        </div>
-                    ) : null}
-
-                    {renderStatusCard()}
-
-                    <div className={slots.messages} aria-live="polite">
-                        {entries.length === 0 ? (
-                            canSubmit ? (
-                                <Text
-                                    as="p"
-                                    textStyle="bodyMedium"
-                                    className={slots.empty}
-                                >
-                                    {props.emptyMessage ??
-                                        "Ask a question about these docs. Answers are grounded in the indexed documentation pages."}
-                                </Text>
-                            ) : null
-                        ) : (
-                            entries.map((entry) => (
-                                <div
-                                    key={entry.id}
-                                    className={`${slots.message} ${
-                                        entry.role === "user"
-                                            ? slots.messageUser
-                                            : slots.messageAssistant
-                                    }`}
-                                >
-                                    <div className={slots.messageRole}>
-                                        {entry.role === "user"
-                                            ? "You"
-                                            : "Docs AI"}
+                                            disabled={streaming || preparing}
+                                            onValueChange={(details) => {
+                                                if (details.value) {
+                                                    void handleSelectModel(
+                                                        details.value,
+                                                    );
+                                                }
+                                            }}
+                                        />
                                     </div>
-                                    <div className={slots.messageContent}>
-                                        {entry.content ||
-                                            (streaming &&
-                                            entry.role === "assistant"
-                                                ? "Thinking..."
-                                                : "")}
-                                    </div>
-                                    {entry.citations &&
-                                    entry.citations.length > 0 ? (
-                                        <div className={slots.citations}>
-                                            {entry.citations.map((citation) => (
-                                                <Link
-                                                    key={citation.url}
-                                                    href={citation.url}
-                                                    className={
-                                                        slots.citationLink
-                                                    }
-                                                >
-                                                    {citation.title}
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    ) : null}
-                                </div>
-                            ))
-                        )}
-                    </div>
+                                ) : null}
+                            </div>
+                        ) : null}
 
-                    {error ? (
-                        <Text
-                            as="p"
-                            role="alert"
-                            textStyle="bodySmall"
-                            className={slots.error}
-                        >
-                            {error}
-                        </Text>
-                    ) : null}
+                        {renderStatusCard()}
 
-                    <form
-                        className={slots.form}
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            if (!canSubmit) return;
-                            const formValue = new FormData(
-                                event.currentTarget,
-                            ).get("question");
-                            const text =
-                                typeof formValue === "string" &&
-                                formValue.length > 0
-                                    ? formValue
-                                    : input;
-                            void handleSubmit(text);
-                        }}
-                    >
-                        <TextArea
-                            name="question"
-                            variant="outlined"
-                            aria-label="Ask a documentation question"
-                            rows={2}
-                            disabled={!canSubmit}
-                            placeholder={
-                                props.placeholder ??
-                                "Ask anything about the docs..."
-                            }
-                            value={input}
-                            onValueChange={(details) => setInput(details.value)}
-                        />
-                        <div className={slots.formActions}>
-                            <Button
-                                type="button"
-                                variant="text"
-                                size="small"
-                                disabled={entries.length === 0 && !streaming}
-                                icon={<LucideIcon icon={Trash2} size={14} />}
-                                label="Clear"
-                                onClick={handleClear}
-                            />
-                            {streaming ? (
-                                <Button
-                                    type="button"
-                                    variant="outlined"
-                                    size="small"
-                                    icon={
-                                        <LucideIcon icon={Square} size={14} />
-                                    }
-                                    label="Stop"
-                                    onClick={handleStop}
-                                />
+                        <div className={slots.messages} aria-live="polite">
+                            {entries.length === 0 ? (
+                                canSubmit ? (
+                                    <Text
+                                        as="p"
+                                        textStyle="bodyMedium"
+                                        className={slots.empty}
+                                    >
+                                        {props.emptyMessage ??
+                                            "Ask a question about these docs. Answers are grounded in the indexed documentation pages."}
+                                    </Text>
+                                ) : null
                             ) : (
-                                <Button
-                                    type="submit"
-                                    variant="filled"
-                                    size="small"
-                                    disabled={!canSubmit}
-                                    icon={<LucideIcon icon={Send} size={14} />}
-                                    label="Ask"
-                                />
+                                entries.map((entry) => (
+                                    <div
+                                        key={entry.id}
+                                        className={`${slots.message} ${
+                                            entry.role === "user"
+                                                ? slots.messageUser
+                                                : slots.messageAssistant
+                                        }`}
+                                    >
+                                        <div className={slots.messageRole}>
+                                            {entry.role === "user"
+                                                ? "You"
+                                                : "Docs AI"}
+                                        </div>
+                                        <div className={slots.messageContent}>
+                                            {entry.content ||
+                                                (streaming &&
+                                                entry.role === "assistant"
+                                                    ? "Thinking..."
+                                                    : "")}
+                                        </div>
+                                        {entry.citations &&
+                                        entry.citations.length > 0 ? (
+                                            <div className={slots.citations}>
+                                                {entry.citations.map(
+                                                    (citation) => (
+                                                        <Link
+                                                            key={citation.url}
+                                                            href={citation.url}
+                                                            className={
+                                                                slots.citationLink
+                                                            }
+                                                        >
+                                                            {citation.title}
+                                                        </Link>
+                                                    ),
+                                                )}
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                ))
                             )}
                         </div>
-                    </form>
-                </div>
-            }
-        />
+
+                        {error ? (
+                            <Text
+                                as="p"
+                                role="alert"
+                                textStyle="bodySmall"
+                                className={slots.error}
+                            >
+                                {error}
+                            </Text>
+                        ) : null}
+
+                        <form
+                            className={slots.form}
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                if (!canSubmit) return;
+                                const formValue = new FormData(
+                                    event.currentTarget,
+                                ).get("question");
+                                const text =
+                                    typeof formValue === "string" &&
+                                    formValue.length > 0
+                                        ? formValue
+                                        : input;
+                                void handleSubmit(text);
+                            }}
+                        >
+                            <TextArea
+                                name="question"
+                                variant="outlined"
+                                aria-label="Ask a documentation question"
+                                rows={2}
+                                disabled={!canSubmit}
+                                placeholder={
+                                    props.placeholder ??
+                                    "Ask anything about the docs..."
+                                }
+                                value={input}
+                                onValueChange={(details) =>
+                                    setInput(details.value)
+                                }
+                            />
+                            <div className={slots.formActions}>
+                                <Button
+                                    type="button"
+                                    variant="text"
+                                    color="error"
+                                    size="small"
+                                    disabled={
+                                        entries.length === 0 && !streaming
+                                    }
+                                    icon={
+                                        <LucideIcon icon={Trash2} size={14} />
+                                    }
+                                    label="Clear"
+                                    onClick={() => setConfirmClearOpen(true)}
+                                />
+                                {streaming ? (
+                                    <Button
+                                        type="button"
+                                        variant="outlined"
+                                        size="small"
+                                        icon={
+                                            <LucideIcon
+                                                icon={Square}
+                                                size={14}
+                                            />
+                                        }
+                                        label="Stop"
+                                        onClick={handleStop}
+                                    />
+                                ) : (
+                                    <Button
+                                        type="submit"
+                                        variant="filled"
+                                        size="small"
+                                        disabled={!canSubmit}
+                                        icon={
+                                            <LucideIcon icon={Send} size={14} />
+                                        }
+                                        label="Ask"
+                                    />
+                                )}
+                            </div>
+                        </form>
+                    </div>
+                }
+            />
+            <Dialog
+                open={confirmClearOpen}
+                onOpenChange={(details) => setConfirmClearOpen(details.open)}
+                headline="Clear conversation?"
+                body="This removes all messages from the current chat session."
+                actions={
+                    <>
+                        <Button
+                            type="button"
+                            variant="text"
+                            label="Cancel"
+                            onClick={() => setConfirmClearOpen(false)}
+                        />
+                        <Button
+                            type="button"
+                            variant="filled"
+                            color="error"
+                            label="Clear"
+                            onClick={() => {
+                                handleClear();
+                                setConfirmClearOpen(false);
+                            }}
+                        />
+                    </>
+                }
+            />
+        </>
     );
 }
