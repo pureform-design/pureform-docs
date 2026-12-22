@@ -296,4 +296,98 @@ describe("createWebLlmAskAiClient", () => {
             expect.any(Object),
         );
     });
+
+    it("recovers automatically when WebLLM throws a disposed-object error before emitting text", async () => {
+        const unload = vi.fn(async () => {});
+        const createFirst = vi.fn(async () => {
+            throw new Error("The current Object has already been disposed");
+        });
+        const createSecond = vi.fn(async () => ({
+            async *[Symbol.asyncIterator]() {
+                yield { choices: [{ delta: { content: "Recovered!" } }] };
+            },
+        }));
+
+        let engineCount = 0;
+        const CreateMLCEngine = vi.fn(async (): Promise<WebLlmEngineLike> => {
+            engineCount += 1;
+            const create = engineCount === 1 ? createFirst : createSecond;
+            return {
+                reload: vi.fn(async () => {}),
+                unload,
+                chat: { completions: { create } },
+            };
+        });
+
+        const client = createWebLlmAskAiClient({
+            checkWebGpu: () => true,
+            loadModule: async () => ({ CreateMLCEngine }),
+        });
+
+        await client.prepare?.();
+        const result = await client.ask({
+            messages: [{ role: "user", content: "How to configure?" }],
+        });
+
+        expect(result.text).toBe("Recovered!");
+        expect(unload).toHaveBeenCalledTimes(1);
+        expect(CreateMLCEngine).toHaveBeenCalledTimes(2);
+    });
+
+    it("serializes concurrent prepare calls and clears engine state on abort", async () => {
+        let resolveLoad!: (engine: WebLlmEngineLike) => void;
+        const unload = vi.fn(async () => {});
+        const CreateMLCEngine = vi.fn(
+            () =>
+                new Promise<WebLlmEngineLike>((resolve) => {
+                    resolveLoad = resolve;
+                }),
+        );
+
+        const client = createWebLlmAskAiClient({
+            checkWebGpu: () => true,
+            loadModule: async () => ({ CreateMLCEngine }),
+        });
+
+        const controller = new AbortController();
+        const first = client.prepare?.({ signal: controller.signal });
+        const second = client.prepare?.({ signal: controller.signal });
+
+        // Wait for ensureEngine to reach CreateMLCEngine
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(CreateMLCEngine).toHaveBeenCalledTimes(1);
+
+        controller.abort();
+        resolveLoad({
+            reload: vi.fn(async () => {}),
+            unload,
+            chat: {
+                completions: {
+                    create: vi.fn(async () => ({
+                        async *[Symbol.asyncIterator]() {},
+                    })),
+                },
+            },
+        });
+
+        await expect(first).rejects.toThrow("Model download aborted.");
+        await expect(second).rejects.toThrow("Model download aborted.");
+        expect(unload).toHaveBeenCalledTimes(1);
+
+        // Next prepare should create a brand-new engine rather than calling reload() on the unloaded one
+        CreateMLCEngine.mockImplementationOnce(async () => ({
+            reload: vi.fn(async () => {}),
+            unload,
+            chat: {
+                completions: {
+                    create: vi.fn(async () => ({
+                        async *[Symbol.asyncIterator]() {},
+                    })),
+                },
+            },
+        }));
+
+        await expect(client.prepare?.()).resolves.toEqual({ state: "ready" });
+        expect(CreateMLCEngine).toHaveBeenCalledTimes(2);
+    });
 });
