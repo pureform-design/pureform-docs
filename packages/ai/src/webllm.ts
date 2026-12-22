@@ -162,7 +162,7 @@ export interface WebLlmAskAiClientOptions {
     readonly systemPrompt?: string | undefined;
     /** Maximum number of documentation pages included in context (default `4`). */
     readonly maxContextPages?: number | undefined;
-    /** Maximum total characters of documentation context (default `8000`). */
+    /** Maximum total characters of documentation context (default `4000`). */
     readonly maxContextChars?: number | undefined;
     /** Sampling temperature override. */
     readonly temperature?: number | undefined;
@@ -280,6 +280,18 @@ function createAbortError(): Error {
     return error;
 }
 
+const DISPOSED_ENGINE_ERROR_PATTERN =
+    /already been disposed|device\s*was\s*lost|DeviceLostError|Model not loaded/i;
+
+function isDisposedEngineError(error: unknown): boolean {
+    if (!error) return false;
+    const message =
+        error instanceof Error
+            ? `${error.name}: ${error.message}`
+            : String(error);
+    return DISPOSED_ENGINE_ERROR_PATTERN.test(message);
+}
+
 /**
  * Create a client-side `AskAiClient` powered by `@mlc-ai/web-llm` (WebGPU),
  * with lazy module loading, cached-weight detection, progress reporting, and
@@ -300,14 +312,33 @@ export function createWebLlmAskAiClient(
               : models[0]!.id;
 
     const maxContextPages = options.maxContextPages ?? 4;
-    const maxContextChars = options.maxContextChars ?? 8_000;
+    const maxContextChars = options.maxContextChars ?? 4_000;
     const hasWebGpu = options.checkWebGpu ?? isWebGpuSupported;
 
     let selectedModelId = initialModelId;
     let loadedModelId: string | undefined;
     let engine: WebLlmEngineLike | undefined;
+    let inFlightLoad:
+        | {
+              readonly modelId: string;
+              readonly promise: Promise<WebLlmEngineLike>;
+          }
+        | undefined;
     let modulePromise: Promise<WebLlmModuleLike> | undefined;
     let featuresPromise: Promise<ReadonlySet<string>> | undefined;
+
+    const resetEngine = async (): Promise<void> => {
+        const current = engine;
+        engine = undefined;
+        loadedModelId = undefined;
+        if (current) {
+            try {
+                await current.unload?.();
+            } catch {
+                // Ignore cleanup errors on an already-disposed engine.
+            }
+        }
+    };
 
     const getAdapterFeatures = (): Promise<ReadonlySet<string>> => {
         if (!featuresPromise) {
@@ -475,52 +506,87 @@ export function createWebLlmAskAiClient(
             return engine;
         }
 
-        const webllm = await loadWebLlm();
-
-        if (prepareOptions?.signal?.aborted) {
-            throw createAbortError();
+        if (inFlightLoad) {
+            if (inFlightLoad.modelId === targetModelId) {
+                return inFlightLoad.promise;
+            }
+            try {
+                await inFlightLoad.promise;
+            } catch {
+                // Prior load failed or was aborted; proceed with the new target.
+            }
+            if (prepareOptions?.signal?.aborted) {
+                throw createAbortError();
+            }
+            if (engine && loadedModelId === targetModelId) {
+                return engine;
+            }
         }
 
-        const onProgressReport = (report: WebLlmInitProgressReport) => {
-            if (prepareOptions?.signal?.aborted) return;
+        const loadPromise = (async (): Promise<WebLlmEngineLike> => {
+            const webllm = await loadWebLlm();
+
+            if (prepareOptions?.signal?.aborted) {
+                throw createAbortError();
+            }
+
+            const onProgressReport = (report: WebLlmInitProgressReport) => {
+                if (prepareOptions?.signal?.aborted) return;
+                prepareOptions?.onProgress?.({
+                    state: "downloading",
+                    progress:
+                        typeof report.progress === "number"
+                            ? Math.min(1, Math.max(0, report.progress))
+                            : undefined,
+                    detail:
+                        report.text ||
+                        `Loading ${active?.label ?? targetModelId}...`,
+                });
+            };
+
             prepareOptions?.onProgress?.({
                 state: "downloading",
-                progress:
-                    typeof report.progress === "number"
-                        ? Math.min(1, Math.max(0, report.progress))
-                        : undefined,
-                detail:
-                    report.text ||
-                    `Loading ${active?.label ?? targetModelId}...`,
+                progress: 0,
+                detail: `Loading ${active?.label ?? targetModelId}...`,
             });
-        };
 
-        prepareOptions?.onProgress?.({
-            state: "downloading",
-            progress: 0,
-            detail: `Loading ${active?.label ?? targetModelId}...`,
-        });
+            let nextEngine: WebLlmEngineLike;
+            try {
+                if (engine) {
+                    engine.setInitProgressCallback?.(onProgressReport);
+                    await engine.reload(targetModelId);
+                    nextEngine = engine;
+                } else {
+                    nextEngine = await webllm.CreateMLCEngine(targetModelId, {
+                        initProgressCallback: onProgressReport,
+                        ...(options.appConfig !== undefined
+                            ? { appConfig: options.appConfig }
+                            : {}),
+                    });
+                    engine = nextEngine;
+                }
+            } catch (error) {
+                await resetEngine();
+                throw error;
+            }
 
-        if (engine) {
-            engine.setInitProgressCallback?.(onProgressReport);
-            await engine.reload(targetModelId);
-        } else {
-            engine = await webllm.CreateMLCEngine(targetModelId, {
-                initProgressCallback: onProgressReport,
-                ...(options.appConfig !== undefined
-                    ? { appConfig: options.appConfig }
-                    : {}),
-            });
+            if (prepareOptions?.signal?.aborted) {
+                await resetEngine();
+                throw createAbortError();
+            }
+
+            loadedModelId = targetModelId;
+            return nextEngine;
+        })();
+
+        inFlightLoad = { modelId: targetModelId, promise: loadPromise };
+        try {
+            return await loadPromise;
+        } finally {
+            if (inFlightLoad?.promise === loadPromise) {
+                inFlightLoad = undefined;
+            }
         }
-
-        if (prepareOptions?.signal?.aborted) {
-            await engine.unload?.();
-            loadedModelId = undefined;
-            throw createAbortError();
-        }
-
-        loadedModelId = targetModelId;
-        return engine;
     };
 
     return {
@@ -637,48 +703,88 @@ export function createWebLlmAskAiClient(
                     : undefined,
             ].filter((part): part is string => Boolean(part));
 
-            const onAbort = () => {
-                activeEngine.interruptGenerate?.();
-            };
-            callOptions?.signal?.addEventListener("abort", onAbort, {
-                once: true,
-            });
+            const messages = [
+                { role: "system" as const, content: systemParts.join("\n\n") },
+                ...request.messages.map((message) => ({
+                    role: message.role,
+                    content: message.content,
+                })),
+            ];
 
-            let text = "";
-            try {
-                const stream = await activeEngine.chat.completions.create({
-                    messages: [
-                        { role: "system", content: systemParts.join("\n\n") },
-                        ...request.messages.map((message) => ({
-                            role: message.role,
-                            content: message.content,
-                        })),
-                    ],
-                    stream: true,
-                    ...(options.temperature !== undefined
-                        ? { temperature: options.temperature }
-                        : {}),
-                    ...(options.topP !== undefined
-                        ? { top_p: options.topP }
-                        : {}),
-                    ...(options.maxTokens !== undefined
-                        ? { max_tokens: options.maxTokens }
-                        : {}),
+            const runCompletion = async (
+                currentEngine: WebLlmEngineLike,
+            ): Promise<string> => {
+                const onAbort = () => {
+                    currentEngine.interruptGenerate?.();
+                };
+                callOptions?.signal?.addEventListener("abort", onAbort, {
+                    once: true,
                 });
 
-                for await (const chunk of stream) {
-                    if (callOptions?.signal?.aborted) break;
-                    const delta = chunk.choices?.[0]?.delta?.content;
-                    if (!delta) continue;
-                    text += delta;
-                    callOptions?.onEvent?.({ type: "text", delta });
-                }
+                let text = "";
+                try {
+                    const stream = await currentEngine.chat.completions.create({
+                        messages,
+                        stream: true,
+                        ...(options.temperature !== undefined
+                            ? { temperature: options.temperature }
+                            : {}),
+                        ...(options.topP !== undefined
+                            ? { top_p: options.topP }
+                            : {}),
+                        ...(options.maxTokens !== undefined
+                            ? { max_tokens: options.maxTokens }
+                            : {}),
+                    });
 
-                callOptions?.onEvent?.({ type: "done" });
-                return { text, citations };
-            } finally {
-                callOptions?.signal?.removeEventListener("abort", onAbort);
+                    for await (const chunk of stream) {
+                        if (callOptions?.signal?.aborted) break;
+                        const delta = chunk.choices?.[0]?.delta?.content;
+                        if (!delta) continue;
+                        text += delta;
+                        callOptions?.onEvent?.({ type: "text", delta });
+                    }
+
+                    return text;
+                } catch (error) {
+                    if (isDisposedEngineError(error)) {
+                        await resetEngine();
+                    }
+                    throw Object.assign(
+                        error instanceof Error
+                            ? error
+                            : new Error(String(error)),
+                        { __emittedText: text.length > 0 },
+                    );
+                } finally {
+                    callOptions?.signal?.removeEventListener("abort", onAbort);
+                }
+            };
+
+            let text: string;
+            try {
+                text = await runCompletion(activeEngine);
+            } catch (error) {
+                const emittedText = Boolean(
+                    (error as { readonly __emittedText?: boolean } | null)
+                        ?.__emittedText,
+                );
+                if (
+                    !emittedText &&
+                    !callOptions?.signal?.aborted &&
+                    isDisposedEngineError(error)
+                ) {
+                    const freshEngine = await ensureEngine({
+                        signal: callOptions?.signal,
+                    });
+                    text = await runCompletion(freshEngine);
+                } else {
+                    throw error;
+                }
             }
+
+            callOptions?.onEvent?.({ type: "done" });
+            return { text, citations };
         },
     };
 }
