@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 afterEach(cleanup);
 
 import {
+    AskAiSheet,
     CodeTabs,
     createMemoryAdapter,
     DocsLayout,
@@ -839,6 +840,7 @@ describe("@pureform-docs/solid", () => {
     });
 
     it("handles downloadable client-side AI lifecycle (needs-download -> downloading -> ready) and model selection in AskAiSheet", async () => {
+        window.localStorage.removeItem("pureform-docs:ai-model");
         const { source } = makeFixture();
         const adapter = createMemoryAdapter("/docs");
         let ready = false;
@@ -957,6 +959,9 @@ describe("@pureform-docs/solid", () => {
             );
             expect(modelSelect.value).toBe("Qwen 2.5 1.5B");
             expect(screen.getByText("Download size: ~1.0 GB")).toBeTruthy();
+            expect(window.localStorage.getItem("pureform-docs:ai-model")).toBe(
+                "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+            );
         });
 
         const downloadBtn = await screen.findByRole("button", {
@@ -981,6 +986,85 @@ describe("@pureform-docs/solid", () => {
         await waitFor(() => {
             expect(screen.getByText("Local answer.")).toBeTruthy();
         });
+    });
+
+    it("restores saved AI model from localStorage and falls back to default when unavailable", async () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+        const models = [
+            { id: "model-a", label: "Model A" },
+            { id: "model-b", label: "Model B" },
+            {
+                id: "model-disabled",
+                label: "Model Disabled",
+                disabled: true,
+                disabledReason: "Requires WebGPU shader-f16",
+            },
+        ];
+
+        let selected = "model-a";
+        const selectModel = vi.fn(async (modelId: string) => {
+            selected = modelId;
+            return { state: "ready" as const };
+        });
+        const aiClient: AskAiClient = {
+            models,
+            getModels: async () => models,
+            getSelectedModel: () => selected,
+            selectModel,
+            getStatus: () => ({ state: "ready" }),
+            ask: vi.fn<AskAiClient["ask"]>(),
+        };
+
+        window.localStorage.setItem("pureform-docs:ai-model", "model-b");
+        const first = render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <AskAiSheet open onOpenChange={() => {}} />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        await waitFor(() => {
+            expect(selectModel).toHaveBeenCalledWith("model-b");
+            const combobox = screen.getByRole("combobox", {
+                name: "Model",
+                hidden: true,
+            }) as HTMLInputElement;
+            expect(combobox.value).toBe("Model B");
+        });
+        first.unmount();
+
+        selected = "model-a";
+        selectModel.mockClear();
+        window.localStorage.setItem("pureform-docs:ai-model", "model-disabled");
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    aiClient={aiClient}
+                >
+                    <AskAiSheet open onOpenChange={() => {}} />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        await waitFor(() => {
+            const combobox = screen.getByRole("combobox", {
+                name: "Model",
+                hidden: true,
+            }) as HTMLInputElement;
+            expect(combobox.value).toBe("Model A");
+            expect(
+                window.localStorage.getItem("pureform-docs:ai-model"),
+            ).toBeNull();
+        });
+        expect(selectModel).not.toHaveBeenCalled();
     });
 
     it("renders unavailable state and disables prompt when AI client is unavailable", async () => {

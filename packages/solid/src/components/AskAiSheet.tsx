@@ -1,10 +1,13 @@
-import type {
-    AskAiCitation,
-    AskAiClient,
-    AskAiClientMetadata,
-    AskAiClientStatus,
-    AskAiMessage,
-    AskAiModelOption,
+import {
+    clearSavedAiModel,
+    readSavedAiModel,
+    writeSavedAiModel,
+    type AskAiCitation,
+    type AskAiClient,
+    type AskAiClientMetadata,
+    type AskAiClientStatus,
+    type AskAiMessage,
+    type AskAiModelOption,
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Button } from "@pureform/solid/button";
@@ -204,24 +207,68 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
             );
             if (!open || preparing()) return;
             let cancelled = false;
+            const applyModels = async (next: readonly AskAiModelOption[]) => {
+                if (cancelled) return;
+                setModels(next);
+                const saved = readSavedAiModel();
+                const savedAvailable =
+                    saved !== undefined &&
+                    next.some((m) => m.id === saved && !m.disabled);
+                if (saved !== undefined && !savedAvailable) {
+                    clearSavedAiModel();
+                }
+
+                const currentSelected = activeClient.getSelectedModel?.();
+                const currentAvailable =
+                    currentSelected !== undefined &&
+                    next.some((m) => m.id === currentSelected && !m.disabled);
+                const targetId = savedAvailable
+                    ? saved
+                    : currentAvailable
+                      ? currentSelected
+                      : (next.find((m) => !m.disabled)?.id ??
+                        currentSelected ??
+                        next[0]?.id);
+
+                setSelectedModel(targetId);
+
+                if (
+                    targetId &&
+                    targetId !== currentSelected &&
+                    activeClient.selectModel
+                ) {
+                    try {
+                        const nextStatus =
+                            await activeClient.selectModel(targetId);
+                        if (cancelled) return;
+                        if (nextStatus) {
+                            setStatus(nextStatus);
+                            return;
+                        }
+                    } catch {
+                        if (cancelled) return;
+                    }
+                }
+
+                refreshStatus(activeClient, () => cancelled);
+            };
+
             if (activeClient.getModels) {
                 const resolved = activeClient.getModels();
-                const applyModels = (next: readonly AskAiModelOption[]) => {
-                    if (cancelled) return;
-                    setModels(next);
-                    setSelectedModel(
-                        activeClient.getSelectedModel?.() ??
-                            next.find((m) => !m.disabled)?.id ??
-                            next[0]?.id,
-                    );
-                };
                 if (isPromiseLike(resolved)) {
-                    void resolved.then(applyModels).catch(() => {});
+                    void resolved
+                        .then((next) => applyModels(next))
+                        .catch(() => {
+                            if (!cancelled) {
+                                refreshStatus(activeClient, () => cancelled);
+                            }
+                        });
                 } else {
-                    applyModels(resolved);
+                    void applyModels(resolved);
                 }
+            } else {
+                void applyModels(initialModels);
             }
-            refreshStatus(activeClient, () => cancelled);
             return () => {
                 cancelled = true;
             };
@@ -234,11 +281,13 @@ export function AskAiSheet(props: AskAiSheetProps): JSX.Element {
         setSelectedModel(modelId);
         setError(undefined);
         if (!activeClient.selectModel) {
+            writeSavedAiModel(modelId);
             refreshStatus(activeClient);
             return;
         }
         try {
             const next = await activeClient.selectModel(modelId);
+            writeSavedAiModel(modelId);
             if (next) {
                 setStatus(next);
             } else {

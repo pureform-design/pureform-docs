@@ -85,11 +85,15 @@ export {
     type BuiltinCommandActionsOptions,
 } from "./command-palette.js";
 export {
+    AI_MODEL_STORAGE_KEY,
     buildPageFeedbackPayload,
+    clearSavedAiModel,
+    readSavedAiModel,
     readSyncedTab,
     resolveInitialSyncedTab,
     subscribeSyncedTab,
     TAB_SYNC_EVENT,
+    writeSavedAiModel,
     writeSyncedTab,
     type TabSyncDetail,
 } from "./preferences.js";
