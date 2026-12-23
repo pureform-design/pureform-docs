@@ -25,6 +25,7 @@
         "@pureform-docs/vite": "workspace:*",
         "@pureform-mdx/solid": "catalog:",
         "@pureform/core": "catalog:",
+        "@pureform/icons-lucide": "catalog:",
         "@pureform/material": "catalog:",
         "@pureform/panda-adapter": "catalog:",
         "@pureform/preset": "catalog:",
@@ -34,6 +35,7 @@
         "@pureform/theme": "catalog:",
         "@solidjs/web": "catalog:",
         "@tanstack/solid-router": "catalog:",
+        "lucide": "catalog:",
         "solid-js": "catalog:"
     },
     "devDependencies": {

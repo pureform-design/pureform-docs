@@ -1,25 +1,26 @@
 import { css } from "$css";
 import { AskAiSheet, SearchDialog } from "@pureform-docs/solid";
+import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Button } from "@pureform/solid/button";
 import { Card } from "@pureform/solid/card";
 import { CopyButton } from "@pureform/solid/copy-button";
 import { Separator } from "@pureform/solid/separator";
 import { Text } from "@pureform/solid/text";
-import type { JSX } from "@solidjs/web";
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import {
+    ArrowRight,
+    Globe,
+    type IconNode,
+    Layers,
+    Palette,
+    Route as RouteIcon,
+    Search,
+    Sparkles,
+    Terminal,
+} from "lucide";
 import { For } from "solid-js";
 
-import {
-    ArrowRightIcon,
-    BrandMark,
-    GlobeIcon,
-    LayersIcon,
-    PaletteIcon,
-    RouteIcon,
-    SearchIcon,
-    SparkleIcon,
-    TerminalIcon,
-} from "../components/HomeShowcase";
+import { BrandMark } from "../components/HomeShowcase";
 import { SiteAppBar } from "../components/SiteAppBar";
 
 const INSTALL_CMD =
@@ -31,7 +32,7 @@ interface FeatureItem {
     readonly tag: string;
     readonly splat: string;
     readonly tone: "primary" | "secondary" | "tertiary";
-    readonly icon: () => JSX.Element;
+    readonly icon: IconNode;
 }
 
 const FEATURES: readonly FeatureItem[] = [
@@ -42,7 +43,7 @@ const FEATURES: readonly FeatureItem[] = [
         tag: "@pureform-docs/core",
         splat: "reference/core-api",
         tone: "primary",
-        icon: LayersIcon,
+        icon: Layers,
     },
     {
         title: "Pureform Tokens & Panda CSS",
@@ -51,7 +52,7 @@ const FEATURES: readonly FeatureItem[] = [
         tag: "@pureform-docs/preset",
         splat: "how-to/customize-styling-and-ui",
         tone: "tertiary",
-        icon: PaletteIcon,
+        icon: Palette,
     },
     {
         title: "Solid Start & TanStack Start",
@@ -69,7 +70,7 @@ const FEATURES: readonly FeatureItem[] = [
         tag: "⌘K Command Palette",
         splat: "how-to/configure-search",
         tone: "primary",
-        icon: SearchIcon,
+        icon: Search,
     },
     {
         title: "AI & LLM Native",
@@ -78,7 +79,7 @@ const FEATURES: readonly FeatureItem[] = [
         tag: "llms.txt + Ask AI",
         splat: "how-to/add-ai-and-mcp",
         tone: "tertiary",
-        icon: SparkleIcon,
+        icon: Sparkles,
     },
     {
         title: "MDX, Versioning & i18n",
@@ -87,7 +88,7 @@ const FEATURES: readonly FeatureItem[] = [
         tag: "@pureform-mdx",
         splat: "how-to/configure-i18n",
         tone: "secondary",
-        icon: GlobeIcon,
+        icon: Globe,
     },
 ];
 
@@ -687,7 +688,7 @@ function HomePage() {
 
                         <div class={installBarStyles}>
                             <span class={installIconStyles}>
-                                <TerminalIcon />
+                                <LucideIcon icon={Terminal} size={18} />
                             </span>
                             <code class={installCodeStyles}>{INSTALL_CMD}</code>
                             <CopyButton value={INSTALL_CMD} />
@@ -762,7 +763,10 @@ function HomePage() {
                                                     feature.tone,
                                                 )}
                                             >
-                                                {feature.icon()}
+                                                <LucideIcon
+                                                    icon={feature.icon}
+                                                    size={18}
+                                                />
                                             </span>
                                             <span class={tagPillStyles}>
                                                 {feature.tag}
@@ -793,7 +797,10 @@ function HomePage() {
                                             })}
                                         >
                                             <span>Read docs</span>
-                                            <ArrowRightIcon />
+                                            <LucideIcon
+                                                icon={ArrowRight}
+                                                size={15}
+                                            />
                                         </span>
                                     </Card>
                                 </Link>
@@ -862,7 +869,10 @@ function HomePage() {
                                         </div>
                                         <span class={guideFooterStyles}>
                                             <span>Explore</span>
-                                            <ArrowRightIcon />
+                                            <LucideIcon
+                                                icon={ArrowRight}
+                                                size={15}
+                                            />
                                         </span>
                                     </Card>
                                 </Link>
