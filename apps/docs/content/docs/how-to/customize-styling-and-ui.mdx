@@ -70,9 +70,9 @@ const icons = {
 </DocsProvider>
 ```
 
-## 4. Customize the header actions
+## 4. Customize `DocsLayout` with `slots` and re-exported parts
 
-Pass extra controls (such as a GitHub link or version badge) to `<DocsLayout headerExtra={...}>`:
+For quick header additions, pass `headerExtra` (or `sidebarHeader` / `sidebarFooter`) to `<DocsLayout>`:
 
 ```tsx
 <DocsLayout
@@ -83,6 +83,62 @@ Pass extra controls (such as a GitHub link or version badge) to `<DocsLayout hea
     {children}
 </DocsLayout>
 ```
+
+To replace, wrap, or hide any layout region, pass `slots` to `<DocsLayout>`. Each slot is a render function receiving `DocsLayoutSlotData` (`title`, `homeUrl`, `pathname`, `tree`, `sidebarOpen`, `setSidebarOpen`, `toggleSidebar`, `hasSearch`, `searchOpen`, `setSearchOpen`, `hasAi`, `aiOpen`, `setAiOpen`, `classes`) plus slot-specific props (`menuTrigger`, `brand`, `actions`, `searchTrigger`, `aiTrigger`, `sidebarHeader`, `sidebarFooter`, `children`, `commandActions`).
+
+All built-in layout parts (`DocsLayoutHeader`, `DocsLayoutMenuTrigger`, `DocsLayoutBrand`, `DocsLayoutHeaderActions`, `DocsLayoutSearchTrigger`, `DocsLayoutAiTrigger`, `DocsLayoutMobileSidebar`, `DocsLayoutSidebar`, `DocsLayoutMain`, `Sidebar`, `SidebarNav`) are re-exported so you can compose them inside custom slots or build a custom shell:
+
+```tsx
+import {
+    DocsLayout,
+    DocsLayoutHeader,
+    ThemeToggle,
+} from "@pureform-docs/solid"; // or @pureform-docs/react
+
+<DocsLayout
+    title="My Docs"
+    homeUrl="/docs"
+    slots={{
+        brand: ({ title, homeUrl, classes }) => (
+            <a href={homeUrl} class={classes.headerTitle}>
+                <MyLogo /> {title}
+            </a>
+        ),
+        headerActions: ({ searchTrigger, hasAi, setAiOpen }) => (
+            <>
+                {searchTrigger}
+                {hasAi && (
+                    <button type="button" onClick={() => setAiOpen(true)}>
+                        AI
+                    </button>
+                )}
+                <ThemeToggle />
+            </>
+        ),
+        header: (props) => (
+            <div>
+                <AnnouncementBanner />
+                <DocsLayoutHeader {...props} />
+            </div>
+        ),
+        sidebarFooter: ({ tree }) => (
+            <footer>{tree.children.length} sections</footer>
+        ),
+        aiSheet: () => null, // hide a built-in slot
+    }}
+>
+    {children}
+</DocsLayout>;
+```
+
+The same `slots` + re-exported parts pattern is available on the other composite docs components:
+
+- **`DocsPage`** — `slots`: `breadcrumbs`, `header`, `llmActions`, `separator`, `prose`, `feedback`, `footer`, `toc`; parts: `DocsPageHeader`, `DocsPageProse`.
+- **`DocsFooter`** — `slots`: `meta`, `editLink`, `lastModified`, `pagination`, `previous`, `next`; parts: `DocsFooterMeta`, `DocsFooterPagination`, `DocsFooterCard`.
+- **`Toc`** — `slots`: `header`, `progress`, `list`, `item`, `mobileTrigger`, `mobileSheet`; parts: `TocContent`, `TocHeader`, `TocProgress`, `TocList`, `TocMobileTrigger`, `TocMobileSheet`.
+- **`Sidebar`** — `slots`: `header`, `tabs`, `tab`, `nav`, `footer`; parts: `SidebarNav`, `SidebarTabs`.
+- **`Breadcrumbs`** — `slots`: `item`, `separator`; parts: `BreadcrumbsItem`, `BreadcrumbsSeparator`.
+- **`SearchDialog`** — `slots`: `loading`, `empty`, `hit`, `action`; parts: `SearchDialogLoading`, `SearchDialogEmpty`, `SearchDialogHitItem`, `SearchDialogActionItem`.
 
 ## 5. Implement a custom `FrameworkAdapter`
 

@@ -1,4 +1,4 @@
-import { findNeighbour } from "@pureform-docs/core";
+import { findNeighbour, type PageTreeItem } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Card } from "@pureform/solid/card";
 import { Text } from "@pureform/solid/text";
@@ -20,6 +20,90 @@ const FOOTER_SLOTS = {
     titleNext: "pf-docs-footer-title pf-docs-footer-title-next",
 } as const;
 
+export interface DocsFooterClassNames {
+    readonly root: string;
+    readonly meta: string;
+    readonly metaLink: string;
+    readonly card: string;
+    readonly cardNext: string;
+    readonly label: string;
+    readonly title: string;
+    readonly titleNext: string;
+}
+
+export interface DocsFooterSlotData {
+    readonly url: string;
+    readonly previous: PageTreeItem | undefined;
+    readonly next: PageTreeItem | undefined;
+    readonly editOnGithubUrl: string | undefined;
+    readonly lastModified: string | undefined;
+    readonly formattedLastModified: string | undefined;
+    readonly classes: DocsFooterClassNames;
+}
+
+export interface DocsFooterEditLinkSlotProps extends DocsFooterSlotData {
+    readonly href: string;
+}
+
+export interface DocsFooterLastModifiedSlotProps extends DocsFooterSlotData {
+    readonly dateTime: string;
+    readonly formatted: string;
+}
+
+export interface DocsFooterCardSlotProps extends DocsFooterSlotData {
+    readonly direction: "previous" | "next";
+    readonly item: PageTreeItem;
+}
+
+export interface DocsFooterSlots {
+    readonly meta?: ((props: DocsFooterSlotData) => JSX.Element) | undefined;
+    readonly editLink?:
+        | ((props: DocsFooterEditLinkSlotProps) => JSX.Element)
+        | undefined;
+    readonly lastModified?:
+        | ((props: DocsFooterLastModifiedSlotProps) => JSX.Element)
+        | undefined;
+    readonly pagination?:
+        | ((props: DocsFooterSlotData) => JSX.Element)
+        | undefined;
+    readonly previous?:
+        | ((props: DocsFooterCardSlotProps) => JSX.Element)
+        | undefined;
+    readonly next?:
+        | ((props: DocsFooterCardSlotProps) => JSX.Element)
+        | undefined;
+}
+
+export interface DocsFooterMetaProps {
+    readonly editOnGithubUrl?: string | undefined;
+    readonly lastModified?: string | undefined;
+    readonly formattedLastModified?: string | undefined;
+    readonly classes?: DocsFooterClassNames | undefined;
+    readonly editLink?: JSX.Element;
+    readonly lastModifiedNode?: JSX.Element;
+}
+
+export interface DocsFooterCardProps {
+    readonly direction: "previous" | "next";
+    readonly item: PageTreeItem;
+    readonly classes?: DocsFooterClassNames | undefined;
+}
+
+export interface DocsFooterPaginationProps {
+    readonly previous?: PageTreeItem | undefined;
+    readonly next?: PageTreeItem | undefined;
+    readonly classes?: DocsFooterClassNames | undefined;
+    readonly previousNode?: JSX.Element;
+    readonly nextNode?: JSX.Element;
+}
+
+export interface DocsFooterProps {
+    readonly url?: string | undefined;
+    readonly editOnGithubUrl?: string | undefined;
+    readonly lastModified?: string | undefined;
+    readonly slots?: DocsFooterSlots | undefined;
+}
+
 function formatLastModified(raw: string): string {
     const parsed = new Date(raw);
     if (Number.isNaN(parsed.getTime())) return raw;
@@ -30,114 +114,300 @@ function formatLastModified(raw: string): string {
     });
 }
 
-export interface DocsFooterProps {
-    readonly url?: string | undefined;
-    readonly editOnGithubUrl?: string | undefined;
-    readonly lastModified?: string | undefined;
+function extendFooterSlotData<T extends object>(
+    base: DocsFooterSlotData,
+    extra: T,
+): DocsFooterSlotData & T {
+    return Object.defineProperties(
+        {},
+        {
+            ...Object.getOwnPropertyDescriptors(base),
+            ...Object.getOwnPropertyDescriptors(extra),
+        },
+    ) as DocsFooterSlotData & T;
+}
+
+export function DocsFooterMeta(props: DocsFooterMetaProps): JSX.Element {
+    const classes = useDocsSlots("docsFooter", FOOTER_SLOTS);
+    const resolved = () => props.classes ?? classes();
+    const formatted = () =>
+        props.formattedLastModified ??
+        (props.lastModified
+            ? formatLastModified(props.lastModified)
+            : undefined);
+
+    return (
+        <Show
+            when={
+                props.editLink !== undefined ||
+                props.lastModifiedNode !== undefined ||
+                props.editOnGithubUrl ||
+                props.lastModified
+            }
+        >
+            <div class={resolved().meta}>
+                {props.editLink !== undefined ? (
+                    props.editLink
+                ) : (
+                    <Show when={props.editOnGithubUrl}>
+                        {(url) => (
+                            <a
+                                href={url()}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class={resolved().metaLink}
+                            >
+                                <LucideIcon icon={SquarePen} size={14} />
+                                Edit this page
+                            </a>
+                        )}
+                    </Show>
+                )}
+                {props.lastModifiedNode !== undefined ? (
+                    props.lastModifiedNode
+                ) : (
+                    <Show when={props.lastModified}>
+                        {(modified) => (
+                            <time datetime={modified()}>
+                                Last updated {formatted()}
+                            </time>
+                        )}
+                    </Show>
+                )}
+            </div>
+        </Show>
+    );
+}
+
+export function DocsFooterCard(props: DocsFooterCardProps): JSX.Element {
+    const ctx = useDocsContext();
+    const classes = useDocsSlots("docsFooter", FOOTER_SLOTS);
+    const resolved = () => props.classes ?? classes();
+    const Link = ctx.adapter.Link;
+    const isNext = () => props.direction === "next";
+
+    return (
+        <Link
+            href={props.item.url}
+            class={isNext() ? resolved().cardNext : resolved().card}
+        >
+            <Card.Root variant="outlined" interactive>
+                <Text as="span" textStyle="labelSmall" class={resolved().label}>
+                    {isNext() ? "Next" : "Previous"}
+                </Text>
+                <Text
+                    as="span"
+                    textStyle="titleSmall"
+                    class={isNext() ? resolved().titleNext : resolved().title}
+                >
+                    <Show when={!isNext()}>
+                        <LucideIcon icon={ArrowLeft} size={16} />
+                    </Show>
+                    {props.item.name}
+                    <Show when={isNext()}>
+                        <LucideIcon icon={ArrowRight} size={16} />
+                    </Show>
+                </Text>
+            </Card.Root>
+        </Link>
+    );
+}
+
+export function DocsFooterPagination(
+    props: DocsFooterPaginationProps,
+): JSX.Element {
+    const classes = useDocsSlots("docsFooter", FOOTER_SLOTS);
+    const resolved = () => props.classes ?? classes();
+
+    return (
+        <Show
+            when={
+                props.previousNode !== undefined ||
+                props.nextNode !== undefined ||
+                props.previous ||
+                props.next
+            }
+        >
+            <nav aria-label="Page pagination" class={resolved().root}>
+                {props.previousNode !== undefined ? (
+                    props.previousNode
+                ) : (
+                    <Show when={props.previous}>
+                        {(prev) => (
+                            <DocsFooterCard
+                                direction="previous"
+                                item={prev()}
+                                classes={resolved()}
+                            />
+                        )}
+                    </Show>
+                )}
+                {props.nextNode !== undefined ? (
+                    props.nextNode
+                ) : (
+                    <Show when={props.next}>
+                        {(next) => (
+                            <DocsFooterCard
+                                direction="next"
+                                item={next()}
+                                classes={resolved()}
+                            />
+                        )}
+                    </Show>
+                )}
+            </nav>
+        </Show>
+    );
 }
 
 export function DocsFooter(props: DocsFooterProps): JSX.Element {
     const ctx = useDocsContext();
-    const slots = useDocsSlots("docsFooter", FOOTER_SLOTS);
+    const classes = useDocsSlots("docsFooter", FOOTER_SLOTS);
     const pathname = ctx.adapter.usePathname();
-    const Link = ctx.adapter.Link;
+    const resolvedUrl = () => props.url ?? pathname();
 
     const neighbour = createMemo(() =>
-        findNeighbour(ctx.tree(), props.url ?? pathname()),
+        findNeighbour(ctx.tree(), resolvedUrl()),
     );
+
+    const formattedLastModified = createMemo(() =>
+        props.lastModified ? formatLastModified(props.lastModified) : undefined,
+    );
+
+    const slotData: DocsFooterSlotData = {
+        get url() {
+            return resolvedUrl();
+        },
+        get previous() {
+            return neighbour().previous;
+        },
+        get next() {
+            return neighbour().next;
+        },
+        get editOnGithubUrl() {
+            return props.editOnGithubUrl;
+        },
+        get lastModified() {
+            return props.lastModified;
+        },
+        get formattedLastModified() {
+            return formattedLastModified();
+        },
+        get classes() {
+            return classes();
+        },
+    };
 
     const hasMeta = () => Boolean(props.editOnGithubUrl || props.lastModified);
     const hasNav = () => Boolean(neighbour().previous || neighbour().next);
 
+    const renderEditLink = (): JSX.Element => {
+        const href = props.editOnGithubUrl;
+        if (!href) return null;
+        if (props.slots?.editLink) {
+            return props.slots.editLink(
+                extendFooterSlotData(slotData, { href }),
+            );
+        }
+        return (
+            <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class={classes().metaLink}
+            >
+                <LucideIcon icon={SquarePen} size={14} />
+                Edit this page
+            </a>
+        );
+    };
+
+    const renderLastModified = (): JSX.Element => {
+        const dateTime = props.lastModified;
+        if (!dateTime) return null;
+        const formatted = formattedLastModified() ?? dateTime;
+        if (props.slots?.lastModified) {
+            return props.slots.lastModified(
+                extendFooterSlotData(slotData, { dateTime, formatted }),
+            );
+        }
+        return <time datetime={dateTime}>Last updated {formatted}</time>;
+    };
+
+    const renderPrevious = (): JSX.Element => {
+        const prev = neighbour().previous;
+        if (!prev) return null;
+        if (props.slots?.previous) {
+            return props.slots.previous(
+                extendFooterSlotData(slotData, {
+                    direction: "previous" as const,
+                    item: prev,
+                }),
+            );
+        }
+        return (
+            <DocsFooterCard
+                direction="previous"
+                item={prev}
+                classes={classes()}
+            />
+        );
+    };
+
+    const renderNext = (): JSX.Element => {
+        const next = neighbour().next;
+        if (!next) return null;
+        if (props.slots?.next) {
+            return props.slots.next(
+                extendFooterSlotData(slotData, {
+                    direction: "next" as const,
+                    item: next,
+                }),
+            );
+        }
+        return (
+            <DocsFooterCard direction="next" item={next} classes={classes()} />
+        );
+    };
+
     return (
-        <Show when={hasMeta() || hasNav()}>
+        <Show
+            when={
+                hasMeta() ||
+                hasNav() ||
+                Boolean(props.slots?.meta) ||
+                Boolean(props.slots?.pagination)
+            }
+        >
             <footer>
-                <Show when={hasMeta()}>
-                    <div class={slots().meta}>
-                        <Show when={props.editOnGithubUrl}>
-                            {(url) => (
-                                <a
-                                    href={url()}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class={slots().metaLink}
-                                >
-                                    <LucideIcon icon={SquarePen} size={14} />
-                                    Edit this page
-                                </a>
-                            )}
-                        </Show>
-                        <Show when={props.lastModified}>
-                            {(modified) => (
-                                <time datetime={modified()}>
-                                    Last updated{" "}
-                                    {formatLastModified(modified())}
-                                </time>
-                            )}
-                        </Show>
-                    </div>
-                </Show>
+                {props.slots?.meta ? (
+                    props.slots.meta(slotData)
+                ) : (
+                    <Show when={hasMeta()}>
+                        <DocsFooterMeta
+                            editOnGithubUrl={props.editOnGithubUrl}
+                            lastModified={props.lastModified}
+                            formattedLastModified={formattedLastModified()}
+                            classes={classes()}
+                            editLink={renderEditLink()}
+                            lastModifiedNode={renderLastModified()}
+                        />
+                    </Show>
+                )}
 
-                <Show when={hasNav()}>
-                    <nav aria-label="Page pagination" class={slots().root}>
-                        <Show when={neighbour().previous}>
-                            {(prev) => (
-                                <Link href={prev().url} class={slots().card}>
-                                    <Card.Root variant="outlined" interactive>
-                                        <Text
-                                            as="span"
-                                            textStyle="labelSmall"
-                                            class={slots().label}
-                                        >
-                                            Previous
-                                        </Text>
-                                        <Text
-                                            as="span"
-                                            textStyle="titleSmall"
-                                            class={slots().title}
-                                        >
-                                            <LucideIcon
-                                                icon={ArrowLeft}
-                                                size={16}
-                                            />
-                                            {prev().name}
-                                        </Text>
-                                    </Card.Root>
-                                </Link>
-                            )}
-                        </Show>
-
-                        <Show when={neighbour().next}>
-                            {(next) => (
-                                <Link
-                                    href={next().url}
-                                    class={slots().cardNext}
-                                >
-                                    <Card.Root variant="outlined" interactive>
-                                        <Text
-                                            as="span"
-                                            textStyle="labelSmall"
-                                            class={slots().label}
-                                        >
-                                            Next
-                                        </Text>
-                                        <Text
-                                            as="span"
-                                            textStyle="titleSmall"
-                                            class={slots().titleNext}
-                                        >
-                                            {next().name}
-                                            <LucideIcon
-                                                icon={ArrowRight}
-                                                size={16}
-                                            />
-                                        </Text>
-                                    </Card.Root>
-                                </Link>
-                            )}
-                        </Show>
-                    </nav>
-                </Show>
+                {props.slots?.pagination ? (
+                    props.slots.pagination(slotData)
+                ) : (
+                    <Show when={hasNav()}>
+                        <DocsFooterPagination
+                            previous={neighbour().previous}
+                            next={neighbour().next}
+                            classes={classes()}
+                            previousNode={renderPrevious()}
+                            nextNode={renderNext()}
+                        />
+                    </Show>
+                )}
             </footer>
         </Show>
     );

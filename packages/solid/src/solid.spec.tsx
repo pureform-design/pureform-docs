@@ -22,14 +22,32 @@ afterEach(cleanup);
 
 import {
     AskAiSheet,
+    Breadcrumbs,
+    BreadcrumbsItem,
     CodeTabs,
     createMemoryAdapter,
+    DocsFooter,
+    DocsFooterCard,
     DocsLayout,
+    DocsLayoutBrand,
+    DocsLayoutHeader,
+    DocsLayoutMain,
+    DocsLayoutSidebar,
     DocsPage,
+    DocsPageHeader,
+    DocsPageProse,
     DocsPageSkeleton,
     DocsProvider,
     MarkdownContent,
+    SearchDialog,
+    SearchDialogActionItem,
+    SearchDialogHitItem,
+    Sidebar,
+    SidebarNav,
+    Toc,
+    TocHeader,
     TypeTable,
+    useDocsContext,
 } from "./index.js";
 
 const noopLoad = async () => ({ default: () => null });
@@ -1351,5 +1369,439 @@ describe("@pureform-docs/solid", () => {
         expect(nav.querySelector('[data-current="true"]')).toBe(
             currentSpanBefore,
         );
+    });
+
+    it("renders custom DocsLayout slots with layout data and interactive callbacks", async () => {
+        const { source, searchClient } = makeFixture();
+        const adapter = createMemoryAdapter("/docs/installation");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    searchClient={searchClient}
+                >
+                    <DocsLayout
+                        title="Custom Docs"
+                        homeUrl="/home"
+                        commandActions={[
+                            {
+                                id: "ping",
+                                title: "Ping",
+                                onSelect: () => {},
+                            },
+                        ]}
+                        slots={{
+                            brand: (p) => (
+                                <a
+                                    data-testid="custom-brand"
+                                    href={p.homeUrl}
+                                    class={p.classes.headerTitle}
+                                >
+                                    {p.title} ({p.pathname})
+                                </a>
+                            ),
+                            menuTrigger: (p) => (
+                                <button
+                                    type="button"
+                                    data-testid="custom-menu"
+                                    aria-expanded={
+                                        p.sidebarOpen ? "true" : "false"
+                                    }
+                                    onClick={p.toggleSidebar}
+                                >
+                                    Menu
+                                </button>
+                            ),
+                            headerActions: (p) => (
+                                <div data-testid="custom-actions">
+                                    <span data-testid="has-search">
+                                        {String(p.hasSearch)}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        data-testid="open-search"
+                                        onClick={() => p.setSearchOpen(true)}
+                                    >
+                                        Find
+                                    </button>
+                                </div>
+                            ),
+                            sidebarHeader: (p) => (
+                                <div data-testid="sidebar-hdr">
+                                    {p.tree.children.length} items
+                                </div>
+                            ),
+                            sidebarFooter: () => (
+                                <div data-testid="sidebar-ftr">v2</div>
+                            ),
+                            main: (p) => (
+                                <main
+                                    data-testid="custom-main"
+                                    class={p.classes.main}
+                                >
+                                    {p.children}
+                                </main>
+                            ),
+                            searchDialog: (p) => (
+                                <div
+                                    data-testid="custom-search-dialog"
+                                    data-open={String(p.searchOpen)}
+                                    data-actions={String(
+                                        p.commandActions?.length ?? 0,
+                                    )}
+                                />
+                            ),
+                            aiSheet: () => null,
+                        }}
+                    >
+                        <p>Hello slot world</p>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const brand = screen.getByTestId("custom-brand");
+        expect(brand.getAttribute("href")).toBe("/home");
+        expect(brand.textContent).toBe("Custom Docs (/docs/installation)");
+        expect(screen.getByTestId("has-search").textContent).toBe("true");
+        expect(screen.getAllByTestId("sidebar-hdr").length).toBeGreaterThan(0);
+        expect(screen.getAllByTestId("sidebar-ftr").length).toBeGreaterThan(0);
+        expect(screen.getByTestId("custom-main").textContent).toContain(
+            "Hello slot world",
+        );
+
+        const menuBtn = screen.getByTestId("custom-menu");
+        expect(menuBtn.getAttribute("aria-expanded")).toBe("false");
+        fireEvent.click(menuBtn);
+        await waitFor(() => {
+            expect(menuBtn.getAttribute("aria-expanded")).toBe("true");
+        });
+
+        const searchDialog = screen.getByTestId("custom-search-dialog");
+        expect(searchDialog.getAttribute("data-open")).toBe("false");
+        expect(searchDialog.getAttribute("data-actions")).toBe("1");
+        fireEvent.click(screen.getByTestId("open-search"));
+        await waitFor(() => {
+            expect(searchDialog.getAttribute("data-open")).toBe("true");
+        });
+    });
+
+    it("allows composing re-exported DocsLayout parts inside custom slots and hiding slots", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsLayout
+                        title="Composed Docs"
+                        slots={{
+                            header: (p) => (
+                                <div data-testid="wrapped-header">
+                                    <DocsLayoutHeader
+                                        {...p}
+                                        brand={
+                                            <DocsLayoutBrand
+                                                title="Overridden Brand"
+                                                homeUrl="/docs"
+                                            />
+                                        }
+                                    />
+                                </div>
+                            ),
+                            sidebar: (p) => (
+                                <div data-testid="wrapped-sidebar">
+                                    <DocsLayoutSidebar {...p} />
+                                </div>
+                            ),
+                            mobileSidebar: () => (
+                                <div data-testid="custom-mobile">
+                                    <SidebarNav />
+                                </div>
+                            ),
+                            main: (p) => (
+                                <DocsLayoutMain {...p}>
+                                    <section data-testid="wrapped-main">
+                                        {p.children}
+                                    </section>
+                                </DocsLayoutMain>
+                            ),
+                            searchDialog: () => null,
+                        }}
+                    >
+                        <p>Composed content</p>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(screen.getByTestId("wrapped-header")).toBeTruthy();
+        expect(screen.getByText("Overridden Brand")).toBeTruthy();
+        expect(screen.getByTestId("wrapped-sidebar")).toBeTruthy();
+        expect(screen.getByTestId("custom-mobile")).toBeTruthy();
+        expect(screen.getByTestId("wrapped-main").textContent).toContain(
+            "Composed content",
+        );
+    });
+
+    it("supports custom slots and re-exported parts for DocsPage, DocsFooter, and Toc", () => {
+        const { source } = makeFixture();
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                    <DocsPage
+                        title="Installation"
+                        description="Install the package"
+                        toc={[
+                            {
+                                title: "Prerequisites",
+                                id: "prerequisites",
+                                depth: 2,
+                            },
+                            { title: "CLI", id: "cli", depth: 3 },
+                        ]}
+                        editOnGithubUrl="https://example.com/edit"
+                        lastModified="2025-01-15"
+                        slots={{
+                            header: (p) => (
+                                <div data-testid="custom-page-header">
+                                    <DocsPageHeader
+                                        title={`${p.title} (slot)`}
+                                        description={p.description}
+                                        classes={p.classes}
+                                    />
+                                </div>
+                            ),
+                            prose: (p) => (
+                                <div data-testid="custom-prose">
+                                    <DocsPageProse classes={p.classes}>
+                                        {p.children}
+                                    </DocsPageProse>
+                                </div>
+                            ),
+                            footer: (p) => (
+                                <DocsFooter
+                                    url={p.url}
+                                    editOnGithubUrl={p.editOnGithubUrl}
+                                    lastModified={p.lastModified}
+                                    slots={{
+                                        editLink: (fp) => (
+                                            <a
+                                                data-testid="custom-edit"
+                                                href={fp.href}
+                                            >
+                                                Custom Edit
+                                            </a>
+                                        ),
+                                        previous: (fp) => (
+                                            <div data-testid="custom-prev">
+                                                <DocsFooterCard
+                                                    direction="previous"
+                                                    item={fp.item}
+                                                    classes={fp.classes}
+                                                />
+                                            </div>
+                                        ),
+                                    }}
+                                />
+                            ),
+                            toc: (p) => (
+                                <Toc
+                                    items={p.toc}
+                                    slots={{
+                                        header: (tp) => (
+                                            <div data-testid="custom-toc-hdr">
+                                                <TocHeader
+                                                    title={tp.title}
+                                                    progressPercent={
+                                                        tp.progressPercent
+                                                    }
+                                                    classes={tp.classes}
+                                                />
+                                                <span>{tp.items.length}</span>
+                                            </div>
+                                        ),
+                                        item: (tp) => (
+                                            <a
+                                                data-testid={`toc-item-${tp.item.id}`}
+                                                href={`#${tp.item.id}`}
+                                            >
+                                                {tp.item.title}
+                                            </a>
+                                        ),
+                                    }}
+                                />
+                            ),
+                        }}
+                    >
+                        <p>Install body</p>
+                    </DocsPage>
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(screen.getByTestId("custom-page-header").textContent).toContain(
+            "Installation (slot)",
+        );
+        expect(screen.getByTestId("custom-prose").textContent).toContain(
+            "Install body",
+        );
+        expect(screen.getByTestId("custom-edit").getAttribute("href")).toBe(
+            "https://example.com/edit",
+        );
+        expect(screen.getByTestId("custom-prev").textContent).toContain(
+            "Introduction",
+        );
+        expect(screen.getAllByTestId("custom-toc-hdr").length).toBeGreaterThan(
+            0,
+        );
+        expect(
+            screen.getAllByTestId("toc-item-prerequisites").length,
+        ).toBeGreaterThan(0);
+    });
+
+    it("supports custom slots and re-exported parts for Sidebar, Breadcrumbs, and SearchDialog", async () => {
+        const source = createDocsSource({
+            baseUrl: "/docs",
+            pages: [
+                {
+                    filePath: "guides/index.mdx",
+                    frontmatter: { title: "Guides" },
+                    toc: [],
+                    markdown: "# Guides",
+                    load: noopLoad,
+                },
+                {
+                    filePath: "guides/routing.mdx",
+                    frontmatter: { title: "Routing" },
+                    toc: [],
+                    markdown: "# Routing details",
+                    load: noopLoad,
+                },
+            ],
+            metas: [
+                {
+                    filePath: "guides/meta.json",
+                    data: { title: "Guides", pages: ["routing"] },
+                },
+            ],
+        });
+        const engine = createBuiltinSearchEngine();
+        await engine.index(
+            source.getPages().map((page) => extractSearchDocument(page)),
+        );
+        const searchClient = createStaticSearchClient(
+            () => engine.serialize(),
+            createBuiltinSearchEngine(),
+        );
+        const adapter = createMemoryAdapter("/docs/guides/routing");
+        const OpenSearchButton = () => {
+            const ctx = useDocsContext();
+            return (
+                <button
+                    type="button"
+                    data-testid="open-search-btn"
+                    onClick={() => ctx.setSearchOpen(true)}
+                >
+                    Open Search
+                </button>
+            );
+        };
+
+        render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={adapter}
+                    tree={source.getPageTree()}
+                    searchClient={searchClient}
+                >
+                    <Sidebar
+                        slots={{
+                            header: (p) => (
+                                <div data-testid="sb-hdr">
+                                    {p.tree.children.length}
+                                </div>
+                            ),
+                            footer: () => <div data-testid="sb-ftr">end</div>,
+                        }}
+                    />
+                    <Breadcrumbs
+                        slots={{
+                            separator: () => (
+                                <span data-testid="crumb-sep">/</span>
+                            ),
+                            item: (p) => (
+                                <span data-testid={`crumb-${p.index}`}>
+                                    <BreadcrumbsItem
+                                        item={p.item}
+                                        isLast={p.isLast}
+                                        classes={p.classes}
+                                    />
+                                </span>
+                            ),
+                        }}
+                    />
+                    <OpenSearchButton />
+                    <SearchDialog
+                        actions={[
+                            {
+                                id: "custom-act",
+                                title: "Run Action",
+                                onSelect: () => {},
+                            },
+                        ]}
+                        slots={{
+                            hit: (p) => (
+                                <div data-testid={`custom-hit-${p.hit.id}`}>
+                                    <SearchDialogHitItem
+                                        hit={p.hit}
+                                        active={p.active}
+                                        onSelect={p.onSelect}
+                                        classes={p.classes}
+                                    />
+                                </div>
+                            ),
+                            action: (p) => (
+                                <div
+                                    data-testid={`custom-action-${p.action.id}`}
+                                >
+                                    <SearchDialogActionItem
+                                        action={p.action}
+                                        active={p.active}
+                                        onSelect={p.onSelect}
+                                        classes={p.classes}
+                                    />
+                                </div>
+                            ),
+                        }}
+                    />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        expect(screen.getByTestId("sb-hdr").textContent).toBe("1");
+        expect(screen.getByTestId("sb-ftr").textContent).toBe("end");
+        expect(screen.getByTestId("crumb-sep").textContent).toBe("/");
+        expect(screen.getByTestId("crumb-0").textContent).toBe("Guides");
+        expect(screen.getByTestId("crumb-1").textContent).toBe("Routing");
+
+        fireEvent.click(screen.getByTestId("open-search-btn"));
+        expect(
+            await screen.findByTestId("custom-action-custom-act"),
+        ).toBeTruthy();
+
+        const input = screen.getByPlaceholderText(
+            "Search docs or run a command…",
+        );
+        fireEvent.input(input, { target: { value: "Routing" } });
+        await waitFor(() => {
+            expect(
+                screen.getByTestId("custom-hit-/docs/guides/routing"),
+            ).toBeTruthy();
+        });
     });
 });

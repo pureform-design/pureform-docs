@@ -30,12 +30,214 @@ const SEARCH_DIALOG_SLOTS = {
     itemSnippet: "pf-docs-search-item-snippet",
 } as const;
 
+export interface SearchDialogClassNames {
+    readonly backdrop: string;
+    readonly panel: string;
+    readonly input: string;
+    readonly results: string;
+    readonly groupLabel: string;
+    readonly empty: string;
+    readonly loading: string;
+    readonly item: string;
+    readonly itemTitle: string;
+    readonly itemSnippet: string;
+}
+
+export interface SearchDialogSlotData {
+    readonly query: string;
+    readonly setQuery: (query: string) => void;
+    readonly hits: readonly SearchHit[];
+    readonly actions: readonly CommandAction[];
+    readonly searching: boolean;
+    readonly activeIndex: number;
+    readonly open: boolean;
+    readonly setOpen: (open: boolean) => void;
+    readonly classes: SearchDialogClassNames;
+}
+
+export interface SearchDialogHitSlotProps extends SearchDialogSlotData {
+    readonly hit: SearchHit;
+    readonly index: number;
+    readonly active: boolean;
+    readonly onSelect: () => void;
+}
+
+export interface SearchDialogActionSlotProps extends SearchDialogSlotData {
+    readonly action: CommandAction;
+    readonly index: number;
+    readonly active: boolean;
+    readonly onSelect: () => void;
+}
+
+export interface SearchDialogSlots {
+    readonly loading?:
+        | ((props: SearchDialogSlotData) => JSX.Element)
+        | undefined;
+    readonly empty?: ((props: SearchDialogSlotData) => JSX.Element) | undefined;
+    readonly hit?:
+        | ((props: SearchDialogHitSlotProps) => JSX.Element)
+        | undefined;
+    readonly action?:
+        | ((props: SearchDialogActionSlotProps) => JSX.Element)
+        | undefined;
+}
+
+export interface SearchDialogLoadingProps {
+    readonly classes?: SearchDialogClassNames | undefined;
+}
+
+export interface SearchDialogEmptyProps {
+    readonly query: string;
+    readonly classes?: SearchDialogClassNames | undefined;
+}
+
+export interface SearchDialogHitItemProps {
+    readonly hit: SearchHit;
+    readonly active: boolean;
+    readonly onSelect: () => void;
+    readonly classes?: SearchDialogClassNames | undefined;
+}
+
+export interface SearchDialogActionItemProps {
+    readonly action: CommandAction;
+    readonly active: boolean;
+    readonly onSelect: () => void;
+    readonly classes?: SearchDialogClassNames | undefined;
+}
+
 export interface SearchDialogProps {
     readonly placeholder?: string | undefined;
     /** Optional custom command palette actions surfaced alongside search results. */
     readonly actions?: readonly CommandAction[] | undefined;
     /** Include built-in quick actions (Toggle theme, Copy page URL, Switch locale). Defaults to `true`. */
     readonly enableBuiltinActions?: boolean | undefined;
+    readonly slots?: SearchDialogSlots | undefined;
+}
+
+function extendSearchSlotData<T extends object>(
+    base: SearchDialogSlotData,
+    extra: T,
+): SearchDialogSlotData & T {
+    return Object.defineProperties(
+        {},
+        {
+            ...Object.getOwnPropertyDescriptors(base),
+            ...Object.getOwnPropertyDescriptors(extra),
+        },
+    ) as SearchDialogSlotData & T;
+}
+
+export function SearchDialogLoading(
+    props: SearchDialogLoadingProps,
+): JSX.Element {
+    const classes = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
+
+    return (
+        <li class={(props.classes ?? classes()).loading}>
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                label="Searching documentation"
+                tokens={{ width: "60%" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "90%" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "75%" }}
+            />
+        </li>
+    );
+}
+
+export function SearchDialogEmpty(props: SearchDialogEmptyProps): JSX.Element {
+    const classes = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
+
+    return (
+        <li class={(props.classes ?? classes()).empty}>
+            <Text as="span" textStyle="bodyMedium">
+                {props.query.trim()
+                    ? "No results found."
+                    : "Type to search documentation."}
+            </Text>
+        </li>
+    );
+}
+
+export function SearchDialogHitItem(
+    props: SearchDialogHitItemProps,
+): JSX.Element {
+    const classes = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
+    const resolved = () => props.classes ?? classes();
+
+    return (
+        <li role="option" aria-selected={props.active ? "true" : "false"}>
+            <button
+                type="button"
+                class={resolved().item}
+                data-active={props.active ? "true" : undefined}
+                data-selected={props.active ? "" : undefined}
+                aria-current={props.active ? "true" : undefined}
+                onClick={props.onSelect}
+            >
+                <Text
+                    as="div"
+                    textStyle="titleSmall"
+                    class={resolved().itemTitle}
+                >
+                    {props.hit.title}
+                </Text>
+                <Text
+                    as="div"
+                    textStyle="bodySmall"
+                    class={resolved().itemSnippet}
+                >
+                    {props.hit.content}
+                </Text>
+            </button>
+        </li>
+    );
+}
+
+export function SearchDialogActionItem(
+    props: SearchDialogActionItemProps,
+): JSX.Element {
+    const classes = useDocsSlots("docsSearchDialog", SEARCH_DIALOG_SLOTS);
+    const resolved = () => props.classes ?? classes();
+
+    return (
+        <li role="option" aria-selected={props.active ? "true" : "false"}>
+            <button
+                type="button"
+                class={resolved().item}
+                data-active={props.active ? "true" : undefined}
+                data-selected={props.active ? "" : undefined}
+                aria-current={props.active ? "true" : undefined}
+                onClick={props.onSelect}
+            >
+                <Text
+                    as="div"
+                    textStyle="titleSmall"
+                    class={resolved().itemTitle}
+                >
+                    {props.action.title}
+                </Text>
+                <Show when={props.action.description}>
+                    <Text
+                        as="div"
+                        textStyle="bodySmall"
+                        class={resolved().itemSnippet}
+                    >
+                        {props.action.description}
+                    </Text>
+                </Show>
+            </button>
+        </li>
+    );
 }
 
 type PaletteEntry =
@@ -151,6 +353,34 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         }
     };
 
+    const slotData: SearchDialogSlotData = {
+        get query() {
+            return query();
+        },
+        setQuery: (next) => {
+            void runSearch(next);
+        },
+        get hits() {
+            return hits();
+        },
+        get actions() {
+            return filteredActions();
+        },
+        get searching() {
+            return searching();
+        },
+        get activeIndex() {
+            return activeIndex();
+        },
+        get open() {
+            return ctx.searchOpen();
+        },
+        setOpen: ctx.setSearchOpen,
+        get classes() {
+            return slots();
+        },
+    };
+
     return (
         <Show when={ctx.searchOpen()}>
             <Dialog.Root
@@ -221,24 +451,13 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                         filteredActions().length === 0
                                     }
                                 >
-                                    <li class={slots().loading}>
-                                        <Skeleton
-                                            shape="text"
-                                            animation="shimmer"
-                                            label="Searching documentation"
-                                            tokens={{ width: "60%" }}
+                                    {props.slots?.loading ? (
+                                        props.slots.loading(slotData)
+                                    ) : (
+                                        <SearchDialogLoading
+                                            classes={slots()}
                                         />
-                                        <Skeleton
-                                            shape="text"
-                                            animation="shimmer"
-                                            tokens={{ width: "90%" }}
-                                        />
-                                        <Skeleton
-                                            shape="text"
-                                            animation="shimmer"
-                                            tokens={{ width: "75%" }}
-                                        />
-                                    </li>
+                                    )}
                                 </Show>
                                 <Show
                                     when={
@@ -247,150 +466,95 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                     }
                                     fallback={
                                         <Show when={!searching()}>
-                                            <li class={slots().empty}>
-                                                <Text
-                                                    as="span"
-                                                    textStyle="bodyMedium"
-                                                >
-                                                    {query().trim()
-                                                        ? "No results found."
-                                                        : "Type to search documentation."}
-                                                </Text>
-                                            </li>
+                                            {props.slots?.empty ? (
+                                                props.slots.empty(slotData)
+                                            ) : (
+                                                <SearchDialogEmpty
+                                                    query={query()}
+                                                    classes={slots()}
+                                                />
+                                            )}
                                         </Show>
                                     }
                                 >
                                     <For each={hits()}>
-                                        {(hit, idx) => (
-                                            <li
-                                                role="option"
-                                                aria-selected={
-                                                    idx() === activeIndex()
-                                                        ? "true"
-                                                        : "false"
-                                                }
-                                            >
-                                                <button
-                                                    type="button"
-                                                    class={slots().item}
-                                                    data-active={
-                                                        idx() === activeIndex()
-                                                            ? "true"
-                                                            : undefined
-                                                    }
-                                                    data-selected={
-                                                        idx() === activeIndex()
-                                                            ? ""
-                                                            : undefined
-                                                    }
-                                                    aria-current={
-                                                        idx() === activeIndex()
-                                                            ? "true"
-                                                            : undefined
-                                                    }
-                                                    onClick={() =>
-                                                        selectEntry({
-                                                            kind: "hit",
-                                                            id: `hit:${hit.id}`,
+                                        {(hit, idx) => {
+                                            const onSelect = () =>
+                                                selectEntry({
+                                                    kind: "hit",
+                                                    id: `hit:${hit.id}`,
+                                                    hit,
+                                                });
+                                            return props.slots?.hit ? (
+                                                props.slots.hit(
+                                                    extendSearchSlotData(
+                                                        slotData,
+                                                        {
                                                             hit,
-                                                        })
+                                                            get index() {
+                                                                return idx();
+                                                            },
+                                                            get active() {
+                                                                return (
+                                                                    idx() ===
+                                                                    activeIndex()
+                                                                );
+                                                            },
+                                                            onSelect,
+                                                        },
+                                                    ),
+                                                )
+                                            ) : (
+                                                <SearchDialogHitItem
+                                                    hit={hit}
+                                                    active={
+                                                        idx() === activeIndex()
                                                     }
-                                                >
-                                                    <Text
-                                                        as="div"
-                                                        textStyle="titleSmall"
-                                                        class={
-                                                            slots().itemTitle
-                                                        }
-                                                    >
-                                                        {hit.title}
-                                                    </Text>
-                                                    <Text
-                                                        as="div"
-                                                        textStyle="bodySmall"
-                                                        class={
-                                                            slots().itemSnippet
-                                                        }
-                                                    >
-                                                        {hit.content}
-                                                    </Text>
-                                                </button>
-                                            </li>
-                                        )}
+                                                    onSelect={onSelect}
+                                                    classes={slots()}
+                                                />
+                                            );
+                                        }}
                                     </For>
                                     <For each={filteredActions()}>
                                         {(action, idx) => {
                                             const entryIndex = () =>
                                                 hits().length + idx();
-                                            return (
-                                                <li
-                                                    role="option"
-                                                    aria-selected={
+                                            const onSelect = () =>
+                                                selectEntry({
+                                                    kind: "action",
+                                                    id: `action:${action.id}`,
+                                                    action,
+                                                });
+                                            return props.slots?.action ? (
+                                                props.slots.action(
+                                                    extendSearchSlotData(
+                                                        slotData,
+                                                        {
+                                                            action,
+                                                            get index() {
+                                                                return entryIndex();
+                                                            },
+                                                            get active() {
+                                                                return (
+                                                                    entryIndex() ===
+                                                                    activeIndex()
+                                                                );
+                                                            },
+                                                            onSelect,
+                                                        },
+                                                    ),
+                                                )
+                                            ) : (
+                                                <SearchDialogActionItem
+                                                    action={action}
+                                                    active={
                                                         entryIndex() ===
                                                         activeIndex()
-                                                            ? "true"
-                                                            : "false"
                                                     }
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        class={slots().item}
-                                                        data-active={
-                                                            entryIndex() ===
-                                                            activeIndex()
-                                                                ? "true"
-                                                                : undefined
-                                                        }
-                                                        data-selected={
-                                                            entryIndex() ===
-                                                            activeIndex()
-                                                                ? ""
-                                                                : undefined
-                                                        }
-                                                        aria-current={
-                                                            entryIndex() ===
-                                                            activeIndex()
-                                                                ? "true"
-                                                                : undefined
-                                                        }
-                                                        onClick={() =>
-                                                            selectEntry({
-                                                                kind: "action",
-                                                                id: `action:${action.id}`,
-                                                                action,
-                                                            })
-                                                        }
-                                                    >
-                                                        <Text
-                                                            as="div"
-                                                            textStyle="titleSmall"
-                                                            class={
-                                                                slots()
-                                                                    .itemTitle
-                                                            }
-                                                        >
-                                                            {action.title}
-                                                        </Text>
-                                                        <Show
-                                                            when={
-                                                                action.description
-                                                            }
-                                                        >
-                                                            <Text
-                                                                as="div"
-                                                                textStyle="bodySmall"
-                                                                class={
-                                                                    slots()
-                                                                        .itemSnippet
-                                                                }
-                                                            >
-                                                                {
-                                                                    action.description
-                                                                }
-                                                            </Text>
-                                                        </Show>
-                                                    </button>
-                                                </li>
+                                                    onSelect={onSelect}
+                                                    classes={slots()}
+                                                />
                                             );
                                         }}
                                     </For>

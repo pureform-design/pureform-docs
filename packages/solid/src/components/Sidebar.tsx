@@ -1,4 +1,10 @@
-import { getSidebarTabs, normalizeUrl } from "@pureform-docs/core";
+import {
+    getSidebarTabs,
+    normalizeUrl,
+    type PageTreeNode,
+    type PageTreeRoot,
+    type SidebarTab,
+} from "@pureform-docs/core";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 
@@ -12,15 +18,111 @@ const SIDEBAR_SLOTS = {
     tab: "pf-docs-sidebar-tab",
 } as const;
 
-export interface SidebarProps {
-    readonly class?: string | undefined;
+export interface SidebarClassNames {
+    readonly root: string;
+    readonly tabs: string;
+    readonly tab: string;
 }
 
-export function SidebarNav(): JSX.Element {
+export interface SidebarSlotData {
+    readonly tabs: readonly SidebarTab[];
+    readonly activeTab: SidebarTab | undefined;
+    readonly activeNodes: readonly PageTreeNode[];
+    readonly pathname: string;
+    readonly tree: PageTreeRoot;
+    readonly classes: SidebarClassNames;
+}
+
+export interface SidebarTabSlotProps extends SidebarSlotData {
+    readonly tab: SidebarTab;
+    readonly active: boolean;
+}
+
+export interface SidebarSlots {
+    readonly header?: ((props: SidebarSlotData) => JSX.Element) | undefined;
+    readonly tabs?: ((props: SidebarSlotData) => JSX.Element) | undefined;
+    readonly tab?: ((props: SidebarTabSlotProps) => JSX.Element) | undefined;
+    readonly nav?: ((props: SidebarSlotData) => JSX.Element) | undefined;
+    readonly footer?: ((props: SidebarSlotData) => JSX.Element) | undefined;
+}
+
+export interface SidebarTabsProps {
+    readonly tabs: readonly SidebarTab[];
+    readonly activeTab?: SidebarTab | undefined;
+    readonly classes?: SidebarClassNames | undefined;
+    readonly renderTab?:
+        | ((tab: SidebarTab, active: boolean) => JSX.Element)
+        | undefined;
+}
+
+export interface SidebarProps {
+    readonly class?: string | undefined;
+    readonly header?: JSX.Element;
+    readonly footer?: JSX.Element;
+    readonly slots?: SidebarSlots | undefined;
+}
+
+function extendSidebarSlotData<T extends object>(
+    base: SidebarSlotData,
+    extra: T,
+): SidebarSlotData & T {
+    return Object.defineProperties(
+        {},
+        {
+            ...Object.getOwnPropertyDescriptors(base),
+            ...Object.getOwnPropertyDescriptors(extra),
+        },
+    ) as SidebarSlotData & T;
+}
+
+export function SidebarTabs(props: SidebarTabsProps): JSX.Element {
     const ctx = useDocsContext();
-    const slots = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
-    const pathname = ctx.adapter.usePathname();
+    const classes = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
+    const resolved = () => props.classes ?? classes();
     const Link = ctx.adapter.Link;
+
+    return (
+        <Show when={props.tabs.length > 1}>
+            <div
+                role="tablist"
+                aria-label="Documentation sections"
+                class={resolved().tabs}
+            >
+                <For each={props.tabs}>
+                    {(tab) => {
+                        const isSelected = () =>
+                            props.activeTab?.title === tab.title;
+                        return (
+                            <Show
+                                when={props.renderTab}
+                                fallback={
+                                    <Link
+                                        href={tab.url}
+                                        class={resolved().tab}
+                                        aria-current={
+                                            isSelected()
+                                                ? "location"
+                                                : undefined
+                                        }
+                                    >
+                                        {tab.title}
+                                    </Link>
+                                }
+                            >
+                                {(renderTab) => renderTab()(tab, isSelected())}
+                            </Show>
+                        );
+                    }}
+                </For>
+            </div>
+        </Show>
+    );
+}
+
+export function SidebarNav(props: SidebarProps): JSX.Element {
+    const ctx = useDocsContext();
+    const classes = useDocsSlots("docsSidebar", SIDEBAR_SLOTS);
+    const pathname = ctx.adapter.usePathname();
 
     const tabs = createMemo(() => getSidebarTabs(ctx.tree()));
     const activeTab = createMemo(() => {
@@ -36,37 +138,61 @@ export function SidebarNav(): JSX.Element {
         return ctx.tree().children;
     });
 
+    const slotData: SidebarSlotData = {
+        get tabs() {
+            return tabs();
+        },
+        get activeTab() {
+            return activeTab();
+        },
+        get activeNodes() {
+            return activeNodes();
+        },
+        get pathname() {
+            return pathname();
+        },
+        get tree() {
+            return ctx.tree();
+        },
+        get classes() {
+            return classes();
+        },
+    };
+
     return (
         <>
-            <Show when={tabs().length > 1}>
-                <div
-                    role="tablist"
-                    aria-label="Documentation sections"
-                    class={slots().tabs}
-                >
-                    <For each={tabs()}>
-                        {(tab) => {
-                            const isSelected = () =>
-                                activeTab()?.title === tab.title;
-                            return (
-                                <Link
-                                    href={tab.url}
-                                    class={slots().tab}
-                                    aria-current={
-                                        isSelected() ? "location" : undefined
-                                    }
-                                >
-                                    {tab.title}
-                                </Link>
-                            );
-                        }}
-                    </For>
-                </div>
-            </Show>
+            {props.slots?.header ? props.slots.header(slotData) : props.header}
 
-            <nav>
-                <PageTree nodes={activeNodes()} />
-            </nav>
+            {props.slots?.tabs ? (
+                props.slots.tabs(slotData)
+            ) : (
+                <SidebarTabs
+                    tabs={tabs()}
+                    activeTab={activeTab()}
+                    classes={classes()}
+                    renderTab={
+                        props.slots?.tab
+                            ? (tab, active) =>
+                                  props.slots!.tab!(
+                                      extendSidebarSlotData(slotData, {
+                                          tab,
+                                          active,
+                                      }),
+                                  )
+                            : undefined
+                    }
+                />
+            )}
+
+            {props.slots?.nav ? (
+                props.slots.nav(slotData)
+            ) : (
+                <nav>
+                    <PageTree nodes={activeNodes()} />
+                </nav>
+            )}
+
+            {props.slots?.footer ? props.slots.footer(slotData) : props.footer}
         </>
     );
 }
@@ -81,7 +207,11 @@ export function Sidebar(props: SidebarProps): JSX.Element {
                 props.class ? `${slots().root} ${props.class}` : slots().root
             }
         >
-            <SidebarNav />
+            <SidebarNav
+                header={props.header}
+                footer={props.footer}
+                slots={props.slots}
+            />
         </aside>
     );
 }
