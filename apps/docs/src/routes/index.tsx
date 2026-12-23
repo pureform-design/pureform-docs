@@ -3,97 +3,86 @@ import { AskAiSheet, SearchDialog } from "@pureform-docs/solid";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Button } from "@pureform/solid/button";
 import { Card } from "@pureform/solid/card";
-import { CopyButton } from "@pureform/solid/copy-button";
 import { Separator } from "@pureform/solid/separator";
 import { Text } from "@pureform/solid/text";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import {
     ArrowRight,
+    FileCode2,
     Globe,
     type IconNode,
     Layers,
     Palette,
     Route as RouteIcon,
     Search,
-    Sparkles,
-    Terminal,
 } from "lucide";
 import { For } from "solid-js";
 
 import { BrandMark } from "../components/HomeShowcase";
 import { SiteAppBar } from "../components/SiteAppBar";
 
-const INSTALL_CMD =
-    "bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset";
-
 interface FeatureItem {
     readonly title: string;
     readonly description: string;
-    readonly tag: string;
+    readonly packageName: string;
     readonly splat: string;
-    readonly tone: "primary" | "secondary" | "tertiary";
     readonly icon: IconNode;
 }
 
 const FEATURES: readonly FeatureItem[] = [
     {
-        title: "Framework-Agnostic Core",
+        title: "Framework-agnostic core",
         description:
-            "Page trees, frontmatter schemas, search indexing, i18n, and llms.txt generation live in @pureform-docs/core with zero UI framework dependencies.",
-        tag: "@pureform-docs/core",
+            "Page trees, frontmatter schemas, search indexing, i18n, and llms.txt generation run in @pureform-docs/core with zero UI framework dependencies.",
+        packageName: "@pureform-docs/core",
         splat: "reference/core-api",
-        tone: "primary",
         icon: Layers,
     },
     {
-        title: "Pureform Tokens & Panda CSS",
+        title: "Pureform tokens and Panda CSS",
         description:
-            "@pureform-docs/preset styles both Solid 2 and React UI kits using Pureform Material tokens with zero runtime style overhead.",
-        tag: "@pureform-docs/preset",
+            "One Pureform preset compiles static CSS tokens for both Solid 2 and React 19 UI kits with zero runtime style overhead.",
+        packageName: "@pureform-docs/preset",
         splat: "how-to/customize-styling-and-ui",
-        tone: "tertiary",
         icon: Palette,
     },
     {
-        title: "Solid Start & TanStack Start",
+        title: "Solid Start and TanStack Start",
         description:
-            "First-class adapters for Solid Start (router-agnostic + TanStack & Solid Router subpaths) and TanStack Start for both React 19 and Solid 2.",
-        tag: "Multi-Framework",
+            "Thin 1:1 framework adapters connect virtual modules and static prerendering to Solid Start and TanStack Start.",
+        packageName: "@pureform-docs/solid · react",
         splat: "reference/framework-adapters",
-        tone: "secondary",
         icon: RouteIcon,
     },
     {
-        title: "Instant Full-Text Search",
+        title: "Full-text search",
         description:
-            "Built-in ⌘K command palette and static or server search with swappable built-in, MiniSearch, and Orama engines.",
-        tag: "⌘K Command Palette",
+            "Built-in ⌘K command palette with static or server search across swappable built-in, MiniSearch, and Orama engines.",
+        packageName: "⌘K · MiniSearch · Orama",
         splat: "how-to/configure-search",
-        tone: "primary",
         icon: Search,
     },
     {
-        title: "AI & LLM Native",
+        title: "Verified Markdown for LLMs",
         description:
-            "Automatic llms.txt, raw Markdown endpoints, copy-for-LLM actions, and client-side Ask AI via Browser LanguageModel & WebLLM.",
-        tag: "llms.txt + Ask AI",
+            "Emits /llms.txt, /llms-full.txt, and per-page .md files with Tree-sitter AST validation for commit-pinned CodeCite links.",
+        packageName: "llms.txt · CodeCite AST",
         splat: "how-to/add-ai-and-mcp",
-        tone: "tertiary",
-        icon: Sparkles,
+        icon: FileCode2,
     },
     {
-        title: "MDX, Versioning & i18n",
+        title: "MDX, versioning, and i18n",
         description:
             "Powered by @pureform-mdx with callouts, synced code tabs, type tables, multi-locale routing, and version switchers.",
-        tag: "@pureform-mdx",
+        packageName: "@pureform-mdx",
         splat: "how-to/configure-i18n",
-        tone: "secondary",
         icon: Globe,
     },
 ];
 
 interface GuideCardItem {
-    readonly eyebrow: string;
+    readonly index: string;
+    readonly kind: string;
     readonly title: string;
     readonly description: string;
     readonly splat: string;
@@ -101,29 +90,33 @@ interface GuideCardItem {
 
 const GUIDE_CARDS: readonly GuideCardItem[] = [
     {
-        eyebrow: "Tutorial",
+        index: "01",
+        kind: "Tutorial",
         title: "Build your first docs site",
         description:
-            "Go from an empty Vite project to a working Solid 2 documentation site with search and dark mode.",
+            "Go from an empty Vite project to a Solid 2 docs site with search, dark mode, and static prerendering.",
         splat: "tutorials/getting-started",
     },
     {
-        eyebrow: "How-to",
-        title: "Organize pages & navigation",
+        index: "02",
+        kind: "How-to",
+        title: "Organize pages and navigation",
         description:
             "Configure frontmatter, meta.json ordering, separators, external links, and root sidebar tabs.",
         splat: "how-to/organize-pages-and-navigation",
     },
     {
-        eyebrow: "Reference",
-        title: "Core API & Configuration",
+        index: "03",
+        kind: "Reference",
+        title: "Core API and configuration",
         description:
             "Inspect pureformDocs() options, virtual modules, UI components, and framework adapters.",
         splat: "reference/core-api",
     },
     {
-        eyebrow: "Explanation",
-        title: "Architecture & trade-offs",
+        index: "04",
+        kind: "Explanation",
+        title: "Architecture and trade-offs",
         description:
             "Understand package layering, Pureform token compilation, and cross-framework parity.",
         splat: "explanation/architecture",
@@ -141,44 +134,47 @@ const pageStyles = css({
 const brandLinkStyles = css({
     display: "inline-flex",
     alignItems: "center",
-    gap: "0.625rem",
-    color: "primary",
+    gap: "0.5rem",
+    color: "onSurface",
     textDecoration: "none",
-    fontWeight: "600",
+    fontWeight: "500",
     whiteSpace: "nowrap",
     flexShrink: "0",
-    transitionProperty: "opacity",
-    transitionDuration: "short4",
-    _hover: {
-        opacity: "0.85",
-    },
 });
 
 const navLinkStyles = css({
     color: "onSurfaceVariant",
     textDecoration: "none",
     fontSize: "0.875rem",
+    lineHeight: "1.25rem",
     fontWeight: "500",
     transitionProperty: "color",
-    transitionDuration: "short4",
+    transitionDuration: "160ms",
     _hover: {
-        color: "primary",
+        color: "onSurface",
     },
 });
 
-const ctaActionsStyles = css({
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: "0.75rem",
+const linkNoUnderlineStyles = css({
+    textDecoration: "none",
+});
+
+const heroEnterStyles = css({
+    animationName: "pfFadeUp",
+    animationDuration: "360ms",
+    animationTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+    animationFillMode: "both",
+    _motionReduce: {
+        animation: "none",
+    },
 });
 
 const heroSectionStyles = css({
     position: "relative",
-    paddingTop: { base: "3.5rem", md: "5.5rem" },
-    paddingBottom: { base: "3rem", md: "4.5rem" },
-    paddingInline: { base: "1rem", md: "1.5rem" },
     overflow: "hidden",
+    paddingTop: { base: "3rem", md: "6rem" },
+    paddingBottom: { base: "3rem", md: "5rem" },
+    paddingInline: { base: "1rem", md: "1.5rem" },
 });
 
 const heroBackdropStyles = css({
@@ -189,230 +185,111 @@ const heroBackdropStyles = css({
     zIndex: "0",
 });
 
-const gridPatternStyles = css({
+const heroAmbientWashStyles = css({
     position: "absolute",
     inset: "0",
     backgroundImage:
-        "radial-gradient({colors.outlineVariant} 1px, transparent 1px)",
-    backgroundSize: "28px 28px",
-    opacity: "0.45",
+        "radial-gradient(ellipse 70% 55% at 50% 0%, {colors.primaryContainer} 0%, transparent 70%)",
+    opacity: "0.28",
+});
+
+const heroPointerGlowStyles = css({
+    position: "absolute",
+    inset: "0",
+    backgroundImage:
+        "radial-gradient(28rem circle at var(--hero-x, 50%) var(--hero-y, 25%), {colors.primaryContainer} 0%, transparent 70%)",
+    opacity: "0.22",
+    transitionProperty: "opacity",
+    transitionDuration: "300ms",
+    _motionReduce: {
+        display: "none",
+    },
+});
+
+const heroGridLinesStyles = css({
+    position: "absolute",
+    inset: "0",
+    backgroundImage:
+        "linear-gradient(to right, {colors.outlineVariant} 1px, transparent 1px), linear-gradient(to bottom, {colors.outlineVariant} 1px, transparent 1px)",
+    backgroundSize: "64px 64px",
+    backgroundPosition: "center top",
+    opacity: "0.35",
     maskImage:
-        "radial-gradient(ellipse 75% 70% at 50% 30%, black 35%, transparent 100%)",
+        "radial-gradient(ellipse 80% 75% at 50% 35%, black 25%, transparent 100%)",
 });
 
-const orbPrimaryStyles = css({
+const heroBeamTopStyles = css({
     position: "absolute",
-    top: "-8rem",
-    left: "50%",
-    marginLeft: "-26rem",
-    width: "34rem",
-    height: "34rem",
-    borderRadius: "full",
+    top: "64px",
+    left: "0",
+    width: "14rem",
+    height: "1px",
     backgroundImage:
-        "radial-gradient(circle, {colors.primaryContainer} 0%, transparent 70%)",
-    opacity: "0.6",
-    filter: "blur(48px)",
-    animationName: "pfFloatSlow",
-    animationDuration: "14s",
-    animationTimingFunction: "ease-in-out",
+        "linear-gradient(90deg, transparent 0%, {colors.primary} 50%, transparent 100%)",
+    animationName: "pfBeamX",
+    animationDuration: "9s",
+    animationTimingFunction: "linear",
     animationIterationCount: "infinite",
     _motionReduce: {
-        animation: "none",
+        display: "none",
     },
 });
 
-const orbTertiaryStyles = css({
+const heroBeamBottomStyles = css({
     position: "absolute",
-    top: "-2rem",
-    right: "50%",
-    marginRight: "-28rem",
-    width: "28rem",
-    height: "28rem",
-    borderRadius: "full",
+    top: "256px",
+    left: "0",
+    width: "10rem",
+    height: "1px",
     backgroundImage:
-        "radial-gradient(circle, {colors.tertiaryContainer} 0%, transparent 70%)",
-    opacity: "0.5",
-    filter: "blur(52px)",
-    animationName: "pfFloatAlt",
-    animationDuration: "17s",
-    animationTimingFunction: "ease-in-out",
+        "linear-gradient(90deg, transparent 0%, {colors.primary} 50%, transparent 100%)",
+    animationName: "pfBeamX",
+    animationDuration: "13s",
+    animationDelay: "3.5s",
+    animationTimingFunction: "linear",
     animationIterationCount: "infinite",
     _motionReduce: {
-        animation: "none",
+        display: "none",
     },
 });
 
-const heroContainerStyles = css({
+const heroCopyStyles = css({
     position: "relative",
     zIndex: "1",
-    maxWidth: "56rem",
-    marginInline: "auto",
-    textAlign: "center",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-});
-
-const fadeUpBase = {
-    animationName: "pfFadeUp",
-    animationDuration: "long2",
-    animationTimingFunction: "emphasizedDecelerate",
-    animationFillMode: "both",
-    _motionReduce: {
-        animation: "none",
-    },
-} as const;
-
-const heroBadgeStyles = css({
-    ...fadeUpBase,
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "0.5rem",
-    maxWidth: "100%",
-    paddingBlock: "0.35rem",
-    paddingInline: "0.875rem",
-    borderRadius: { base: "large", sm: "full" },
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    backgroundColor: "surfaceContainerLow",
-    color: "onSurfaceVariant",
-    boxShadow: "level1",
-    marginBottom: "1.5rem",
     textAlign: "center",
-});
-
-const liveDotStyles = css({
-    width: "0.5rem",
-    height: "0.5rem",
-    flexShrink: "0",
-    borderRadius: "full",
-    backgroundColor: "primary",
-    animationName: "pfPulseDot",
-    animationDuration: "2.4s",
-    animationTimingFunction: "ease-in-out",
-    animationIterationCount: "infinite",
-    _motionReduce: {
-        animation: "none",
-    },
+    gap: { base: "1.25rem", md: "1.5rem" },
+    maxWidth: "46rem",
+    marginInline: "auto",
+    minWidth: "0",
 });
 
 const heroTitleStyles = css({
-    ...fadeUpBase,
-    animationDelay: "80ms",
-    maxWidth: "46rem",
-    letterSpacing: "-0.025em",
-    lineHeight: "1.08",
-    fontSize: { base: "2rem", sm: "3rem", md: "3.75rem" },
-    fontWeight: "700",
     margin: "0",
-});
-
-const heroAccentStyles = css({
-    backgroundImage:
-        "linear-gradient(120deg, {colors.primary}, {colors.tertiary}, {colors.primary})",
-    backgroundSize: "200% auto",
-    backgroundClip: "text",
-    color: "transparent",
-    animationName: "pfShimmer",
-    animationDuration: "8s",
-    animationTimingFunction: "ease-in-out",
-    animationIterationCount: "infinite",
-    _motionReduce: {
-        animation: "none",
-    },
+    maxWidth: "40rem",
+    fontSize: { base: "2rem", sm: "2.75rem", md: "3.5rem" },
+    lineHeight: "1.08",
+    letterSpacing: "-0.025em",
+    fontWeight: "500",
+    color: "onSurface",
 });
 
 const heroSubtitleStyles = css({
-    ...fadeUpBase,
-    animationDelay: "160ms",
-    maxWidth: "40rem",
-    marginTop: "1.25rem",
+    margin: "0",
+    maxWidth: "38rem",
     color: "onSurfaceVariant",
-    lineHeight: "1.65",
+    lineHeight: "1.6",
 });
 
 const heroActionsStyles = css({
-    ...fadeUpBase,
-    animationDelay: "240ms",
     display: "flex",
     flexWrap: "wrap",
     justifyContent: "center",
     alignItems: "center",
     gap: "0.75rem",
-    marginTop: "2rem",
-});
-
-const linkNoUnderlineStyles = css({
-    textDecoration: "none",
-});
-
-const installBarStyles = css({
-    ...fadeUpBase,
-    animationDelay: "320ms",
-    marginTop: "1.75rem",
     width: { base: "100%", sm: "auto" },
-    maxWidth: "100%",
-    minWidth: "0",
-    display: "inline-flex",
-    alignItems: "center",
-    gap: { base: "0.5rem", sm: "0.75rem" },
-    paddingBlock: { base: "0.5rem", sm: "0.35rem" },
-    paddingInlineStart: { base: "0.875rem", sm: "1rem" },
-    paddingInlineEnd: "0.35rem",
-    borderRadius: { base: "large", md: "full" },
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    backgroundColor: "surfaceContainerLow",
-    boxShadow: "level1",
-});
-
-const installIconStyles = css({
-    display: "inline-flex",
-    flexShrink: "0",
-    color: "onSurfaceVariant",
-});
-
-const installCodeStyles = css({
-    flex: "1",
-    minWidth: "0",
-    fontFamily: "mono",
-    fontSize: { base: "0.75rem", sm: "0.8125rem" },
-    lineHeight: "1.45",
-    color: "onSurface",
-    whiteSpace: "normal",
-    overflowWrap: "anywhere",
-    textAlign: "left",
-});
-
-const chipStripStyles = css({
-    ...fadeUpBase,
-    animationDelay: "380ms",
-    display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: "0.5rem",
-    marginTop: "1.5rem",
-});
-
-const staticBadgeStyles = css({
-    display: "inline-flex",
-    alignItems: "center",
-    paddingBlock: "0.3rem",
-    paddingInline: "0.8rem",
-    borderRadius: "small",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    backgroundColor: "surfaceContainerLow",
-    color: "onSurfaceVariant",
-    fontSize: "0.8125rem",
-    fontWeight: "500",
-    lineHeight: "1.25rem",
-    userSelect: "none",
-    pointerEvents: "none",
 });
 
 const sectionStyles = css({
@@ -423,161 +300,161 @@ const sectionStyles = css({
 });
 
 const sectionHeaderStyles = css({
-    maxWidth: "42rem",
-    marginBottom: "2rem",
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.5rem",
+    maxWidth: "38rem",
+    marginBottom: { base: "1.5rem", md: "2rem" },
 });
 
-const sectionEyebrowStyles = css({
-    color: "primary",
-    textTransform: "uppercase",
-    letterSpacing: "0.08em",
-    marginBottom: "0.5rem",
+const sectionLabelStyles = css({
+    fontFamily: "mono",
+    fontSize: "0.75rem",
+    lineHeight: "1rem",
+    color: "onSurfaceVariant",
+    margin: "0",
+});
+
+const sectionTitleStyles = css({
+    margin: "0",
+    fontWeight: "500",
+    color: "onSurface",
 });
 
 const sectionSubtitleStyles = css({
-    marginTop: "0.625rem",
+    margin: "0",
     color: "onSurfaceVariant",
 });
 
 const featuresGridStyles = css({
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 19rem), 1fr))",
-    gap: "1.25rem",
-});
-
-const featureCardStyles = css({
-    ...fadeUpBase,
-    height: "100%",
-    display: "flex",
-    flexDirection: "column",
-    gap: "0.875rem",
-    padding: "1.375rem",
-    transitionProperty: "transform, border-color, box-shadow",
-    transitionDuration: "medium2",
-    transitionTimingFunction: "emphasizedDecelerate",
-    _hover: {
-        transform: "translateY(-4px)",
-        borderColor: "primary",
-        boxShadow: "level2",
+    gridTemplateColumns: {
+        base: "minmax(0, 1fr)",
+        md: "repeat(2, minmax(0, 1fr))",
     },
-    _motionReduce: {
-        animation: "none",
-        _hover: {
-            transform: "none",
-        },
-    },
-});
-
-const iconBadgePrimaryStyles = css({
-    width: "2.5rem",
-    height: "2.5rem",
-    borderRadius: "medium",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "primaryContainer",
-    color: "onPrimaryContainer",
-    flexShrink: "0",
-});
-
-const iconBadgeSecondaryStyles = css({
-    width: "2.5rem",
-    height: "2.5rem",
-    borderRadius: "medium",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "secondaryContainer",
-    color: "onSecondaryContainer",
-    flexShrink: "0",
-});
-
-const iconBadgeTertiaryStyles = css({
-    width: "2.5rem",
-    height: "2.5rem",
-    borderRadius: "medium",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "tertiaryContainer",
-    color: "onTertiaryContainer",
-    flexShrink: "0",
-});
-
-const featureCardTopStyles = css({
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "0.75rem",
-});
-
-const tagPillStyles = css({
-    fontFamily: "mono",
-    fontSize: "0.75rem",
-    paddingBlock: "0.18rem",
-    paddingInline: "0.55rem",
-    borderRadius: "full",
-    backgroundColor: "surfaceContainerHigh",
-    color: "onSurfaceVariant",
-});
-
-const guidesGridStyles = css({
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr))",
     gap: "1rem",
 });
 
-const guideLinkCardStyles = css({
+const cardLinkStyles = css({
     display: "block",
     textDecoration: "none",
     color: "inherit",
     height: "100%",
+    minWidth: "0",
 });
 
-const guideCardInnerStyles = css({
+const featureCardStyles = css({
     height: "100%",
+    minWidth: "0",
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.75rem",
+    padding: { base: "1.25rem", sm: "1.5rem" },
+    borderRadius: "medium",
+    backgroundColor: "surface",
+    borderColor: "outlineVariant",
+    transitionProperty: "border-color, background-color",
+    transitionDuration: "160ms",
+    transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+    _hover: {
+        borderColor: "outline",
+        backgroundColor: "surfaceContainerLow",
+    },
+});
+
+const featureCardMetaStyles = css({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.75rem",
+    minWidth: "0",
+    color: "onSurfaceVariant",
+});
+
+const featureCardTitleRowStyles = css({
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    minWidth: "0",
+    color: "onSurfaceVariant",
+});
+
+const monoMetaStyles = css({
+    fontFamily: "mono",
+    fontSize: "0.75rem",
+    lineHeight: "1rem",
+    color: "onSurfaceVariant",
+    fontVariantNumeric: "tabular-nums",
+    overflowWrap: "anywhere",
+});
+
+const cardActionRowStyles = css({
+    marginTop: "auto",
+    paddingTop: "0.5rem",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    color: "primary",
+    fontSize: "0.875rem",
+    lineHeight: "1.25rem",
+    fontWeight: "500",
+});
+
+const guidesGridStyles = css({
+    display: "grid",
+    gridTemplateColumns: {
+        base: "minmax(0, 1fr)",
+        sm: "repeat(2, minmax(0, 1fr))",
+        lg: "repeat(4, minmax(0, 1fr))",
+    },
+    gap: "1rem",
+});
+
+const guideCardStyles = css({
+    height: "100%",
+    minWidth: "0",
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
     gap: "1rem",
-    padding: "1.25rem",
-    transitionProperty: "transform, box-shadow, background-color",
-    transitionDuration: "medium2",
-    transitionTimingFunction: "emphasizedDecelerate",
-    _hover: {
-        transform: "translateY(-3px)",
-        boxShadow: "level2",
-    },
-    _motionReduce: {
-        _hover: {
-            transform: "none",
-        },
-    },
-});
-
-const guideFooterStyles = css({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "0.35rem",
-    color: "primary",
-    fontSize: "0.875rem",
-    fontWeight: "500",
-});
-
-const ctaBannerStyles = css({
-    padding: { base: "2rem 1.5rem", md: "3rem 2.5rem" },
-    borderRadius: "extraLarge",
-    borderWidth: "1px",
-    borderStyle: "solid",
+    padding: { base: "1.25rem", sm: "1.5rem" },
+    borderRadius: "medium",
+    backgroundColor: "surfaceContainerLow",
     borderColor: "outlineVariant",
-    backgroundImage:
-        "linear-gradient(135deg, {colors.surfaceContainerLow} 0%, {colors.primaryContainer} 140%)",
+    transitionProperty: "border-color, background-color",
+    transitionDuration: "160ms",
+    transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+    _hover: {
+        borderColor: "outline",
+        backgroundColor: "surfaceContainer",
+    },
+});
+
+const guideCardHeaderStyles = css({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.5rem",
+    marginBottom: "0.75rem",
+});
+
+const ctaPanelStyles = css({
+    padding: { base: "1.25rem", md: "2.5rem" },
+    borderRadius: "large",
+    backgroundColor: "surfaceContainerLow",
+    borderColor: "outlineVariant",
     display: "flex",
     flexDirection: { base: "column", md: "row" },
     alignItems: { base: "flex-start", md: "center" },
     justifyContent: "space-between",
     gap: "1.5rem",
+});
+
+const ctaActionsStyles = css({
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "0.75rem",
 });
 
 const footerStyles = css({
@@ -598,17 +475,17 @@ const footerLinksStyles = css({
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: "1.25rem",
+    gap: "1.5rem",
 });
 
 export const Route = createFileRoute("/")({
     head: () => ({
         meta: [
-            { title: "Pureform Docs — Framework-Agnostic MDX Documentation" },
+            { title: "Pureform Docs — Framework-agnostic MDX documentation" },
             {
                 name: "description",
                 content:
-                    "Build fast documentation sites with @pureform, @pureform-mdx, Solid 2, and TanStack Start.",
+                    "Build documentation sites with @pureform, @pureform-mdx, Solid 2, and TanStack Start.",
             },
         ],
     }),
@@ -616,10 +493,12 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-    const badgeClassForTone = (tone: FeatureItem["tone"]) => {
-        if (tone === "secondary") return iconBadgeSecondaryStyles;
-        if (tone === "tertiary") return iconBadgeTertiaryStyles;
-        return iconBadgePrimaryStyles;
+    const handleHeroPointerMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        const el = e.currentTarget as HTMLElement;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--hero-x", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--hero-y", `${e.clientY - rect.top}px`);
     };
 
     return (
@@ -627,27 +506,21 @@ function HomePage() {
             <SiteAppBar showNav />
 
             <main>
-                <section class={heroSectionStyles}>
+                <section
+                    class={heroSectionStyles}
+                    onPointerMove={handleHeroPointerMove}
+                >
                     <div class={heroBackdropStyles} aria-hidden="true">
-                        <div class={gridPatternStyles} />
-                        <div class={orbPrimaryStyles} />
-                        <div class={orbTertiaryStyles} />
+                        <div class={heroAmbientWashStyles} />
+                        <div class={heroPointerGlowStyles} />
+                        <div class={heroGridLinesStyles} />
+                        <div class={heroBeamTopStyles} />
+                        <div class={heroBeamBottomStyles} />
                     </div>
 
-                    <div class={heroContainerStyles}>
-                        <div class={heroBadgeStyles}>
-                            <span class={liveDotStyles} aria-hidden="true" />
-                            <Text as="span" textStyle="labelMedium">
-                                Built on @pureform &amp; @pureform-mdx •
-                                Zero-Runtime Panda CSS
-                            </Text>
-                        </div>
-
+                    <div class={`${heroCopyStyles} ${heroEnterStyles}`}>
                         <Text as="h1" class={heroTitleStyles}>
-                            Documentation built on{" "}
-                            <span class={heroAccentStyles}>
-                                Pureform design tokens
-                            </span>
+                            MDX documentation built on Pureform tokens
                         </Text>
 
                         <Text
@@ -655,9 +528,9 @@ function HomePage() {
                             textStyle="bodyLarge"
                             class={heroSubtitleStyles}
                         >
-                            A modular, framework-agnostic MDX documentation
-                            framework targeting Solid 2 (standalone &amp; Start
-                            mode) and TanStack Start for React 19 and Solid 2.
+                            Framework-agnostic docs core for Solid 2 and React
+                            19, compiling MDX into web pages, search indexes,
+                            and commit-pinned Markdown for LLMs
                         </Text>
 
                         <div class={heroActionsStyles}>
@@ -666,113 +539,83 @@ function HomePage() {
                                 params={{ _splat: "" }}
                                 class={linkNoUnderlineStyles}
                             >
-                                <Button
-                                    variant="filled"
-                                    label="Read the Docs"
-                                />
+                                <Button variant="filled" label="Read docs" />
                             </Link>
                             <Link
                                 to="/docs/$"
-                                params={{ _splat: "tutorials/getting-started" }}
+                                params={{
+                                    _splat: "tutorials/getting-started",
+                                }}
                                 class={linkNoUnderlineStyles}
                             >
                                 <Button
-                                    variant="tonal"
-                                    label="Getting Started"
+                                    variant="outlined"
+                                    label="Getting started"
                                 />
                             </Link>
-                            <a href="/llms.txt" class={linkNoUnderlineStyles}>
-                                <Button variant="outlined" label="llms.txt" />
-                            </a>
-                        </div>
-
-                        <div class={installBarStyles}>
-                            <span class={installIconStyles}>
-                                <LucideIcon icon={Terminal} size={18} />
-                            </span>
-                            <code class={installCodeStyles}>{INSTALL_CMD}</code>
-                            <CopyButton value={INSTALL_CMD} />
-                        </div>
-
-                        <div class={chipStripStyles}>
-                            <span class={staticBadgeStyles}>
-                                Solid 2 + Start
-                            </span>
-                            <span class={staticBadgeStyles}>React 19</span>
-                            <span class={staticBadgeStyles}>
-                                TanStack Start
-                            </span>
-                            <span class={staticBadgeStyles}>Panda CSS</span>
-                            <span class={staticBadgeStyles}>
-                                llms.txt &amp; Ask AI
-                            </span>
                         </div>
                     </div>
                 </section>
+
+                <Separator />
 
                 <section
                     class={sectionStyles}
                     aria-labelledby="features-heading"
                 >
                     <div class={sectionHeaderStyles}>
-                        <Text
-                            as="p"
-                            textStyle="labelLarge"
-                            class={sectionEyebrowStyles}
-                        >
-                            Pureform Infrastructure
-                        </Text>
+                        <p class={sectionLabelStyles}>Architecture</p>
                         <Text
                             as="h2"
                             id="features-heading"
                             textStyle="headlineMedium"
+                            class={sectionTitleStyles}
                         >
-                            Everything a modern docs site needs, composed
-                            cleanly
+                            Six packages, one shared core
                         </Text>
                         <Text
                             as="p"
                             textStyle="bodyLarge"
                             class={sectionSubtitleStyles}
                         >
-                            One framework-agnostic core, one target-agnostic
-                            Pureform preset, and thin 1:1 framework bindings.
+                            One framework-agnostic core, one Pureform Panda CSS
+                            preset, and thin 1:1 bindings for Solid 2 and React
+                            19
                         </Text>
                     </div>
 
                     <div class={featuresGridStyles}>
                         <For each={FEATURES}>
-                            {(feature, index) => (
+                            {(feature) => (
                                 <Link
                                     to="/docs/$"
                                     params={{ _splat: feature.splat }}
-                                    class={guideLinkCardStyles}
+                                    class={cardLinkStyles}
                                 >
                                     <Card
                                         variant="outlined"
                                         class={{ root: featureCardStyles }}
-                                        style={{
-                                            root: {
-                                                "animation-delay": `${index() * 70}ms`,
-                                            },
-                                        }}
                                     >
-                                        <div class={featureCardTopStyles}>
+                                        <div class={featureCardMetaStyles}>
                                             <span
-                                                class={badgeClassForTone(
-                                                    feature.tone,
-                                                )}
+                                                class={
+                                                    featureCardTitleRowStyles
+                                                }
                                             >
                                                 <LucideIcon
                                                     icon={feature.icon}
-                                                    size={18}
+                                                    size={16}
                                                 />
-                                            </span>
-                                            <span class={tagPillStyles}>
-                                                {feature.tag}
+                                                <span class={monoMetaStyles}>
+                                                    {feature.packageName}
+                                                </span>
                                             </span>
                                         </div>
-                                        <Text as="h3" textStyle="titleMedium">
+                                        <Text
+                                            as="h3"
+                                            textStyle="titleMedium"
+                                            class={css({ fontWeight: "500" })}
+                                        >
                                             {feature.title}
                                         </Text>
                                         <Text
@@ -784,22 +627,11 @@ function HomePage() {
                                         >
                                             {feature.description}
                                         </Text>
-                                        <span
-                                            class={css({
-                                                marginTop: "auto",
-                                                paddingTop: "0.35rem",
-                                                display: "inline-flex",
-                                                alignItems: "center",
-                                                gap: "0.35rem",
-                                                color: "primary",
-                                                fontSize: "0.875rem",
-                                                fontWeight: "500",
-                                            })}
-                                        >
+                                        <span class={cardActionRowStyles}>
                                             <span>Read docs</span>
                                             <LucideIcon
                                                 icon={ArrowRight}
-                                                size={15}
+                                                size={16}
                                             />
                                         </span>
                                     </Card>
@@ -809,21 +641,18 @@ function HomePage() {
                     </div>
                 </section>
 
+                <Separator />
+
                 <section class={sectionStyles} aria-labelledby="guides-heading">
                     <div class={sectionHeaderStyles}>
-                        <Text
-                            as="p"
-                            textStyle="labelLarge"
-                            class={sectionEyebrowStyles}
-                        >
-                            Start Exploring
-                        </Text>
+                        <p class={sectionLabelStyles}>Documentation map</p>
                         <Text
                             as="h2"
                             id="guides-heading"
                             textStyle="headlineMedium"
+                            class={sectionTitleStyles}
                         >
-                            Jump straight to what you need
+                            Diátaxis guides and reference
                         </Text>
                     </div>
 
@@ -833,26 +662,27 @@ function HomePage() {
                                 <Link
                                     to="/docs/$"
                                     params={{ _splat: guide.splat }}
-                                    class={guideLinkCardStyles}
+                                    class={cardLinkStyles}
                                 >
                                     <Card
-                                        variant="filled"
-                                        class={{ root: guideCardInnerStyles }}
+                                        variant="outlined"
+                                        class={{ root: guideCardStyles }}
                                     >
                                         <div>
-                                            <Text
-                                                as="p"
-                                                textStyle="labelMedium"
-                                                class={css({
-                                                    color: "primary",
-                                                    marginBottom: "0.35rem",
-                                                })}
-                                            >
-                                                {guide.eyebrow}
-                                            </Text>
+                                            <div class={guideCardHeaderStyles}>
+                                                <span class={monoMetaStyles}>
+                                                    {guide.kind}
+                                                </span>
+                                                <span class={monoMetaStyles}>
+                                                    {guide.index}
+                                                </span>
+                                            </div>
                                             <Text
                                                 as="h3"
                                                 textStyle="titleMedium"
+                                                class={css({
+                                                    fontWeight: "500",
+                                                })}
                                             >
                                                 {guide.title}
                                             </Text>
@@ -867,11 +697,11 @@ function HomePage() {
                                                 {guide.description}
                                             </Text>
                                         </div>
-                                        <span class={guideFooterStyles}>
-                                            <span>Explore</span>
+                                        <span class={cardActionRowStyles}>
+                                            <span>Open</span>
                                             <LucideIcon
                                                 icon={ArrowRight}
-                                                size={15}
+                                                size={16}
                                             />
                                         </span>
                                     </Card>
@@ -882,21 +712,25 @@ function HomePage() {
                 </section>
 
                 <section class={sectionStyles}>
-                    <div class={ctaBannerStyles}>
+                    <Card variant="outlined" class={{ root: ctaPanelStyles }}>
                         <div>
-                            <Text as="h2" textStyle="headlineSmall">
-                                Ready to ship your documentation?
+                            <Text
+                                as="h2"
+                                textStyle="headlineSmall"
+                                class={sectionTitleStyles}
+                            >
+                                Start with a working Solid 2 docs app
                             </Text>
                             <Text
                                 as="p"
                                 textStyle="bodyMedium"
                                 class={css({
-                                    marginTop: "0.4rem",
+                                    marginTop: "0.5rem",
                                     color: "onSurfaceVariant",
                                 })}
                             >
-                                Follow the getting-started tutorial or inspect
-                                the live docs right here.
+                                Follow the getting-started tutorial or browse
+                                the reference pages directly
                             </Text>
                         </div>
                         <div class={ctaActionsStyles}>
@@ -907,7 +741,7 @@ function HomePage() {
                             >
                                 <Button
                                     variant="filled"
-                                    label="Start the Tutorial"
+                                    label="Start tutorial"
                                 />
                             </Link>
                             <Link
@@ -917,11 +751,11 @@ function HomePage() {
                             >
                                 <Button
                                     variant="outlined"
-                                    label="Browse Docs"
+                                    label="Browse docs"
                                 />
                             </Link>
                         </div>
-                    </div>
+                    </Card>
                 </section>
             </main>
 
