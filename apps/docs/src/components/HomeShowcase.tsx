@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 
 export function BrandMark(props: { readonly size?: number } = {}): JSX.Element {
-    const size = () => props.size ?? 26;
+    const size = () => props.size ?? 24;
     return (
         <svg
             width={size()}

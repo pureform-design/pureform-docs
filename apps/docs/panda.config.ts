@@ -23,48 +23,27 @@ export default defineConfig({
                 pfFadeUp: {
                     "0%": {
                         opacity: "0",
-                        transform: "translate3d(0, 18px, 0)",
+                        transform: "translate3d(0, 8px, 0)",
                     },
                     "100%": {
                         opacity: "1",
                         transform: "translate3d(0, 0, 0)",
                     },
                 },
-                pfFloatSlow: {
-                    "0%, 100%": {
-                        transform: "translate3d(0, 0, 0) scale(1)",
-                    },
-                    "50%": {
-                        transform: "translate3d(18px, -14px, 0) scale(1.06)",
-                    },
-                },
-                pfFloatAlt: {
-                    "0%, 100%": {
-                        transform: "translate3d(0, 0, 0) scale(1)",
-                    },
-                    "50%": {
-                        transform: "translate3d(-16px, 16px, 0) scale(1.08)",
-                    },
-                },
-                pfPulseDot: {
-                    "0%, 100%": {
-                        opacity: "1",
-                        transform: "scale(1)",
-                    },
-                    "50%": {
-                        opacity: "0.45",
-                        transform: "scale(0.8)",
-                    },
-                },
-                pfShimmer: {
+                pfBeamX: {
                     "0%": {
-                        backgroundPosition: "0% 50%",
+                        transform: "translate3d(-100%, 0, 0)",
+                        opacity: "0",
                     },
-                    "50%": {
-                        backgroundPosition: "100% 50%",
+                    "12%": {
+                        opacity: "0.55",
+                    },
+                    "88%": {
+                        opacity: "0.55",
                     },
                     "100%": {
-                        backgroundPosition: "0% 50%",
+                        transform: "translate3d(100vw, 0, 0)",
+                        opacity: "0",
                     },
                 },
             },
