@@ -44,6 +44,7 @@ function RootComponent() {
 export const Route = createRootRoute({
     head: () => ({
         meta: [{ title: "Pureform Docs" }],
+        links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     }),
     component: RootComponent,
     notFoundComponent: () => (
