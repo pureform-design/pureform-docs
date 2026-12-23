@@ -10,11 +10,12 @@ import {
     createHashAdapter,
     DocsLayout,
     DocsPage,
+    DocsPageSkeleton,
     DocsProvider,
 } from "@pureform-docs/solid";
 import { PureformProvider } from "@pureform/solid";
 import { render, type JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { createMemo, lazy, Loading, Show } from "solid-js";
 import { serializedIndex } from "virtual:pureform-docs/search";
 import { source } from "virtual:pureform-docs/source";
 
@@ -22,6 +23,19 @@ import { registry } from "../.pureform";
 
 interface MdxMod {
     readonly default: () => JSX.Element;
+}
+
+const lazyPages = new Map<string, () => JSX.Element>();
+
+function getLazyPage(
+    page: NonNullable<ReturnType<typeof source.getPage>>,
+): () => JSX.Element {
+    const cached = lazyPages.get(page.url);
+    if (cached) return cached;
+
+    const Comp = lazy(() => page.load() as Promise<MdxMod>);
+    lazyPages.set(page.url, Comp);
+    return Comp;
 }
 
 const adapter = createHashAdapter("/docs");
@@ -42,27 +56,10 @@ function App() {
         return source.getPage(slugs) ?? source.getPage([]);
     });
 
-    const [Content, setContent] = createSignal<(() => JSX.Element) | undefined>(
-        undefined,
-    );
-
-    let requestId = 0;
-
-    createEffect(
-        () => activePage(),
-        (page) => {
-            const current = ++requestId;
-            if (!page) {
-                setContent(() => undefined);
-                return;
-            }
-            void (page.load() as Promise<MdxMod>).then((mod) => {
-                if (current === requestId) {
-                    setContent(() => mod.default);
-                }
-            });
-        },
-    );
+    const Content = createMemo(() => {
+        const page = activePage();
+        return page ? getLazyPage(page) : undefined;
+    });
 
     return (
         <PureformProvider registry={registry}>
@@ -89,11 +86,12 @@ function App() {
                                 description={page().data.description}
                                 toc={page().toc}
                                 full={page().data.full}
-                                loading={!Content()}
                             >
-                                <Show when={Content()} keyed>
-                                    {(Comp) => <Comp />}
-                                </Show>
+                                <Loading fallback={<DocsPageSkeleton />}>
+                                    <Show when={Content()} keyed>
+                                        {(Comp) => <Comp />}
+                                    </Show>
+                                </Loading>
                             </DocsPage>
                         )}
                     </Show>

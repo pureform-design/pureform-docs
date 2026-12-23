@@ -1,5 +1,5 @@
 import type { CommandAction, PageFeedbackPayload } from "@pureform-docs/core";
-import { DocsLayout, DocsPage } from "@pureform-docs/solid";
+import { DocsLayout, DocsPage, DocsPageSkeleton } from "@pureform-docs/solid";
 import {
     createDocsHead,
     createDocsLoader,
@@ -7,7 +7,7 @@ import {
 } from "@pureform-docs/tanstack-router";
 import type { JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createMemo, lazy, Loading, Show } from "solid-js";
 
 import { docsSource, siteUrl } from "../../docs";
 
@@ -82,34 +82,29 @@ function handlePageFeedback(payload: PageFeedbackPayload) {
     }
 }
 
+const lazyPages = new Map<string, () => JSX.Element>();
+
+function getLazyPage(
+    slugs: readonly string[],
+): (() => JSX.Element) | undefined {
+    const key = slugs.join("/");
+    const cached = lazyPages.get(key);
+    if (cached) return cached;
+
+    const page = docsSource.getPage(slugs);
+    if (!page) return undefined;
+
+    const Comp = lazy(() => page.load() as Promise<MdxMod>);
+    lazyPages.set(key, Comp);
+    return Comp;
+}
+
 function DocsCatchAllPage() {
     const data = Route.useLoaderData();
-    const [Content, setContent] = createSignal<(() => JSX.Element) | undefined>(
-        undefined,
-    );
-
-    let requestId = 0;
-
-    createEffect(
-        () => data()?.slugs,
-        (slugs) => {
-            const current = ++requestId;
-            if (!slugs) {
-                setContent(() => undefined);
-                return;
-            }
-            const page = docsSource.getPage(slugs);
-            if (!page) {
-                setContent(() => undefined);
-                return;
-            }
-            void (page.load() as Promise<MdxMod>).then((mod) => {
-                if (current === requestId) {
-                    setContent(() => mod.default);
-                }
-            });
-        },
-    );
+    const Content = createMemo(() => {
+        const slugs = data()?.slugs;
+        return slugs ? getLazyPage(slugs) : undefined;
+    });
 
     return (
         <DocsLayout title="Pureform Docs" commandActions={commandActions}>
@@ -128,11 +123,12 @@ function DocsCatchAllPage() {
                         llmActions={{
                             markdown: loaded().page.raw,
                         }}
-                        loading={!Content()}
                     >
-                        <Show when={Content()} keyed>
-                            {(Comp) => <Comp />}
-                        </Show>
+                        <Loading fallback={<DocsPageSkeleton />}>
+                            <Show when={Content()} keyed>
+                                {(Comp) => <Comp />}
+                            </Show>
+                        </Loading>
                     </DocsPage>
                 )}
             </Show>

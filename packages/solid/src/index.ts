@@ -24,7 +24,11 @@ export {
 } from "./components/Controls.js";
 export { DocsFooter, type DocsFooterProps } from "./components/DocsFooter.js";
 export { DocsLayout, type DocsLayoutProps } from "./components/DocsLayout.js";
-export { DocsPage, type DocsPageProps } from "./components/DocsPage.js";
+export {
+    DocsPage,
+    DocsPageSkeleton,
+    type DocsPageProps,
+} from "./components/DocsPage.js";
 export {
     MarkdownContent,
     type MarkdownContentProps,

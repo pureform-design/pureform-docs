@@ -23,6 +23,7 @@ import {
     createMemoryAdapter,
     DocsLayout,
     DocsPage,
+    DocsPageSkeleton,
     DocsProvider,
     MarkdownContent,
     TypeTable,
@@ -1056,14 +1057,14 @@ describe("@pureform-docs/react", () => {
         expect(selectModel).not.toHaveBeenCalled();
     });
 
-    it("renders a Skeleton placeholder in DocsPage when loading is true", () => {
+    it("renders DocsPageSkeleton as a shimmer placeholder", () => {
         const adapter = createMemoryAdapter("/docs");
 
         render(
             <PureformProvider registry={createTestRegistry()}>
                 <DocsProvider adapter={adapter} tree={sampleTree}>
-                    <DocsPage title="Getting Started" loading>
-                        <p>Hidden body while loading</p>
+                    <DocsPage title="Getting Started">
+                        <DocsPageSkeleton />
                     </DocsPage>
                 </DocsProvider>
             </PureformProvider>,
@@ -1072,7 +1073,6 @@ describe("@pureform-docs/react", () => {
         expect(
             screen.getByRole("status", { name: "Loading document" }),
         ).toBeTruthy();
-        expect(screen.queryByText("Hidden body while loading")).toBeNull();
     });
 
     it("renders unavailable state and disables prompt when AI client is unavailable", async () => {
