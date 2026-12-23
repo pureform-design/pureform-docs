@@ -38,6 +38,7 @@
         "@pureform-mdx/vite": "catalog:",
         "@resvg/resvg-js": "catalog:",
         "@shikijs/rehype": "catalog:",
+        "@vscode/tree-sitter-wasm": "catalog:",
         "satori": "catalog:"
     },
     "devDependencies": {

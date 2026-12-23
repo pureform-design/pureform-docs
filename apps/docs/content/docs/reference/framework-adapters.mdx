@@ -55,3 +55,15 @@ Server-side TanStack Start helpers (framework-agnostic, no React or Solid peer d
 - **`createDocsLlmsRouteHandlers(source, options?)`** — `{ GET }` server route handler for `llms.txt` and `llms-full.txt`.
 - **`createDocsMarkdownRouteHandlers(source)`** — `{ GET }` server route handler for raw `.md` pages.
 - **`createDocsApiHandlers(options)`** — Bundles `{ search?, llms, markdown }` handlers.
+
+<CodeCite
+    path="packages/solid-start/src/index.tsx"
+    symbol="createDocsMiddleware"
+    note="Solid Start server middleware and route helpers."
+/>
+
+<CodeCite
+    path="packages/tanstack-start/src/index.ts"
+    symbol="createDocsMiddleware"
+    note="TanStack Start server middleware and route helpers."
+/>

@@ -139,7 +139,17 @@ export function createDocsSource<TModule = unknown>(
         const editUrl =
             data.editUrl === false
                 ? undefined
-                : (data.editUrl ?? rawPage.editUrl);
+                : (data.editUrl ?? rawPage.editSource?.url ?? rawPage.editUrl);
+        const editSource =
+            data.editUrl === false
+                ? undefined
+                : typeof data.editUrl === "string"
+                  ? {
+                        ...(rawPage.editSource ?? {}),
+                        url: data.editUrl,
+                    }
+                  : (rawPage.editSource ??
+                    (editUrl !== undefined ? { url: editUrl } : undefined));
         const ogImage =
             data.ogImage === false
                 ? undefined
@@ -169,6 +179,7 @@ export function createDocsSource<TModule = unknown>(
             ...(readingTime !== undefined ? { readingTime } : {}),
             ...(lastModified !== undefined ? { lastModified } : {}),
             ...(editUrl !== undefined ? { editUrl } : {}),
+            ...(editSource !== undefined ? { editSource } : {}),
             ...(ogImage !== undefined ? { ogImage } : {}),
         });
     }

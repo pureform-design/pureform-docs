@@ -27,6 +27,7 @@ import {
 } from "react";
 
 import type { ReactFrameworkAdapter } from "./adapters.js";
+import { CodeCite, LlmOnly } from "./components/CodeCite.js";
 import { CodeTabs } from "./components/CodeTabs.js";
 import { TypeTable } from "./components/TypeTable.js";
 
@@ -193,7 +194,9 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
         return {
             ...createMdxComponents({ linkComponent: MdxLink }),
             ...docsComponents,
+            CodeCite,
             CodeTabs,
+            LlmOnly,
             TypeTable,
             ...props.mdxComponents,
         };

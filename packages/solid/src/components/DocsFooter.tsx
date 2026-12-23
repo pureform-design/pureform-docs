@@ -1,4 +1,8 @@
-import { findNeighbour, type PageTreeItem } from "@pureform-docs/core";
+import {
+    findNeighbour,
+    type PageTreeItem,
+    type ResolvedEditSource,
+} from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
 import { Card } from "@pureform/solid/card";
 import { Text } from "@pureform/solid/text";
@@ -35,7 +39,9 @@ export interface DocsFooterSlotData {
     readonly url: string;
     readonly previous: PageTreeItem | undefined;
     readonly next: PageTreeItem | undefined;
-    readonly editOnGithubUrl: string | undefined;
+    readonly editUrl: string | undefined;
+    readonly editLabel: string;
+    readonly editSource: ResolvedEditSource | undefined;
     readonly lastModified: string | undefined;
     readonly formattedLastModified: string | undefined;
     readonly classes: DocsFooterClassNames;
@@ -43,6 +49,7 @@ export interface DocsFooterSlotData {
 
 export interface DocsFooterEditLinkSlotProps extends DocsFooterSlotData {
     readonly href: string;
+    readonly label: string;
 }
 
 export interface DocsFooterLastModifiedSlotProps extends DocsFooterSlotData {
@@ -75,7 +82,9 @@ export interface DocsFooterSlots {
 }
 
 export interface DocsFooterMetaProps {
-    readonly editOnGithubUrl?: string | undefined;
+    readonly editUrl?: string | undefined;
+    readonly editLabel?: string | undefined;
+    readonly editSource?: string | ResolvedEditSource | undefined;
     readonly lastModified?: string | undefined;
     readonly formattedLastModified?: string | undefined;
     readonly classes?: DocsFooterClassNames | undefined;
@@ -99,9 +108,27 @@ export interface DocsFooterPaginationProps {
 
 export interface DocsFooterProps {
     readonly url?: string | undefined;
-    readonly editOnGithubUrl?: string | undefined;
+    readonly editUrl?: string | undefined;
+    readonly editLabel?: string | undefined;
+    readonly editSource?: string | ResolvedEditSource | undefined;
     readonly lastModified?: string | undefined;
     readonly slots?: DocsFooterSlots | undefined;
+}
+
+function normalizeEditSource(
+    editSource: string | ResolvedEditSource | undefined,
+    editUrl: string | undefined,
+    editLabel: string | undefined,
+): ResolvedEditSource | undefined {
+    const base =
+        typeof editSource === "string" ? { url: editSource } : editSource;
+    const url = editUrl ?? base?.url;
+    if (!url) return undefined;
+    return {
+        ...base,
+        url,
+        ...(editLabel !== undefined ? { label: editLabel } : {}),
+    };
 }
 
 function formatLastModified(raw: string): string {
@@ -130,6 +157,8 @@ function extendFooterSlotData<T extends object>(
 export function DocsFooterMeta(props: DocsFooterMetaProps): JSX.Element {
     const classes = useDocsSlots("docsFooter", FOOTER_SLOTS);
     const resolved = () => props.classes ?? classes();
+    const resolvedEdit = () =>
+        normalizeEditSource(props.editSource, props.editUrl, props.editLabel);
     const formatted = () =>
         props.formattedLastModified ??
         (props.lastModified
@@ -141,7 +170,7 @@ export function DocsFooterMeta(props: DocsFooterMetaProps): JSX.Element {
             when={
                 props.editLink !== undefined ||
                 props.lastModifiedNode !== undefined ||
-                props.editOnGithubUrl ||
+                resolvedEdit() ||
                 props.lastModified
             }
         >
@@ -149,16 +178,16 @@ export function DocsFooterMeta(props: DocsFooterMetaProps): JSX.Element {
                 {props.editLink !== undefined ? (
                     props.editLink
                 ) : (
-                    <Show when={props.editOnGithubUrl}>
-                        {(url) => (
+                    <Show when={resolvedEdit()}>
+                        {(source) => (
                             <a
-                                href={url()}
+                                href={source().url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class={resolved().metaLink}
                             >
                                 <LucideIcon icon={SquarePen} size={14} />
-                                Edit this page
+                                {source().label ?? "Edit this page"}
                             </a>
                         )}
                     </Show>
@@ -274,6 +303,10 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
         props.lastModified ? formatLastModified(props.lastModified) : undefined,
     );
 
+    const resolvedEdit = createMemo(() =>
+        normalizeEditSource(props.editSource, props.editUrl, props.editLabel),
+    );
+
     const slotData: DocsFooterSlotData = {
         get url() {
             return resolvedUrl();
@@ -284,8 +317,14 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
         get next() {
             return neighbour().next;
         },
-        get editOnGithubUrl() {
-            return props.editOnGithubUrl;
+        get editUrl() {
+            return resolvedEdit()?.url;
+        },
+        get editLabel() {
+            return resolvedEdit()?.label ?? "Edit this page";
+        },
+        get editSource() {
+            return resolvedEdit();
         },
         get lastModified() {
             return props.lastModified;
@@ -298,26 +337,27 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
         },
     };
 
-    const hasMeta = () => Boolean(props.editOnGithubUrl || props.lastModified);
+    const hasMeta = () => Boolean(resolvedEdit() || props.lastModified);
     const hasNav = () => Boolean(neighbour().previous || neighbour().next);
 
     const renderEditLink = (): JSX.Element => {
-        const href = props.editOnGithubUrl;
-        if (!href) return null;
+        const source = resolvedEdit();
+        if (!source) return null;
+        const label = source.label ?? "Edit this page";
         if (props.slots?.editLink) {
             return props.slots.editLink(
-                extendFooterSlotData(slotData, { href }),
+                extendFooterSlotData(slotData, { href: source.url, label }),
             );
         }
         return (
             <a
-                href={href}
+                href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 class={classes().metaLink}
             >
                 <LucideIcon icon={SquarePen} size={14} />
-                Edit this page
+                {label}
             </a>
         );
     };
@@ -385,7 +425,7 @@ export function DocsFooter(props: DocsFooterProps): JSX.Element {
                 ) : (
                     <Show when={hasMeta()}>
                         <DocsFooterMeta
-                            editOnGithubUrl={props.editOnGithubUrl}
+                            editSource={resolvedEdit()}
                             lastModified={props.lastModified}
                             formattedLastModified={formattedLastModified()}
                             classes={classes()}

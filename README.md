@@ -51,6 +51,7 @@ User documentation lives in [`apps/docs/content/docs/`](apps/docs/content/docs/i
     - [Customize styling, icons, and adapters](apps/docs/content/docs/how-to/customize-styling-and-ui.mdx)
     - [Configure internationalization (i18n)](apps/docs/content/docs/how-to/configure-i18n.mdx)
     - [Serve llms.txt and raw Markdown](apps/docs/content/docs/how-to/serve-llms-txt-and-markdown.mdx)
+    - [Add AI chat, LLM actions, and MCP](apps/docs/content/docs/how-to/add-ai-and-mcp.mdx)
 - **Reference:**
     - [Configuration and schemas](apps/docs/content/docs/reference/configuration.mdx)
     - [Core API](apps/docs/content/docs/reference/core-api.mdx)

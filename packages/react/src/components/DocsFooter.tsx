@@ -1,6 +1,10 @@
 "use client";
 
-import { findNeighbour, type PageTreeItem } from "@pureform-docs/core";
+import {
+    findNeighbour,
+    type PageTreeItem,
+    type ResolvedEditSource,
+} from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
 import { Card } from "@pureform/react/card";
 import { Text } from "@pureform/react/text";
@@ -36,7 +40,9 @@ export interface DocsFooterSlotData {
     readonly url: string;
     readonly previous: PageTreeItem | undefined;
     readonly next: PageTreeItem | undefined;
-    readonly editOnGithubUrl: string | undefined;
+    readonly editUrl: string | undefined;
+    readonly editLabel: string;
+    readonly editSource: ResolvedEditSource | undefined;
     readonly lastModified: string | undefined;
     readonly formattedLastModified: string | undefined;
     readonly classes: DocsFooterClassNames;
@@ -44,6 +50,7 @@ export interface DocsFooterSlotData {
 
 export interface DocsFooterEditLinkSlotProps extends DocsFooterSlotData {
     readonly href: string;
+    readonly label: string;
 }
 
 export interface DocsFooterLastModifiedSlotProps extends DocsFooterSlotData {
@@ -74,7 +81,9 @@ export interface DocsFooterSlots {
 }
 
 export interface DocsFooterMetaProps {
-    readonly editOnGithubUrl?: string | undefined;
+    readonly editUrl?: string | undefined;
+    readonly editLabel?: string | undefined;
+    readonly editSource?: string | ResolvedEditSource | undefined;
     readonly lastModified?: string | undefined;
     readonly formattedLastModified?: string | undefined;
     readonly classes?: DocsFooterClassNames | undefined;
@@ -98,9 +107,27 @@ export interface DocsFooterPaginationProps {
 
 export interface DocsFooterProps {
     readonly url?: string | undefined;
-    readonly editOnGithubUrl?: string | undefined;
+    readonly editUrl?: string | undefined;
+    readonly editLabel?: string | undefined;
+    readonly editSource?: string | ResolvedEditSource | undefined;
     readonly lastModified?: string | undefined;
     readonly slots?: DocsFooterSlots | undefined;
+}
+
+function normalizeEditSource(
+    editSource: string | ResolvedEditSource | undefined,
+    editUrl: string | undefined,
+    editLabel: string | undefined,
+): ResolvedEditSource | undefined {
+    const base =
+        typeof editSource === "string" ? { url: editSource } : editSource;
+    const url = editUrl ?? base?.url;
+    if (!url) return undefined;
+    return {
+        ...base,
+        url,
+        ...(editLabel !== undefined ? { label: editLabel } : {}),
+    };
 }
 
 function formatLastModified(raw: string): string {
@@ -116,6 +143,11 @@ function formatLastModified(raw: string): string {
 export function DocsFooterMeta(props: DocsFooterMetaProps): ReactNode {
     const classes = useDocsSlots("docsFooter", FOOTER_SLOTS);
     const resolved = props.classes ?? classes;
+    const resolvedEdit = normalizeEditSource(
+        props.editSource,
+        props.editUrl,
+        props.editLabel,
+    );
     const formatted =
         props.formattedLastModified ??
         (props.lastModified
@@ -125,7 +157,7 @@ export function DocsFooterMeta(props: DocsFooterMetaProps): ReactNode {
     if (
         props.editLink === undefined &&
         props.lastModifiedNode === undefined &&
-        !props.editOnGithubUrl &&
+        !resolvedEdit &&
         !props.lastModified
     ) {
         return null;
@@ -135,15 +167,15 @@ export function DocsFooterMeta(props: DocsFooterMetaProps): ReactNode {
         <div className={resolved.meta}>
             {props.editLink !== undefined ? (
                 props.editLink
-            ) : props.editOnGithubUrl ? (
+            ) : resolvedEdit ? (
                 <a
-                    href={props.editOnGithubUrl}
+                    href={resolvedEdit.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={resolved.metaLink}
                 >
                     <LucideIcon icon={SquarePen} size={14} />
-                    Edit this page
+                    {resolvedEdit.label ?? "Edit this page"}
                 </a>
             ) : null}
             {props.lastModifiedNode !== undefined ? (
@@ -231,7 +263,7 @@ export function DocsFooterPagination(
 }
 
 /**
- * Previous / Next page pagination footer plus optional Edit-on-GitHub and last-modified links.
+ * Previous / Next page pagination footer plus optional edit-source and last-modified links.
  */
 export function DocsFooter(props: DocsFooterProps): ReactNode {
     const ctx = useDocsContext();
@@ -247,35 +279,48 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
         ? formatLastModified(props.lastModified)
         : undefined;
 
+    const resolvedEdit = normalizeEditSource(
+        props.editSource,
+        props.editUrl,
+        props.editLabel,
+    );
+    const editLabel = resolvedEdit?.label ?? "Edit this page";
+
     const slotData: DocsFooterSlotData = {
         url: resolvedUrl,
         previous: neighbours.previous,
         next: neighbours.next,
-        editOnGithubUrl: props.editOnGithubUrl,
+        editUrl: resolvedEdit?.url,
+        editLabel,
+        editSource: resolvedEdit,
         lastModified: props.lastModified,
         formattedLastModified,
         classes,
     };
 
-    const hasMeta = Boolean(props.editOnGithubUrl || props.lastModified);
+    const hasMeta = Boolean(resolvedEdit || props.lastModified);
     const hasNav = Boolean(neighbours.previous || neighbours.next);
 
     if (!hasMeta && !hasNav && !props.slots?.meta && !props.slots?.pagination) {
         return null;
     }
 
-    const editLinkNode = props.editOnGithubUrl ? (
+    const editLinkNode = resolvedEdit ? (
         props.slots?.editLink ? (
-            props.slots.editLink({ ...slotData, href: props.editOnGithubUrl })
+            props.slots.editLink({
+                ...slotData,
+                href: resolvedEdit.url,
+                label: editLabel,
+            })
         ) : (
             <a
-                href={props.editOnGithubUrl}
+                href={resolvedEdit.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={classes.metaLink}
             >
                 <LucideIcon icon={SquarePen} size={14} />
-                Edit this page
+                {editLabel}
             </a>
         )
     ) : null;
@@ -332,7 +377,7 @@ export function DocsFooter(props: DocsFooterProps): ReactNode {
                 props.slots.meta(slotData)
             ) : hasMeta ? (
                 <DocsFooterMeta
-                    editOnGithubUrl={props.editOnGithubUrl}
+                    editSource={resolvedEdit}
                     lastModified={props.lastModified}
                     formattedLastModified={formattedLastModified}
                     classes={classes}

@@ -12,10 +12,20 @@ export {
     type AutoIndexOptions,
     type AutoIndexResult,
 } from "./auto-index.js";
+export {
+    BUNDLED_TREESITTER_GRAMMARS,
+    clearTreeSitterSymbolCache,
+    createTreeSitterSymbolVerifier,
+    extractTreeSitterSymbols,
+    type AstSymbolNode,
+    type TreeSitterSymbolVerifierOptions,
+} from "./code-cite-treesitter.js";
 export { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 export {
     discoverDocsFiles,
     extractTocFromMarkdown,
+    type CodeCiteValidateOptions,
+    type CodeLinksOptions,
     type DiscoverDocsOptions,
     type DiscoveredDocs,
     type DiscoveredMeta,
@@ -24,8 +34,11 @@ export {
 export {
     getFsLastModified,
     getGitLastModifiedMap,
+    getGitRepoContext,
     parseGitLogTimestamps,
+    resolveEditSource,
     resolveEditUrl,
+    type GitRepoContext,
 } from "./git.js";
 export { renderOgImagePng, type OgRenderInput } from "./og.js";
 export {

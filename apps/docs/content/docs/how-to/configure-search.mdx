@@ -122,3 +122,15 @@ bun add @pureform-docs/search-minisearch
 Press `⌘K` (or `Ctrl+K`) in your running app and type a word from any page title or heading. Matching pages appear immediately and pressing Enter navigates to the selected hit.
 
 For full `SearchEngine`, `SearchClient`, and query parameter details, see [Core API](/docs/reference/core-api#search).
+
+<CodeCite
+    path="packages/core/src/search/builtin.ts"
+    symbol="createBuiltinSearchEngine"
+    note="Zero-dependency built-in full-text search engine."
+/>
+
+<CodeCite
+    path="packages/core/src/search/handlers.ts"
+    symbol="createStaticSearchClient"
+    note="Static, remote, and server search handlers."
+/>

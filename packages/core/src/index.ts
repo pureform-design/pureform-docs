@@ -42,6 +42,46 @@ export {
 } from "./ai.js";
 export { defineDocsConfig } from "./config.js";
 export {
+    EDIT_SOURCE_PROVIDERS,
+    inferEditSourceProvider,
+    parseGitRemoteUrl,
+    resolveEditSource,
+    resolveEditUrl,
+    resolveSourceFileUrl,
+    type BuiltinEditSourceProviderId,
+    type EditSourceBaseUrlOptions,
+    type EditSourceConfig,
+    type EditSourceContext,
+    type EditSourceFileContext,
+    type EditSourceProviderOptions,
+    type EditSourceProviderPreset,
+    type ResolvedEditSource,
+    type ResolveSourceFileUrlOptions,
+} from "./edit-source.js";
+export {
+    extractCodeCitations,
+    formatCodeCiteIssues,
+    validateCodeCitations,
+    type CodeCiteCheckOptions,
+    type CodeCiteFileReader,
+    type CodeCiteIssue,
+    type CodeCiteIssueReason,
+    type CodeCitePageInput,
+    type CodeCiteSymbolContext,
+    type CodeCiteSymbolVerifier,
+    type ExtractedCodeCitation,
+} from "./code-cite-check.js";
+export {
+    createCodeCiteMarkdownHandlers,
+    expandCodeCiteDirectives,
+    formatCodeCiteMarkdown,
+    normalizeCanonicalRepoPath,
+    stripCodeCiteForToc,
+    type CodeCiteFormatOptions,
+    type CodeCiteProps,
+    type MdxDowngradeHandler,
+} from "./code-cite.js";
+export {
     buildAtomFeed,
     buildRssFeed,
     createFeedHandler,
@@ -158,7 +198,6 @@ export {
     type DocsSourceInput,
     type DocsVersionInfo,
     type EditLinkConfig,
-    type EditLinkOptions,
     type FrameworkAdapter,
     type GitLastUpdatedOptions,
     type I18nConfig,

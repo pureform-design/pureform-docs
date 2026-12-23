@@ -62,7 +62,45 @@ export const handleLlms = createLlmsHandler(source, {
 export const handleMarkdown = createMarkdownPageHandler(source);
 ```
 
-## 3. Verify
+## 3. Add hidden code citations and LLM-only context
+
+To point Markdown and LLM readers directly to implementation source files (without cluttering the rendered web UI), use `<CodeCite>` and `<LlmOnly>` (pre-registered by `DocsProvider`, rendering `null` in the browser) or comment directives:
+
+```mdx
+<CodeCite
+    path="packages/core/src/source.ts"
+    lines="10-45"
+    symbol="createDocsSource"
+    note="Validates frontmatter and builds the page tree."
+/>
+
+<LlmOnly>
+Extra context emitted only in `.md`, `llms-full.txt`, and Copy Markdown.
+</LlmOnly>
+```
+
+Or using comment directives (also works in plain `.md` files):
+
+```markdown
+{/* code:cite path="packages/core/src/source.ts" line="42" symbol="createDocsSource" */}
+<!-- llm:only Extra context for LLM readers. -->
+```
+
+<CodeCite
+    path="packages/core/src/llms.ts"
+    symbol="buildLlmsTxt"
+    note="Builds llms.txt and llms-full.txt outputs from the docs source."
+/>
+
+<CodeCite
+    path="packages/vite/src/discover.ts"
+    symbol="discoverDocsFiles"
+    note="Runs build-time MDX-to-Markdown conversion with commit-pinned CodeCite expansion."
+/>
+
+During build-time Markdown extraction, `@pureform-docs/vite` automatically expands relative paths (`./`, `../`) to canonical repo-relative paths and pins URLs to the current git `HEAD` commit SHA using your `editSource` provider (or the repository's `origin` remote, defaulting to GitHub). Headings inside `<LlmOnly>` are stripped from the human-visible Table of Contents.
+
+## 4. Verify
 
 After running `vite build` (or starting your Start dev server), check:
 

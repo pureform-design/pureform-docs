@@ -1,13 +1,54 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-import type { ReadingTime } from "@pureform-docs/core";
+import {
+    createCodeCiteMarkdownHandlers,
+    expandCodeCiteDirectives,
+    stripCodeCiteForToc,
+    type CodeCiteCheckOptions,
+    type EditSourceConfig,
+    type ReadingTime,
+    type ResolvedEditSource,
+} from "@pureform-docs/core";
 import {
     createHeadingSlugger,
     type MdxHrefRewriter,
     type TocEntry,
 } from "@pureform-mdx/core";
-import { mdxToMarkdown } from "@pureform-mdx/core/markdown";
+import {
+    mdxToMarkdown,
+    type MdxDowngradeHandler,
+} from "@pureform-mdx/core/markdown";
+
+import { getGitRepoContext } from "./git.js";
+
+export interface CodeCiteValidateOptions extends CodeCiteCheckOptions {
+    /**
+     * Custom or overriding Tree-sitter `.wasm` grammar paths keyed by file
+     * extension (e.g. `{ ".zig": "/abs/path/tree-sitter-zig.wasm" }`).
+     */
+    readonly grammars?: Readonly<Record<string, string>> | undefined;
+}
+
+export interface CodeLinksOptions {
+    /**
+     * Pin expanded `<CodeCite>` / `code:cite` URLs to a specific commit SHA.
+     * Defaults to the current git `HEAD` commit SHA; pass `false` to use the
+     * configured `branch` instead of pinning to a commit.
+     */
+    readonly commit?: string | false | undefined;
+    /**
+     * Override the provider/repository configuration used for hidden code links.
+     * Defaults to `editSource`, falling back to the repository's git `origin`
+     * remote (with GitHub as default provider).
+     */
+    readonly editSource?: EditSourceConfig | undefined;
+    /**
+     * Validate `<CodeCite>` and `code:cite` paths, line ranges, symbols, and
+     * commits during `buildStart`. Defaults to `true` (`{ onInvalidCite: "warn" }`).
+     */
+    readonly validate?: boolean | CodeCiteValidateOptions | undefined;
+}
 
 export interface DiscoverDocsOptions {
     /**
@@ -15,18 +56,27 @@ export interface DiscoverDocsOptions {
      * disable rewriting (`false`), or supply a custom `MdxHrefRewriter`.
      */
     readonly rewriteLinksToMd?: boolean | MdxHrefRewriter | undefined;
+    /** Optional edit source config used to auto-resolve `<CodeCite path="..." />` URLs. */
+    readonly editSource?: EditSourceConfig | undefined;
+    /** Options for hidden code link expansion (`<CodeCite>`, `{/* code:cite *\/}`). */
+    readonly codeLinks?: CodeLinksOptions | undefined;
 }
 
 export interface DiscoveredPage {
     readonly absolutePath: string;
     /** POSIX relative path from docs root, e.g. `"guides/routing.mdx"`. */
     readonly filePath: string;
+    /** Repo-relative POSIX path, e.g. `"apps/docs/content/docs/guides/routing.mdx"`. */
+    readonly pageRepoPath?: string | undefined;
+    /** Raw MDX/Markdown source used for build-time `<CodeCite>` validation. */
+    readonly rawSource?: string | undefined;
     readonly frontmatter: Readonly<Record<string, unknown>>;
     readonly toc: readonly TocEntry[];
     readonly markdown: string;
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly editSource?: ResolvedEditSource | undefined;
     readonly ogImage?: string | undefined;
 }
 
@@ -39,6 +89,7 @@ export interface DiscoveredMeta {
 export interface DiscoveredDocs {
     readonly pages: readonly DiscoveredPage[];
     readonly metas: readonly DiscoveredMeta[];
+    readonly repoRoot?: string | undefined;
 }
 
 const HEADING_RE = /^(#{2,6})\s+(.+?)\s*#*$/;
@@ -102,6 +153,17 @@ export function discoverDocsFiles(
     const allFiles: string[] = [];
     walkDir(docsDir, allFiles);
 
+    const gitRepo = getGitRepoContext(docsDir);
+    const citeEditSource =
+        options.codeLinks?.editSource ??
+        options.editSource ??
+        gitRepo?.inferredEditSource;
+    const citeCommit =
+        options.codeLinks?.commit === false
+            ? undefined
+            : (options.codeLinks?.commit ?? gitRepo?.commit);
+    const docsPrefix = gitRepo?.docsPrefix ?? "";
+
     const pages: DiscoveredPage[] = [];
     const metas: DiscoveredMeta[] = [];
 
@@ -118,16 +180,39 @@ export function discoverDocsFiles(
 
         if (/\.(mdx|md)$/i.test(rel)) {
             const raw = readFileSync(absolutePath, "utf8");
-            const { frontmatter, markdown } = mdxToMarkdown(
+            const pageRepoPath = docsPrefix ? `${docsPrefix}/${rel}` : rel;
+            const codeCiteOptions = {
+                editSource: citeEditSource,
+                commit: citeCommit,
+                pageRepoPath,
+            };
+            const codeCiteHandlers = createCodeCiteMarkdownHandlers(
+                codeCiteOptions,
+            ) as unknown as Record<string, MdxDowngradeHandler>;
+            const expandedForMarkdown = expandCodeCiteDirectives(
                 raw,
-                options.rewriteLinksToMd !== undefined
-                    ? { rewriteLinksToMd: options.rewriteLinksToMd }
-                    : undefined,
+                codeCiteOptions,
             );
-            const toc = extractTocFromMarkdown(markdown);
+            const { frontmatter, markdown } = mdxToMarkdown(
+                expandedForMarkdown,
+                {
+                    ...(options.rewriteLinksToMd !== undefined
+                        ? { rewriteLinksToMd: options.rewriteLinksToMd }
+                        : {}),
+                    handlers: codeCiteHandlers,
+                },
+            );
+            const visibleMarkdown =
+                expandedForMarkdown === raw &&
+                !/<(?:LlmOnly|CodeCite)\b/.test(raw)
+                    ? markdown
+                    : mdxToMarkdown(stripCodeCiteForToc(raw)).markdown;
+            const toc = extractTocFromMarkdown(visibleMarkdown);
             pages.push({
                 absolutePath,
                 filePath: rel,
+                pageRepoPath,
+                rawSource: raw,
                 frontmatter,
                 toc,
                 markdown,
@@ -135,5 +220,9 @@ export function discoverDocsFiles(
         }
     }
 
-    return { pages, metas };
+    return {
+        pages,
+        metas,
+        ...(gitRepo?.repoRoot ? { repoRoot: gitRepo.repoRoot } : {}),
+    };
 }

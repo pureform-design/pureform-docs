@@ -24,6 +24,7 @@ import {
     AskAiSheet,
     Breadcrumbs,
     BreadcrumbsItem,
+    CodeCite,
     CodeTabs,
     createMemoryAdapter,
     DocsFooter,
@@ -38,6 +39,7 @@ import {
     DocsPageProse,
     DocsPageSkeleton,
     DocsProvider,
+    LlmOnly,
     MarkdownContent,
     SearchDialog,
     SearchDialogActionItem,
@@ -504,7 +506,7 @@ describe("@pureform-docs/solid", () => {
         });
     });
 
-    it("renders readingTime, editOnGithubUrl, and lastModified metadata", () => {
+    it("renders readingTime, editSource, and lastModified metadata", () => {
         const { source } = makeFixture();
         const adapter = createMemoryAdapter("/docs");
 
@@ -515,10 +517,23 @@ describe("@pureform-docs/solid", () => {
                         <DocsPage
                             title="Introduction"
                             readingTime={{ minutes: 4, words: 820 }}
-                            editOnGithubUrl="https://github.com/pureform-design/pureform-docs/edit/main/docs/index.mdx"
+                            editSource={{
+                                url: "https://gitlab.com/pureform-design/pureform-docs/-/edit/main/docs/index.mdx",
+                                label: "Edit on GitLab",
+                                provider: "gitlab",
+                            }}
                             lastModified="2026-04-10T12:00:00Z"
                         >
                             <p>Intro</p>
+                            <LlmOnly>
+                                <p>Hidden LLM note</p>
+                            </LlmOnly>
+                            <CodeCite
+                                path="packages/core/src/source.ts"
+                                lines="10-20"
+                                symbol="createDocsSource"
+                                note="Hidden citation"
+                            />
                         </DocsPage>
                     </DocsLayout>
                 </DocsProvider>
@@ -526,9 +541,11 @@ describe("@pureform-docs/solid", () => {
         ));
 
         expect(screen.getByText("4 min read")).toBeTruthy();
-        const editLink = screen.getByRole("link", { name: /Edit this page/i });
+        expect(screen.queryByText("Hidden LLM note")).toBeNull();
+        expect(screen.queryByText("Hidden citation")).toBeNull();
+        const editLink = screen.getByRole("link", { name: /Edit on GitLab/i });
         expect(editLink.getAttribute("href")).toBe(
-            "https://github.com/pureform-design/pureform-docs/edit/main/docs/index.mdx",
+            "https://gitlab.com/pureform-design/pureform-docs/-/edit/main/docs/index.mdx",
         );
         expect(screen.getByText(/Last updated/i)).toBeTruthy();
     });
@@ -769,7 +786,7 @@ describe("@pureform-docs/solid", () => {
                         <DocsPage
                             title="Routing"
                             url="/docs/guides/routing"
-                            editOnGithubUrl="https://github.com/org/repo/blob/main/docs/guides/routing.mdx"
+                            editSource="https://github.com/org/repo/blob/main/docs/guides/routing.mdx"
                             llmActions={{
                                 markdown: "# Routing\n\nBody text.",
                                 siteUrl: "https://docs.example.com",
@@ -1632,7 +1649,7 @@ describe("@pureform-docs/solid", () => {
                             },
                             { title: "CLI", id: "cli", depth: 3 },
                         ]}
-                        editOnGithubUrl="https://example.com/edit"
+                        editUrl="https://example.com/edit"
                         lastModified="2025-01-15"
                         slots={{
                             header: (p) => (
@@ -1654,7 +1671,7 @@ describe("@pureform-docs/solid", () => {
                             footer: (p) => (
                                 <DocsFooter
                                     url={p.url}
-                                    editOnGithubUrl={p.editOnGithubUrl}
+                                    editUrl={p.editUrl}
                                     lastModified={p.lastModified}
                                     slots={{
                                         editLink: (fp) => (

@@ -1,5 +1,5 @@
-import { existsSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 
 import {
     buildAtomFeed,
@@ -11,12 +11,16 @@ import {
     createBuiltinSearchEngine,
     createDocsSource,
     estimateReadingTime,
+    extractCodeCitations,
     extractSearchDocument,
     formatBrokenLinks,
+    formatCodeCiteIssues,
     normalizeBaseUrl,
     resolveOgImagePath,
+    validateCodeCitations,
+    type CodeCiteSymbolVerifier,
     type DocsConfig,
-    type EditLinkConfig,
+    type EditSourceConfig,
     type FeedConfig,
     type GitLastUpdatedOptions,
     type I18nConfig,
@@ -40,16 +44,20 @@ import {
     buildAutoIndexPages,
     VIRTUAL_AUTO_INDEX_PREFIX,
 } from "./auto-index.js";
+import { createTreeSitterSymbolVerifier } from "./code-cite-treesitter.js";
 import { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 import {
     discoverDocsFiles,
+    type CodeCiteValidateOptions,
+    type CodeLinksOptions,
     type DiscoveredDocs,
     type DiscoveredPage,
 } from "./discover.js";
 import {
     getFsLastModified,
     getGitLastModifiedMap,
-    resolveEditUrl,
+    resolveEditSource,
+    verifyGitCommit,
 } from "./git.js";
 import { renderOgImagePng } from "./og.js";
 
@@ -101,8 +109,12 @@ export interface PureformDocsViteOptions {
     readonly readingTime?: boolean | ReadingTimeOptions | undefined;
     /** Compute git last-updated ISO timestamps for each page at build time. Defaults to `true`. */
     readonly lastUpdated?: boolean | GitLastUpdatedOptions | undefined;
-    /** Generate "Edit this page" URLs from each page's relative file path. */
-    readonly editLink?: EditLinkConfig | undefined;
+    /** Generate "Edit this page" URLs and provider metadata from each page's relative file path. */
+    readonly editSource?: EditSourceConfig | undefined;
+    /** @deprecated Use `editSource` instead. */
+    readonly editLink?: EditSourceConfig | undefined;
+    /** Options for canonical commit-pinned `<CodeCite>` / `code:cite` code links in emitted Markdown. */
+    readonly codeLinks?: CodeLinksOptions | undefined;
     /** Validate internal links and `#heading` anchors at build time. Defaults to `true` (`"warn"`). */
     readonly linkCheck?: boolean | LinkCheckOptions | undefined;
     /** Emit `sitemap.xml` at build time (requires `siteUrl` on options or inside `sitemap`). */
@@ -131,8 +143,9 @@ interface ResolvedDocsSettings {
     readonly autoIndex: boolean;
     readonly readingTime: false | ReadingTimeOptions;
     readonly lastUpdated: false | Required<GitLastUpdatedOptions>;
-    readonly editLink?: EditLinkConfig | undefined;
+    readonly editSource?: EditSourceConfig | undefined;
     readonly linkCheck: false | LinkCheckOptions;
+    readonly codeCiteCheck: false | CodeCiteValidateOptions;
     readonly sitemap: false | SitemapOptions;
     readonly feed: false | FeedConfig;
     readonly og: false | OgImageOptions;
@@ -161,6 +174,7 @@ function generateSourceModule(
             ${page.readingTime !== undefined ? `readingTime: ${JSON.stringify(page.readingTime)},` : ""}
             ${page.lastModified !== undefined ? `lastModified: ${JSON.stringify(page.lastModified)},` : ""}
             ${page.editUrl !== undefined ? `editUrl: ${JSON.stringify(page.editUrl)},` : ""}
+            ${page.editSource !== undefined ? `editSource: ${JSON.stringify(page.editSource)},` : ""}
             ${page.ogImage !== undefined ? `ogImage: ${JSON.stringify(page.ogImage)},` : ""}
             load: () => import(${importPath}),
         }`;
@@ -293,6 +307,15 @@ export function pureformDocs(
     let settings: ResolvedDocsSettings | undefined;
     let cachedDiscovery: DiscoveredDocs | undefined;
     let cachedAutoIndexModules: ReadonlyMap<string, string> = new Map();
+    const codeCiteFileCache = new Map<
+        string,
+        {
+            readonly mtimeMs: number;
+            readonly size: number;
+            readonly content: string;
+        }
+    >();
+    const codeCiteCommitCache = new Map<string, boolean>();
 
     const resolveSettings = async (
         root: string,
@@ -365,7 +388,11 @@ export function pureformDocs(
                               rawLastUpdated.fallbackToFsMtime ?? false,
                       };
 
-        const editLink = options.editLink ?? fileConfig.editLink;
+        const editSource =
+            options.editSource ??
+            options.editLink ??
+            fileConfig.editSource ??
+            fileConfig.editLink;
 
         const rawLinkCheck = options.linkCheck ?? fileConfig.linkCheck ?? true;
         const linkCheck: false | LinkCheckOptions =
@@ -377,6 +404,40 @@ export function pureformDocs(
                         onBrokenLinks: rawLinkCheck.onBrokenLinks ?? "warn",
                         ...(rawLinkCheck.ignore !== undefined
                             ? { ignore: rawLinkCheck.ignore }
+                            : {}),
+                    };
+
+        const rawCodeCiteCheck = options.codeLinks?.validate ?? true;
+        const codeCiteCheck: false | CodeCiteValidateOptions =
+            rawCodeCiteCheck === false
+                ? false
+                : rawCodeCiteCheck === true
+                  ? { onInvalidCite: "warn" }
+                  : {
+                        onInvalidCite: rawCodeCiteCheck.onInvalidCite ?? "warn",
+                        ...(rawCodeCiteCheck.checkPaths !== undefined
+                            ? { checkPaths: rawCodeCiteCheck.checkPaths }
+                            : {}),
+                        ...(rawCodeCiteCheck.checkLines !== undefined
+                            ? { checkLines: rawCodeCiteCheck.checkLines }
+                            : {}),
+                        ...(rawCodeCiteCheck.checkSymbols !== undefined
+                            ? { checkSymbols: rawCodeCiteCheck.checkSymbols }
+                            : {}),
+                        ...(rawCodeCiteCheck.symbolMode !== undefined
+                            ? { symbolMode: rawCodeCiteCheck.symbolMode }
+                            : {}),
+                        ...(rawCodeCiteCheck.verifySymbol !== undefined
+                            ? { verifySymbol: rawCodeCiteCheck.verifySymbol }
+                            : {}),
+                        ...(rawCodeCiteCheck.grammars !== undefined
+                            ? { grammars: rawCodeCiteCheck.grammars }
+                            : {}),
+                        ...(rawCodeCiteCheck.checkCommits !== undefined
+                            ? { checkCommits: rawCodeCiteCheck.checkCommits }
+                            : {}),
+                        ...(rawCodeCiteCheck.ignore !== undefined
+                            ? { ignore: rawCodeCiteCheck.ignore }
                             : {}),
                     };
 
@@ -455,8 +516,9 @@ export function pureformDocs(
             autoIndex,
             readingTime,
             lastUpdated,
-            ...(editLink !== undefined ? { editLink } : {}),
+            ...(editSource !== undefined ? { editSource } : {}),
             linkCheck,
+            codeCiteCheck,
             sitemap,
             feed,
             og,
@@ -515,9 +577,10 @@ export function pureformDocs(
                 }
             }
 
-            const editUrl = !isVirtual
-                ? resolveEditUrl(page.filePath, resolved.editLink)
+            const editSource = !isVirtual
+                ? resolveEditSource(page.filePath, resolved.editSource)
                 : undefined;
+            const editUrl = editSource?.url;
 
             let ogImage: string | undefined;
             if (resolved.og !== false && urlByFilePath) {
@@ -535,6 +598,7 @@ export function pureformDocs(
                 ...(readingTime !== undefined ? { readingTime } : {}),
                 ...(lastModified !== undefined ? { lastModified } : {}),
                 ...(editUrl !== undefined ? { editUrl } : {}),
+                ...(editSource !== undefined ? { editSource } : {}),
                 ...(ogImage !== undefined ? { ogImage } : {}),
             };
         });
@@ -548,6 +612,8 @@ export function pureformDocs(
         if (!cachedDiscovery) {
             const raw = discoverDocsFiles(resolved.docsDir, {
                 rewriteLinksToMd: resolved.rewriteLinksToMd,
+                editSource: resolved.editSource,
+                codeLinks: options.codeLinks,
             });
             const autoIndexed = buildAutoIndexPages(raw, {
                 baseUrl: resolved.baseUrl,
@@ -559,6 +625,7 @@ export function pureformDocs(
             cachedDiscovery = {
                 pages: enrichPages(autoIndexed.pages, raw.metas, resolved),
                 metas: raw.metas,
+                ...(raw.repoRoot ? { repoRoot: raw.repoRoot } : {}),
             };
             cachedAutoIndexModules = autoIndexed.virtualModules;
         }
@@ -596,20 +663,131 @@ export function pureformDocs(
         async buildStart() {
             const { discovered, resolved } = await getDiscovered();
             if (
-                resolved.linkCheck === false ||
-                resolved.linkCheck.onBrokenLinks === "ignore"
+                resolved.linkCheck !== false &&
+                resolved.linkCheck.onBrokenLinks !== "ignore"
             ) {
-                return;
+                const source = buildSourceInstance(discovered, resolved);
+                const broken = checkDocsLinks(source, resolved.linkCheck);
+                if (broken.length > 0) {
+                    const message = `[@pureform-docs/vite] ${formatBrokenLinks(broken)}`;
+                    if (resolved.linkCheck.onBrokenLinks === "error") {
+                        this.error(message);
+                    } else {
+                        this.warn(message);
+                    }
+                }
             }
-            const source = buildSourceInstance(discovered, resolved);
-            const broken = checkDocsLinks(source, resolved.linkCheck);
-            if (broken.length === 0) return;
 
-            const message = `[@pureform-docs/vite] ${formatBrokenLinks(broken)}`;
-            if (resolved.linkCheck.onBrokenLinks === "error") {
-                this.error(message);
-            } else {
-                this.warn(message);
+            if (
+                resolved.codeCiteCheck !== false &&
+                resolved.codeCiteCheck.onInvalidCite !== "ignore"
+            ) {
+                const rootDir =
+                    discovered.repoRoot ?? viteConfig?.root ?? resolved.docsDir;
+                const resolvedRoot = resolve(rootDir);
+                const pageInputs = discovered.pages.flatMap((page) =>
+                    page.rawSource !== undefined
+                        ? [
+                              {
+                                  filePath: page.filePath,
+                                  pageRepoPath: page.pageRepoPath,
+                                  rawSource: page.rawSource,
+                              },
+                          ]
+                        : [],
+                );
+
+                let astVerifier: CodeCiteSymbolVerifier | undefined;
+                if (
+                    resolved.codeCiteCheck.checkSymbols !== false &&
+                    resolved.codeCiteCheck.symbolMode !== "lexical" &&
+                    !resolved.codeCiteCheck.verifySymbol
+                ) {
+                    const citedExts = new Set<string>();
+                    for (const page of pageInputs) {
+                        for (const cite of extractCodeCitations(
+                            page.rawSource,
+                            page.pageRepoPath,
+                        )) {
+                            if (
+                                cite.props.symbol?.trim() &&
+                                cite.canonicalPath
+                            ) {
+                                const ext = extname(cite.canonicalPath);
+                                if (ext) citedExts.add(ext);
+                            }
+                        }
+                    }
+                    if (citedExts.size > 0) {
+                        astVerifier = await createTreeSitterSymbolVerifier({
+                            extensions: Array.from(citedExts),
+                            ...(resolved.codeCiteCheck.grammars !== undefined
+                                ? { grammars: resolved.codeCiteCheck.grammars }
+                                : {}),
+                        });
+                    }
+                }
+
+                const issues = validateCodeCitations(
+                    pageInputs,
+                    {
+                        readFile(canonicalRepoPath) {
+                            const fullPath = resolve(
+                                resolvedRoot,
+                                canonicalRepoPath,
+                            );
+                            if (
+                                fullPath !== resolvedRoot &&
+                                !fullPath.startsWith(`${resolvedRoot}${sep}`)
+                            ) {
+                                return undefined;
+                            }
+                            try {
+                                const stats = statSync(fullPath);
+                                if (!stats.isFile()) {
+                                    codeCiteFileCache.delete(fullPath);
+                                    return undefined;
+                                }
+                                const cached = codeCiteFileCache.get(fullPath);
+                                if (
+                                    cached &&
+                                    cached.mtimeMs === stats.mtimeMs &&
+                                    cached.size === stats.size
+                                ) {
+                                    return cached.content;
+                                }
+                                const content = readFileSync(fullPath, "utf8");
+                                codeCiteFileCache.set(fullPath, {
+                                    mtimeMs: stats.mtimeMs,
+                                    size: stats.size,
+                                    content,
+                                });
+                                return content;
+                            } catch {
+                                codeCiteFileCache.delete(fullPath);
+                                return undefined;
+                            }
+                        },
+                        verifyCommit(ref) {
+                            const key = `${resolvedRoot}\0${ref}`;
+                            const cached = codeCiteCommitCache.get(key);
+                            if (cached !== undefined) return cached;
+                            const valid = verifyGitCommit(resolvedRoot, ref);
+                            codeCiteCommitCache.set(key, valid);
+                            return valid;
+                        },
+                        ...(astVerifier ? { verifySymbol: astVerifier } : {}),
+                    },
+                    resolved.codeCiteCheck,
+                );
+                if (issues.length > 0) {
+                    const message = `[@pureform-docs/vite] ${formatCodeCiteIssues(issues)}`;
+                    if (resolved.codeCiteCheck.onInvalidCite === "error") {
+                        this.error(message);
+                    } else {
+                        this.warn(message);
+                    }
+                }
             }
         },
 

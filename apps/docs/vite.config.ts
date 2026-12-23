@@ -21,10 +21,20 @@ export default defineConfig({
             baseUrl: "/docs",
             siteUrl,
             title: "Pureform Docs",
-            editLink:
-                "https://github.com/pureform-design/pureform-docs/edit/main/apps/docs/content/docs",
+            editSource: {
+                provider: "github",
+                owner: "pureform-design",
+                repo: "pureform-docs",
+                branch: "main",
+                dir: "apps/docs/content/docs",
+            },
             linkCheck: {
                 onBrokenLinks: "error",
+            },
+            codeLinks: {
+                validate: {
+                    onInvalidCite: "error",
+                },
             },
             sitemap: true,
             feed: true,

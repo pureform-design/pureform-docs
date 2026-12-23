@@ -27,6 +27,7 @@ import {
     createBrowserAdapter,
     type SolidFrameworkAdapter,
 } from "./adapters.js";
+import { CodeCite, LlmOnly } from "./components/CodeCite.js";
 import { CodeTabs } from "./components/CodeTabs.js";
 import { TypeTable } from "./components/TypeTable.js";
 
@@ -188,7 +189,9 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
     const components: MDXComponents = {
         ...createMdxComponents({ linkComponent: MdxLink }),
         ...docsComponents,
+        CodeCite,
         CodeTabs,
+        LlmOnly,
         TypeTable,
         ...props.mdxComponents,
     };

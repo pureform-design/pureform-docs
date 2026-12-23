@@ -4,6 +4,7 @@ import {
     formatReadingTime,
     type PageFeedbackPayload,
     type ReadingTime,
+    type ResolvedEditSource,
     type TocEntry,
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/react";
@@ -49,7 +50,8 @@ export interface DocsPageSlotData {
     readonly full: boolean;
     readonly readingTime: ReadingTime | undefined;
     readonly formattedReadingTime: string | undefined;
-    readonly editOnGithubUrl: string | undefined;
+    readonly editUrl: string | undefined;
+    readonly editSource: ResolvedEditSource | undefined;
     readonly lastModified: string | undefined;
     readonly url: string | undefined;
     readonly onFeedback:
@@ -98,7 +100,8 @@ export interface DocsPageProps {
     readonly toc?: readonly TocEntry[] | undefined;
     readonly full?: boolean | undefined;
     readonly readingTime?: ReadingTime | undefined;
-    readonly editOnGithubUrl?: string | undefined;
+    readonly editUrl?: string | undefined;
+    readonly editSource?: string | ResolvedEditSource | undefined;
     readonly lastModified?: string | undefined;
     readonly url?: string | undefined;
     readonly onFeedback?:
@@ -191,7 +194,7 @@ export function DocsPageHeader(props: DocsPageHeaderProps): ReactNode {
                 <PageLlmActions
                     pageUrl={props.url}
                     title={props.title}
-                    githubUrl={props.editOnGithubUrl}
+                    editSource={props.editSource ?? props.editUrl}
                     {...(typeof props.llmActions === "object"
                         ? props.llmActions
                         : {})}
@@ -219,6 +222,14 @@ export function DocsPage(props: DocsPageProps): ReactNode {
         ? formatReadingTime(props.readingTime)
         : undefined;
 
+    const resolvedEditSource: ResolvedEditSource | undefined = (() => {
+        const raw = props.editSource;
+        const base = typeof raw === "string" ? { url: raw } : raw;
+        const url = props.editUrl ?? base?.url;
+        if (!url) return undefined;
+        return { ...base, url };
+    })();
+
     const slotData: DocsPageSlotData = {
         title: props.title,
         description: props.description,
@@ -226,7 +237,8 @@ export function DocsPage(props: DocsPageProps): ReactNode {
         full: Boolean(props.full),
         readingTime: props.readingTime,
         formattedReadingTime,
-        editOnGithubUrl: props.editOnGithubUrl,
+        editUrl: resolvedEditSource?.url,
+        editSource: resolvedEditSource,
         lastModified: props.lastModified,
         url: props.url,
         onFeedback: props.onFeedback,
@@ -240,7 +252,7 @@ export function DocsPage(props: DocsPageProps): ReactNode {
         <PageLlmActions
             pageUrl={props.url}
             title={props.title}
-            githubUrl={props.editOnGithubUrl}
+            editSource={resolvedEditSource}
             {...(typeof props.llmActions === "object" ? props.llmActions : {})}
         />
     ) : null;
@@ -304,7 +316,7 @@ export function DocsPage(props: DocsPageProps): ReactNode {
                 ) : (
                     <DocsFooter
                         url={props.url}
-                        editOnGithubUrl={props.editOnGithubUrl}
+                        editSource={resolvedEditSource}
                         lastModified={props.lastModified}
                     />
                 )}
