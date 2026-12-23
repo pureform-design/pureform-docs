@@ -428,6 +428,7 @@ export {
     DocsFooter,
     DocsLayout,
     DocsPage,
+    DocsPageSkeleton,
     DocsProvider,
     LocaleSelect,
     PageFeedback,

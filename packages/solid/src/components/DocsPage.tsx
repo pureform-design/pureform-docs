@@ -43,9 +43,56 @@ export interface DocsPageProps {
         | ((payload: PageFeedbackPayload) => void | Promise<void>)
         | undefined;
     readonly llmActions?: boolean | PageLlmActionsProps | undefined;
-    /** Show a skeleton placeholder in the document body while page content is loading. */
-    readonly loading?: boolean | undefined;
     readonly children?: JSX.Element;
+}
+
+/**
+ * Shimmer skeleton placeholder for the document body while MDX content loads.
+ * Use as a `<Loading fallback={<DocsPageSkeleton />}>` boundary inside `<DocsPage>`.
+ */
+export function DocsPageSkeleton(): JSX.Element {
+    const slots = useDocsSlots("docsPage", PAGE_SLOTS);
+
+    return (
+        <div class={slots().skeleton} aria-busy="true">
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                label="Loading document"
+                tokens={{ width: "45%", textHeight: "1.5rem" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "100%" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "92%" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "78%" }}
+            />
+            <Skeleton
+                shape="rectangle"
+                animation="shimmer"
+                tokens={{ width: "100%", height: "7rem" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "100%" }}
+            />
+            <Skeleton
+                shape="text"
+                animation="shimmer"
+                tokens={{ width: "68%" }}
+            />
+        </div>
+    );
 }
 
 export function DocsPage(props: DocsPageProps): JSX.Element {
@@ -97,51 +144,7 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                     </Show>
                 </header>
                 <Separator />
-                <div
-                    class={slots().prose}
-                    aria-busy={props.loading ? "true" : undefined}
-                >
-                    <Show when={props.loading} fallback={props.children}>
-                        <div class={slots().skeleton}>
-                            <Skeleton
-                                shape="text"
-                                animation="shimmer"
-                                label="Loading document"
-                                tokens={{ width: "45%", textHeight: "1.5rem" }}
-                            />
-                            <Skeleton
-                                shape="text"
-                                animation="shimmer"
-                                tokens={{ width: "100%" }}
-                            />
-                            <Skeleton
-                                shape="text"
-                                animation="shimmer"
-                                tokens={{ width: "92%" }}
-                            />
-                            <Skeleton
-                                shape="text"
-                                animation="shimmer"
-                                tokens={{ width: "78%" }}
-                            />
-                            <Skeleton
-                                shape="rectangle"
-                                animation="shimmer"
-                                tokens={{ width: "100%", height: "7rem" }}
-                            />
-                            <Skeleton
-                                shape="text"
-                                animation="shimmer"
-                                tokens={{ width: "100%" }}
-                            />
-                            <Skeleton
-                                shape="text"
-                                animation="shimmer"
-                                tokens={{ width: "68%" }}
-                            />
-                        </div>
-                    </Show>
-                </div>
+                <div class={slots().prose}>{props.children}</div>
                 <Show when={props.onFeedback}>
                     {(onFeedback) => (
                         <PageFeedback url={props.url} onSubmit={onFeedback()} />

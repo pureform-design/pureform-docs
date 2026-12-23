@@ -3,14 +3,32 @@ import {
     createDocsLoader,
     DocsLayout,
     DocsPage,
+    DocsPageSkeleton,
 } from "@pureform-docs/tanstack-router-solid";
 import type { JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
-import { createEffect, createSignal, Show } from "solid-js";
+import { createMemo, lazy, Loading, Show } from "solid-js";
 import { source } from "virtual:pureform-docs/source";
 
 interface MdxMod {
-    readonly default?: () => JSX.Element;
+    readonly default: () => JSX.Element;
+}
+
+const lazyPages = new Map<string, () => JSX.Element>();
+
+function getLazyPage(
+    slugs: readonly string[],
+): (() => JSX.Element) | undefined {
+    const key = slugs.join("/");
+    const cached = lazyPages.get(key);
+    if (cached) return cached;
+
+    const page = source.getPage(slugs);
+    if (!page) return undefined;
+
+    const Comp = lazy(() => page.load() as Promise<MdxMod>);
+    lazyPages.set(key, Comp);
+    return Comp;
 }
 
 const loadDocs = createDocsLoader(source, {
@@ -30,32 +48,10 @@ export const Route = createFileRoute("/docs/$")({
 
 function DocsCatchAllPage() {
     const data = Route.useLoaderData();
-    const [Content, setContent] = createSignal<(() => JSX.Element) | undefined>(
-        undefined,
-    );
-
-    let requestId = 0;
-
-    createEffect(
-        () => data()?.slugs,
-        (slugs) => {
-            const current = ++requestId;
-            if (!slugs) {
-                setContent(() => undefined);
-                return;
-            }
-            const page = source.getPage(slugs);
-            if (!page) {
-                setContent(() => undefined);
-                return;
-            }
-            void (page.load() as Promise<MdxMod>).then((mod) => {
-                if (current === requestId) {
-                    setContent(() => mod.default);
-                }
-            });
-        },
-    );
+    const Content = createMemo(() => {
+        const slugs = data()?.slugs;
+        return slugs ? getLazyPage(slugs) : undefined;
+    });
 
     return (
         <DocsLayout title="Pureform Docs">
@@ -63,11 +59,12 @@ function DocsCatchAllPage() {
                 title={data().page.data.title}
                 description={data().page.data.description}
                 toc={data().page.toc}
-                loading={!Content()}
             >
-                <Show when={Content()} keyed>
-                    {(Comp) => <Comp />}
-                </Show>
+                <Loading fallback={<DocsPageSkeleton />}>
+                    <Show when={Content()} keyed>
+                        {(Comp) => <Comp />}
+                    </Show>
+                </Loading>
             </DocsPage>
         </DocsLayout>
     );

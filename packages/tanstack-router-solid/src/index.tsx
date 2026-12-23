@@ -14,6 +14,7 @@ export * from "@pureform-docs/tanstack-router";
 export {
     DocsLayout,
     DocsPage,
+    DocsPageSkeleton,
     DocsProvider,
     useDocsContext,
     type SolidDocsLink,
