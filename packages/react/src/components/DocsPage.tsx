@@ -31,6 +31,67 @@ const PAGE_SLOTS = {
     skeleton: "pf-docs-page-skeleton",
 } as const;
 
+export interface DocsPageClassNames {
+    readonly root: string;
+    readonly article: string;
+    readonly header: string;
+    readonly title: string;
+    readonly description: string;
+    readonly meta: string;
+    readonly prose: string;
+    readonly skeleton: string;
+}
+
+export interface DocsPageSlotData {
+    readonly title: string;
+    readonly description: string | undefined;
+    readonly toc: readonly TocEntry[];
+    readonly full: boolean;
+    readonly readingTime: ReadingTime | undefined;
+    readonly formattedReadingTime: string | undefined;
+    readonly editOnGithubUrl: string | undefined;
+    readonly lastModified: string | undefined;
+    readonly url: string | undefined;
+    readonly onFeedback:
+        | ((payload: PageFeedbackPayload) => void | Promise<void>)
+        | undefined;
+    readonly llmActions: boolean | PageLlmActionsProps | undefined;
+    readonly classes: DocsPageClassNames;
+}
+
+type PartialPageSlotData = {
+    readonly [K in keyof DocsPageSlotData]?: DocsPageSlotData[K] | undefined;
+};
+
+export interface DocsPageHeaderSlotProps extends DocsPageSlotData {
+    readonly llmActionsNode: ReactNode;
+}
+
+export interface DocsPageProseSlotProps extends DocsPageSlotData {
+    readonly children?: ReactNode;
+}
+
+export interface DocsPageHeaderProps extends PartialPageSlotData {
+    readonly llmActionsNode?: ReactNode;
+}
+
+export interface DocsPageProseProps extends PartialPageSlotData {
+    readonly children?: ReactNode;
+}
+
+export interface DocsPageSlots {
+    readonly breadcrumbs?: ((props: DocsPageSlotData) => ReactNode) | undefined;
+    readonly header?:
+        | ((props: DocsPageHeaderSlotProps) => ReactNode)
+        | undefined;
+    readonly llmActions?: ((props: DocsPageSlotData) => ReactNode) | undefined;
+    readonly separator?: ((props: DocsPageSlotData) => ReactNode) | undefined;
+    readonly prose?: ((props: DocsPageProseSlotProps) => ReactNode) | undefined;
+    readonly feedback?: ((props: DocsPageSlotData) => ReactNode) | undefined;
+    readonly footer?: ((props: DocsPageSlotData) => ReactNode) | undefined;
+    readonly toc?: ((props: DocsPageSlotData) => ReactNode) | undefined;
+}
+
 export interface DocsPageProps {
     readonly title: string;
     readonly description?: string | undefined;
@@ -44,6 +105,7 @@ export interface DocsPageProps {
         | ((payload: PageFeedbackPayload) => void | Promise<void>)
         | undefined;
     readonly llmActions?: boolean | PageLlmActionsProps | undefined;
+    readonly slots?: DocsPageSlots | undefined;
     readonly children?: ReactNode;
 }
 
@@ -96,61 +158,159 @@ export function DocsPageSkeleton(): ReactNode {
     );
 }
 
+export function DocsPageHeader(props: DocsPageHeaderProps): ReactNode {
+    const classes = useDocsSlots("docsPage", PAGE_SLOTS);
+    const resolved = props.classes ?? classes;
+    const readingTimeText =
+        props.formattedReadingTime ??
+        (props.readingTime ? formatReadingTime(props.readingTime) : undefined);
+
+    return (
+        <header className={resolved.header}>
+            <Text as="h1" textStyle="headlineLarge" className={resolved.title}>
+                {props.title}
+            </Text>
+            {props.description ? (
+                <Text
+                    as="p"
+                    textStyle="bodyLarge"
+                    className={resolved.description}
+                >
+                    {props.description}
+                </Text>
+            ) : null}
+            {readingTimeText ? (
+                <div className={resolved.meta}>
+                    <LucideIcon icon={Clock} size={14} />
+                    <span>{readingTimeText}</span>
+                </div>
+            ) : null}
+            {props.llmActionsNode !== undefined ? (
+                props.llmActionsNode
+            ) : props.llmActions ? (
+                <PageLlmActions
+                    pageUrl={props.url}
+                    title={props.title}
+                    {...(typeof props.llmActions === "object"
+                        ? props.llmActions
+                        : {})}
+                />
+            ) : null}
+        </header>
+    );
+}
+
+export function DocsPageProse(props: DocsPageProseProps): ReactNode {
+    const classes = useDocsSlots("docsPage", PAGE_SLOTS);
+
+    return (
+        <div className={(props.classes ?? classes).prose}>{props.children}</div>
+    );
+}
+
 /**
  * Documentation article frame: breadcrumbs, title/description header, MDX body,
  * pagination footer, and optional right-rail Table of Contents.
  */
 export function DocsPage(props: DocsPageProps): ReactNode {
-    const slots = useDocsSlots("docsPage", PAGE_SLOTS);
+    const classes = useDocsSlots("docsPage", PAGE_SLOTS);
+    const formattedReadingTime = props.readingTime
+        ? formatReadingTime(props.readingTime)
+        : undefined;
+
+    const slotData: DocsPageSlotData = {
+        title: props.title,
+        description: props.description,
+        toc: props.toc ?? [],
+        full: Boolean(props.full),
+        readingTime: props.readingTime,
+        formattedReadingTime,
+        editOnGithubUrl: props.editOnGithubUrl,
+        lastModified: props.lastModified,
+        url: props.url,
+        onFeedback: props.onFeedback,
+        llmActions: props.llmActions,
+        classes,
+    };
+
+    const llmActionsNode = props.slots?.llmActions ? (
+        props.slots.llmActions(slotData)
+    ) : props.llmActions ? (
+        <PageLlmActions
+            pageUrl={props.url}
+            title={props.title}
+            {...(typeof props.llmActions === "object" ? props.llmActions : {})}
+        />
+    ) : null;
+
+    const headerProps: DocsPageHeaderSlotProps = {
+        ...slotData,
+        llmActionsNode,
+    };
+
+    const proseProps: DocsPageProseSlotProps = {
+        ...slotData,
+        children: props.children,
+    };
 
     return (
-        <div className={slots.root}>
-            <article className={slots.article}>
-                <Breadcrumbs />
-                <header className={slots.header}>
-                    <Text
-                        as="h1"
-                        textStyle="headlineLarge"
-                        className={slots.title}
-                    >
-                        {props.title}
-                    </Text>
-                    {props.description ? (
-                        <Text
-                            as="p"
-                            textStyle="bodyLarge"
-                            className={slots.description}
-                        >
-                            {props.description}
-                        </Text>
-                    ) : null}
-                    {props.readingTime ? (
-                        <div className={slots.meta}>
-                            <LucideIcon icon={Clock} size={14} />
-                            <span>{formatReadingTime(props.readingTime)}</span>
-                        </div>
-                    ) : null}
-                    {props.llmActions ? (
-                        <PageLlmActions
-                            pageUrl={props.url}
-                            title={props.title}
-                            {...(typeof props.llmActions === "object"
-                                ? props.llmActions
-                                : {})}
-                        />
-                    ) : null}
-                </header>
-                <Separator />
-                <div className={slots.prose}>{props.children}</div>
-                {props.onFeedback ? (
+        <div className={classes.root}>
+            <article className={classes.article}>
+                {props.slots?.breadcrumbs ? (
+                    props.slots.breadcrumbs(slotData)
+                ) : (
+                    <Breadcrumbs url={props.url} />
+                )}
+
+                {props.slots?.header ? (
+                    props.slots.header(headerProps)
+                ) : (
+                    <DocsPageHeader
+                        title={props.title}
+                        description={props.description}
+                        readingTime={props.readingTime}
+                        formattedReadingTime={formattedReadingTime}
+                        url={props.url}
+                        llmActions={props.llmActions}
+                        llmActionsNode={llmActionsNode}
+                        classes={classes}
+                    />
+                )}
+
+                {props.slots?.separator ? (
+                    props.slots.separator(slotData)
+                ) : (
+                    <Separator />
+                )}
+
+                {props.slots?.prose ? (
+                    props.slots.prose(proseProps)
+                ) : (
+                    <DocsPageProse classes={classes}>
+                        {props.children}
+                    </DocsPageProse>
+                )}
+
+                {props.slots?.feedback ? (
+                    props.slots.feedback(slotData)
+                ) : props.onFeedback ? (
                     <PageFeedback url={props.url} onSubmit={props.onFeedback} />
                 ) : null}
-                <DocsFooter
-                    editOnGithubUrl={props.editOnGithubUrl}
-                    lastModified={props.lastModified}
-                />
+
+                {props.slots?.footer ? (
+                    props.slots.footer(slotData)
+                ) : (
+                    <DocsFooter
+                        url={props.url}
+                        editOnGithubUrl={props.editOnGithubUrl}
+                        lastModified={props.lastModified}
+                    />
+                )}
             </article>
-            {!props.full && props.toc && props.toc.length > 0 ? (
+
+            {props.slots?.toc ? (
+                props.slots.toc(slotData)
+            ) : !props.full && props.toc && props.toc.length > 0 ? (
                 <Toc items={props.toc} />
             ) : null}
         </div>
