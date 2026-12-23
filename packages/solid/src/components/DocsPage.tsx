@@ -218,6 +218,7 @@ export function DocsPageHeader(props: DocsPageHeaderProps): JSX.Element {
                             <PageLlmActions
                                 pageUrl={props.url}
                                 title={props.title}
+                                githubUrl={props.editOnGithubUrl}
                                 {...extra()}
                             />
                         );
@@ -294,6 +295,7 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                         <PageLlmActions
                             pageUrl={props.url}
                             title={props.title}
+                            githubUrl={props.editOnGithubUrl}
                             {...extra()}
                         />
                     );

@@ -29,18 +29,69 @@ describe("LLM URL helpers", () => {
         ).toBe("https://docs.example.com/docs/getting-started.md");
     });
 
-    it("builds default ChatGPT and Claude provider links", () => {
-        const links = buildLlmProviderLinks({
+    it("builds default open links, omitting github when githubUrl is absent", () => {
+        const withoutGithub = buildLlmProviderLinks({
             markdownUrl: "https://docs.example.com/docs/intro.md",
             pageTitle: "Introduction",
         });
 
-        expect(links.map((l) => l.id)).toEqual(["chatgpt", "claude"]);
-        expect(links[0]?.href).toContain("https://chatgpt.com/?q=");
-        expect(decodeURIComponent(links[0]?.href ?? "")).toContain(
+        expect(withoutGithub.map((l) => l.id)).toEqual([
+            "markdown",
+            "scira",
+            "chatgpt",
+            "claude",
+            "cursor",
+        ]);
+        expect(withoutGithub[0]?.href).toBe(
             "https://docs.example.com/docs/intro.md",
         );
-        expect(links[1]?.href).toContain("https://claude.ai/new?q=");
+
+        const withGithub = buildLlmProviderLinks({
+            markdownUrl: "https://docs.example.com/docs/intro.md",
+            pageTitle: "Introduction",
+            githubUrl: "https://github.com/org/repo/blob/main/docs/intro.mdx",
+        });
+        expect(withGithub.map((l) => l.id)).toEqual([
+            "github",
+            "markdown",
+            "scira",
+            "chatgpt",
+            "claude",
+            "cursor",
+        ]);
+        expect(withGithub[0]?.href).toBe(
+            "https://github.com/org/repo/blob/main/docs/intro.mdx",
+        );
+        const chatgpt = withGithub.find((l) => l.id === "chatgpt");
+        expect(chatgpt?.href).toContain("https://chatgpt.com/?q=");
+        expect(decodeURIComponent(chatgpt?.href ?? "")).toContain(
+            "https://docs.example.com/docs/intro.md",
+        );
+        const claude = withGithub.find((l) => l.id === "claude");
+        expect(claude?.href).toContain("https://claude.ai/new?q=");
+    });
+
+    it("supports picking preset IDs and mixing custom provider presets", () => {
+        const links = buildLlmProviderLinks({
+            markdownUrl: "https://docs.example.com/docs/intro.md",
+            providers: [
+                "markdown",
+                "claude",
+                {
+                    id: "perplexity",
+                    label: "Open in Perplexity",
+                    buildUrl: ({ prompt }) =>
+                        `https://www.perplexity.ai/search?q=${encodeURIComponent(prompt)}`,
+                },
+            ],
+        });
+
+        expect(links.map((l) => l.id)).toEqual([
+            "markdown",
+            "claude",
+            "perplexity",
+        ]);
+        expect(links[2]?.href).toContain("https://www.perplexity.ai/search?q=");
     });
 });
 
