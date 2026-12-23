@@ -102,7 +102,13 @@ pureformDocs({
 
 - **`commit`** (`string | false`, default `git rev-parse HEAD`) — Pins source links to a commit SHA. Pass `false` to link to the configured branch instead.
 - **`editSource`** (`EditSourceConfig`, optional) — Overrides the provider/repo used for code citations. Defaults to `editSource`, falling back to the repository's `origin` git remote.
-- **`validate`** (`boolean | CodeCiteCheckOptions`, default `true`) — Validates `<CodeCite>` and `code:cite` references during `buildStart`. Supports `onInvalidCite: "warn" | "error" | "ignore"` (default `"warn"`), `checkPaths` (default `true`), `checkLines` (default `true`), `checkSymbols` (default `true`), `checkCommits` (default `false`), and `ignore?: (string | RegExp)[]`. Pass `false` to disable.
+- **`validate`** (`boolean | CodeCiteValidateOptions`, default `true`) — Validates `<CodeCite>` and `code:cite` references during `buildStart`. Supports `onInvalidCite: "warn" | "error" | "ignore"` (default `"warn"`), `checkPaths` (default `true`), `checkLines` (default `true`), `checkSymbols` (default `true`), `symbolMode: "ast" | "lexical"` (default `"ast"`, using bundled Tree-sitter WASM grammars for TS/TSX/JS, Python, Rust, Go, Java, C/C++, C#, PHP, Ruby, Bash, PowerShell, CSS, and INI with lexical fallback for unsupported extensions), `grammars?: Record<string, string>` (custom `.wasm` grammar paths by extension), `verifySymbol?: CodeCiteSymbolVerifier`, `checkCommits` (default `false`), and `ignore?: (string | RegExp)[]`. Pass `false` to disable.
+
+<CodeCite
+    path="packages/vite/src/code-cite-treesitter.ts"
+    symbol="createTreeSitterSymbolVerifier"
+    note="Multi-language Tree-sitter AST symbol verifier used by codeLinks.validate"
+/>
 
 ## Virtual modules (`@pureform-docs/vite/virtual`)
 

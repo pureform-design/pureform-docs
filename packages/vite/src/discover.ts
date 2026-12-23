@@ -22,6 +22,14 @@ import {
 
 import { getGitRepoContext } from "./git.js";
 
+export interface CodeCiteValidateOptions extends CodeCiteCheckOptions {
+    /**
+     * Custom or overriding Tree-sitter `.wasm` grammar paths keyed by file
+     * extension (e.g. `{ ".zig": "/abs/path/tree-sitter-zig.wasm" }`).
+     */
+    readonly grammars?: Readonly<Record<string, string>> | undefined;
+}
+
 export interface CodeLinksOptions {
     /**
      * Pin expanded `<CodeCite>` / `code:cite` URLs to a specific commit SHA.
@@ -39,7 +47,7 @@ export interface CodeLinksOptions {
      * Validate `<CodeCite>` and `code:cite` paths, line ranges, symbols, and
      * commits during `buildStart`. Defaults to `true` (`{ onInvalidCite: "warn" }`).
      */
-    readonly validate?: boolean | CodeCiteCheckOptions | undefined;
+    readonly validate?: boolean | CodeCiteValidateOptions | undefined;
 }
 
 export interface DiscoverDocsOptions {

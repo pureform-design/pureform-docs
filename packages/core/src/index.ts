@@ -67,6 +67,8 @@ export {
     type CodeCiteIssue,
     type CodeCiteIssueReason,
     type CodeCitePageInput,
+    type CodeCiteSymbolContext,
+    type CodeCiteSymbolVerifier,
     type ExtractedCodeCitation,
 } from "./code-cite-check.js";
 export {

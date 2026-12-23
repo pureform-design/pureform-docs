@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 
 import {
     buildAtomFeed,
@@ -11,13 +11,14 @@ import {
     createBuiltinSearchEngine,
     createDocsSource,
     estimateReadingTime,
+    extractCodeCitations,
     extractSearchDocument,
     formatBrokenLinks,
     formatCodeCiteIssues,
     normalizeBaseUrl,
     resolveOgImagePath,
     validateCodeCitations,
-    type CodeCiteCheckOptions,
+    type CodeCiteSymbolVerifier,
     type DocsConfig,
     type EditSourceConfig,
     type FeedConfig,
@@ -43,9 +44,11 @@ import {
     buildAutoIndexPages,
     VIRTUAL_AUTO_INDEX_PREFIX,
 } from "./auto-index.js";
+import { createTreeSitterSymbolVerifier } from "./code-cite-treesitter.js";
 import { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 import {
     discoverDocsFiles,
+    type CodeCiteValidateOptions,
     type CodeLinksOptions,
     type DiscoveredDocs,
     type DiscoveredPage,
@@ -142,7 +145,7 @@ interface ResolvedDocsSettings {
     readonly lastUpdated: false | Required<GitLastUpdatedOptions>;
     readonly editSource?: EditSourceConfig | undefined;
     readonly linkCheck: false | LinkCheckOptions;
-    readonly codeCiteCheck: false | CodeCiteCheckOptions;
+    readonly codeCiteCheck: false | CodeCiteValidateOptions;
     readonly sitemap: false | SitemapOptions;
     readonly feed: false | FeedConfig;
     readonly og: false | OgImageOptions;
@@ -304,6 +307,15 @@ export function pureformDocs(
     let settings: ResolvedDocsSettings | undefined;
     let cachedDiscovery: DiscoveredDocs | undefined;
     let cachedAutoIndexModules: ReadonlyMap<string, string> = new Map();
+    const codeCiteFileCache = new Map<
+        string,
+        {
+            readonly mtimeMs: number;
+            readonly size: number;
+            readonly content: string;
+        }
+    >();
+    const codeCiteCommitCache = new Map<string, boolean>();
 
     const resolveSettings = async (
         root: string,
@@ -396,7 +408,7 @@ export function pureformDocs(
                     };
 
         const rawCodeCiteCheck = options.codeLinks?.validate ?? true;
-        const codeCiteCheck: false | CodeCiteCheckOptions =
+        const codeCiteCheck: false | CodeCiteValidateOptions =
             rawCodeCiteCheck === false
                 ? false
                 : rawCodeCiteCheck === true
@@ -411,6 +423,15 @@ export function pureformDocs(
                             : {}),
                         ...(rawCodeCiteCheck.checkSymbols !== undefined
                             ? { checkSymbols: rawCodeCiteCheck.checkSymbols }
+                            : {}),
+                        ...(rawCodeCiteCheck.symbolMode !== undefined
+                            ? { symbolMode: rawCodeCiteCheck.symbolMode }
+                            : {}),
+                        ...(rawCodeCiteCheck.verifySymbol !== undefined
+                            ? { verifySymbol: rawCodeCiteCheck.verifySymbol }
+                            : {}),
+                        ...(rawCodeCiteCheck.grammars !== undefined
+                            ? { grammars: rawCodeCiteCheck.grammars }
                             : {}),
                         ...(rawCodeCiteCheck.checkCommits !== undefined
                             ? { checkCommits: rawCodeCiteCheck.checkCommits }
@@ -664,18 +685,51 @@ export function pureformDocs(
                 const rootDir =
                     discovered.repoRoot ?? viteConfig?.root ?? resolved.docsDir;
                 const resolvedRoot = resolve(rootDir);
+                const pageInputs = discovered.pages.flatMap((page) =>
+                    page.rawSource !== undefined
+                        ? [
+                              {
+                                  filePath: page.filePath,
+                                  pageRepoPath: page.pageRepoPath,
+                                  rawSource: page.rawSource,
+                              },
+                          ]
+                        : [],
+                );
+
+                let astVerifier: CodeCiteSymbolVerifier | undefined;
+                if (
+                    resolved.codeCiteCheck.checkSymbols !== false &&
+                    resolved.codeCiteCheck.symbolMode !== "lexical" &&
+                    !resolved.codeCiteCheck.verifySymbol
+                ) {
+                    const citedExts = new Set<string>();
+                    for (const page of pageInputs) {
+                        for (const cite of extractCodeCitations(
+                            page.rawSource,
+                            page.pageRepoPath,
+                        )) {
+                            if (
+                                cite.props.symbol?.trim() &&
+                                cite.canonicalPath
+                            ) {
+                                const ext = extname(cite.canonicalPath);
+                                if (ext) citedExts.add(ext);
+                            }
+                        }
+                    }
+                    if (citedExts.size > 0) {
+                        astVerifier = await createTreeSitterSymbolVerifier({
+                            extensions: Array.from(citedExts),
+                            ...(resolved.codeCiteCheck.grammars !== undefined
+                                ? { grammars: resolved.codeCiteCheck.grammars }
+                                : {}),
+                        });
+                    }
+                }
+
                 const issues = validateCodeCitations(
-                    discovered.pages.flatMap((page) =>
-                        page.rawSource !== undefined
-                            ? [
-                                  {
-                                      filePath: page.filePath,
-                                      pageRepoPath: page.pageRepoPath,
-                                      rawSource: page.rawSource,
-                                  },
-                              ]
-                            : [],
-                    ),
+                    pageInputs,
                     {
                         readFile(canonicalRepoPath) {
                             const fullPath = resolve(
@@ -689,17 +743,40 @@ export function pureformDocs(
                                 return undefined;
                             }
                             try {
-                                if (!statSync(fullPath).isFile()) {
+                                const stats = statSync(fullPath);
+                                if (!stats.isFile()) {
+                                    codeCiteFileCache.delete(fullPath);
                                     return undefined;
                                 }
-                                return readFileSync(fullPath, "utf8");
+                                const cached = codeCiteFileCache.get(fullPath);
+                                if (
+                                    cached &&
+                                    cached.mtimeMs === stats.mtimeMs &&
+                                    cached.size === stats.size
+                                ) {
+                                    return cached.content;
+                                }
+                                const content = readFileSync(fullPath, "utf8");
+                                codeCiteFileCache.set(fullPath, {
+                                    mtimeMs: stats.mtimeMs,
+                                    size: stats.size,
+                                    content,
+                                });
+                                return content;
                             } catch {
+                                codeCiteFileCache.delete(fullPath);
                                 return undefined;
                             }
                         },
                         verifyCommit(ref) {
-                            return verifyGitCommit(resolvedRoot, ref);
+                            const key = `${resolvedRoot}\0${ref}`;
+                            const cached = codeCiteCommitCache.get(key);
+                            if (cached !== undefined) return cached;
+                            const valid = verifyGitCommit(resolvedRoot, ref);
+                            codeCiteCommitCache.set(key, valid);
+                            return valid;
                         },
+                        ...(astVerifier ? { verifySymbol: astVerifier } : {}),
                     },
                     resolved.codeCiteCheck,
                 );

@@ -114,4 +114,33 @@ describe("code-cite-check", () => {
         );
         expect(issues).toHaveLength(0);
     });
+
+    it("supports custom verifySymbol with fallback to lexical and symbolMode override", () => {
+        const pages = [
+            {
+                filePath: "guide.mdx",
+                rawSource:
+                    '<CodeCite path="packages/core/src/source.ts" symbol="createDocsSource" />',
+            },
+        ];
+
+        // Custom verifier rejects symbol even though lexical would match
+        const rejected = validateCodeCitations(pages, mockReader, {
+            verifySymbol: () => false,
+        });
+        expect(rejected.map((i) => i.reason)).toEqual(["missing-symbol"]);
+
+        // symbolMode: "lexical" bypasses custom verifier
+        const lexicalBypass = validateCodeCitations(pages, mockReader, {
+            symbolMode: "lexical",
+            verifySymbol: () => false,
+        });
+        expect(lexicalBypass).toHaveLength(0);
+
+        // Returning undefined falls back to lexical check
+        const fallback = validateCodeCitations(pages, mockReader, {
+            verifySymbol: () => undefined,
+        });
+        expect(fallback).toHaveLength(0);
+    });
 });

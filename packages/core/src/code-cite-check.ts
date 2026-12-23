@@ -19,6 +19,28 @@ export interface CodeCiteIssue {
     readonly canonicalPath?: string | undefined;
 }
 
+export interface CodeCiteSymbolContext {
+    /** Canonical repo-relative path of the cited file (e.g. `packages/core/src/source.ts`). */
+    readonly canonicalPath: string;
+    /** Full UTF-8 contents of the cited file. */
+    readonly content: string;
+    /** Parsed breadcrumb segments split on `>` (e.g. `["MyClass", "myMethod"]`). */
+    readonly segments: readonly string[];
+    /** Optional 1-based inclusive line range cited on `<CodeCite>` (only when valid and in bounds). */
+    readonly lineRange?:
+        | { readonly start: number; readonly end: number }
+        | undefined;
+}
+
+/**
+ * Custom symbol verifier (for example AST-backed via Tree-sitter).
+ * Return `true` when valid, `false` when invalid, or `undefined` to fall back
+ * to the built-in lexical identifier check (e.g. for unsupported extensions).
+ */
+export type CodeCiteSymbolVerifier = (
+    ctx: CodeCiteSymbolContext,
+) => boolean | undefined;
+
 export interface CodeCiteCheckOptions {
     /**
      * How Vite handles invalid code citations at build time:
@@ -34,6 +56,14 @@ export interface CodeCiteCheckOptions {
     /** Verify that `symbol` (and `A > B` breadcrumbs) appear in the cited file / range. Defaults to `true`. */
     readonly checkSymbols?: boolean | undefined;
     /**
+     * Symbol verification strategy:
+     * - `"ast"` (default): use AST-backed `verifySymbol` when available, falling back to lexical for unsupported extensions
+     * - `"lexical"`: always use the lightweight identifier-boundary regex check
+     */
+    readonly symbolMode?: "ast" | "lexical" | undefined;
+    /** Optional custom symbol verifier overriding the default verifier when `symbolMode !== "lexical"`. */
+    readonly verifySymbol?: CodeCiteSymbolVerifier | undefined;
+    /**
      * Verify explicit `commit` overrides on `<CodeCite commit="..." />`.
      * Defaults to `false` (shallow clones may not contain arbitrary historical commits).
      */
@@ -47,6 +77,8 @@ export interface CodeCiteFileReader {
     readFile(canonicalRepoPath: string): string | undefined;
     /** Optional git ref/commit verifier used when `checkCommits: true`. */
     verifyCommit?(ref: string): boolean;
+    /** Optional default symbol verifier (for example Tree-sitter AST verification in Vite). */
+    verifySymbol?: CodeCiteSymbolVerifier | undefined;
 }
 
 export interface ExtractedCodeCitation {
@@ -245,16 +277,34 @@ export function validateCodeCitations(
     const checkLines = options.checkLines ?? true;
     const checkSymbols = options.checkSymbols ?? true;
     const checkCommits = options.checkCommits ?? false;
+    const symbolMode = options.symbolMode ?? "ast";
+    const symbolVerifier =
+        symbolMode === "lexical"
+            ? undefined
+            : (options.verifySymbol ?? reader.verifySymbol);
     const ignore = options.ignore;
 
     const issues: CodeCiteIssue[] = [];
     const fileCache = new Map<string, string | undefined>();
+    const fileLinesCache = new Map<string, readonly string[]>();
 
     const getFile = (canonicalPath: string): string | undefined => {
         if (fileCache.has(canonicalPath)) return fileCache.get(canonicalPath);
         const content = reader.readFile(canonicalPath);
         fileCache.set(canonicalPath, content);
         return content;
+    };
+
+    const getFileLines = (
+        canonicalPath: string,
+        content: string,
+    ): readonly string[] => {
+        let lines = fileLinesCache.get(canonicalPath);
+        if (!lines) {
+            lines = content.split(/\r?\n/);
+            fileLinesCache.set(canonicalPath, lines);
+        }
+        return lines;
     };
 
     for (const page of pages) {
@@ -341,7 +391,7 @@ export function validateCodeCitations(
                 continue;
             }
 
-            const fileLines = content.split(/\r?\n/);
+            const fileLines = getFileLines(canonicalPath, content);
             const totalLines = fileLines.length;
 
             if (checkLines && parsedRange) {
@@ -358,18 +408,52 @@ export function validateCodeCitations(
             }
 
             if (checkSymbols && props.symbol?.trim()) {
-                const segments = props.symbol
+                const rawSymbol = props.symbol.trim();
+                const segments = rawSymbol
                     .split(">")
                     .map((s) => s.trim())
                     .filter(Boolean);
 
-                const leafIndex = segments.length - 1;
-                const rangeSlice =
+                const inBoundsRange =
                     parsedRange && parsedRange.end <= totalLines
-                        ? fileLines
-                              .slice(parsedRange.start - 1, parsedRange.end)
-                              .join("\n")
+                        ? parsedRange
                         : undefined;
+
+                const verifierResult = symbolVerifier
+                    ? symbolVerifier({
+                          canonicalPath,
+                          content,
+                          segments,
+                          ...(inBoundsRange
+                              ? { lineRange: inBoundsRange }
+                              : {}),
+                      })
+                    : undefined;
+
+                if (verifierResult === true) {
+                    continue;
+                }
+
+                if (verifierResult === false) {
+                    issues.push({
+                        filePath: page.filePath,
+                        line,
+                        reason: "missing-symbol",
+                        message: inBoundsRange
+                            ? `Symbol "${rawSymbol}" was not found within lines ${rawLinesStr} of "${canonicalPath}".`
+                            : `Symbol "${rawSymbol}" was not found in "${canonicalPath}".`,
+                        citation: props,
+                        canonicalPath,
+                    });
+                    continue;
+                }
+
+                const leafIndex = segments.length - 1;
+                const rangeSlice = inBoundsRange
+                    ? fileLines
+                          .slice(inBoundsRange.start - 1, inBoundsRange.end)
+                          .join("\n")
+                    : undefined;
 
                 for (let i = 0; i < segments.length; i++) {
                     const seg = segments[i]!;
