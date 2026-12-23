@@ -242,34 +242,22 @@ export function HomeCodeShowcase(): JSX.Element {
     );
 }
 
-export function BrandMark(): JSX.Element {
+export function BrandMark(props: { readonly size?: number } = {}): JSX.Element {
+    const size = () => props.size ?? 26;
     return (
         <svg
-            width="26"
-            height="26"
-            viewBox="0 0 28 28"
+            width={size()}
+            height={size()}
+            viewBox="0 0 64 64"
             fill="none"
             aria-hidden="true"
         >
-            <rect
-                x="2"
-                y="2"
-                width="24"
-                height="24"
-                rx="7"
-                fill="currentColor"
-                fill-opacity="0.12"
-                stroke="currentColor"
-                stroke-width="1.75"
-            />
             <path
-                d="M9 19V9h5.2a3.3 3.3 0 0 1 0 6.6H9"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                fill="var(--colors-primary)"
+                d="M17 2H47A15 15 0 0 1 62 17V47A15 15 0 0 1 47 62H17A15 15 0 0 1 2 47V17A15 15 0 0 1 17 2ZM13.5 51V29.5C13.5 19.5 19 14.5 28.5 14.5H50.5C48.5 21.5 44.5 25 38.5 25H29C23.5 25 21.5 27.5 21.5 33V49.2C21.5 50.2 20.7 51 19.7 51H13.5ZM26.5 51V36.5C26.5 31 29.5 28.5 35 28.5H50.5C48.5 35.5 44.5 39 38.5 39H34.5C32.2 39 31 40.3 31 42.8V45.5C31 48.6 29.2 50.5 26.5 51Z"
             />
-            <circle cx="18.5" cy="18.5" r="2" fill="currentColor" />
         </svg>
     );
 }
