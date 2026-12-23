@@ -743,50 +743,118 @@ describe("@pureform-docs/solid", () => {
         });
     });
 
-    it("renders PageLlmActions on DocsPage, copies markdown, and links to LLM providers", async () => {
+    it("renders PageLlmActions on DocsPage, copies markdown, and opens configurable Open menu", async () => {
         const { source } = makeFixture();
         const adapter = createMemoryAdapter("/docs/guides/routing");
         const writeText = vi.fn<(text: string) => Promise<void>>(() =>
             Promise.resolve(),
         );
+        const openSpy = vi.fn<typeof window.open>(() => null);
+        const originalOpen = window.open;
+        Object.defineProperty(window, "open", {
+            value: openSpy,
+            writable: true,
+            configurable: true,
+        });
+        const customSelect = vi.fn<() => void>();
         Object.defineProperty(navigator, "clipboard", {
             value: { writeText },
             configurable: true,
         });
 
-        render(() => (
-            <PureformProvider registry={createTestRegistry()}>
-                <DocsProvider adapter={adapter} tree={source.getPageTree()}>
-                    <DocsPage
-                        title="Routing"
-                        url="/docs/guides/routing"
-                        llmActions={{
-                            markdown: "# Routing\n\nBody text.",
-                            siteUrl: "https://docs.example.com",
-                        }}
-                    >
-                        <p>Body</p>
-                    </DocsPage>
-                </DocsProvider>
-            </PureformProvider>
-        ));
+        try {
+            render(() => (
+                <PureformProvider registry={createTestRegistry()}>
+                    <DocsProvider adapter={adapter} tree={source.getPageTree()}>
+                        <DocsPage
+                            title="Routing"
+                            url="/docs/guides/routing"
+                            editOnGithubUrl="https://github.com/org/repo/blob/main/docs/guides/routing.mdx"
+                            llmActions={{
+                                markdown: "# Routing\n\nBody text.",
+                                siteUrl: "https://docs.example.com",
+                                items: [
+                                    {
+                                        id: "custom-action",
+                                        label: "Custom AI Action",
+                                        external: false,
+                                        onSelect: customSelect,
+                                    },
+                                ],
+                            }}
+                        >
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsProvider>
+                </PureformProvider>
+            ));
 
-        const chatgptLink = screen.getByRole("link", {
-            name: /Open in ChatGPT/i,
-        });
-        expect(chatgptLink.getAttribute("href")).toContain(
-            encodeURIComponent(
-                "https://docs.example.com/docs/guides/routing.md",
-            ),
-        );
+            fireEvent.click(
+                screen.getByRole("button", { name: "Copy Markdown" }),
+            );
+            await waitFor(() => {
+                expect(writeText).toHaveBeenCalledWith(
+                    "# Routing\n\nBody text.",
+                );
+            });
+            expect(
+                await screen.findByRole("button", { name: "Copied" }),
+            ).toBeTruthy();
 
-        fireEvent.click(screen.getByRole("button", { name: "Copy Markdown" }));
-        await waitFor(() => {
-            expect(writeText).toHaveBeenCalledWith("# Routing\n\nBody text.");
-        });
-        expect(
-            await screen.findByRole("button", { name: "Copied" }),
-        ).toBeTruthy();
+            const openTrigger = screen.getByRole("button", { name: "Open" });
+            const selectMenuItem = async (label: string) => {
+                fireEvent.click(openTrigger);
+                const item = await screen.findByRole("menuitem", {
+                    name: label,
+                });
+                fireEvent.pointerMove(item);
+                fireEvent.pointerUp(item);
+                fireEvent.click(item);
+            };
+
+            fireEvent.click(openTrigger);
+            expect(
+                await screen.findByRole("menuitem", { name: "Open in GitHub" }),
+            ).toBeTruthy();
+            expect(
+                screen.getByRole("menuitem", { name: "View as Markdown" }),
+            ).toBeTruthy();
+            expect(
+                screen.getByRole("menuitem", { name: "Open in Scira AI" }),
+            ).toBeTruthy();
+            expect(
+                screen.getByRole("menuitem", { name: "Open in Cursor" }),
+            ).toBeTruthy();
+
+            const chatgptItem = screen.getByRole("menuitem", {
+                name: "Open in ChatGPT",
+            });
+            fireEvent.pointerMove(chatgptItem);
+            fireEvent.pointerUp(chatgptItem);
+            fireEvent.click(chatgptItem);
+            await waitFor(() => {
+                expect(openSpy).toHaveBeenCalledWith(
+                    expect.stringContaining(
+                        encodeURIComponent(
+                            "https://docs.example.com/docs/guides/routing.md",
+                        ),
+                    ),
+                    "_blank",
+                    "noopener,noreferrer",
+                );
+            });
+
+            await selectMenuItem("Custom AI Action");
+            await waitFor(() => {
+                expect(customSelect).toHaveBeenCalledTimes(1);
+            });
+        } finally {
+            Object.defineProperty(window, "open", {
+                value: originalOpen,
+                writable: true,
+                configurable: true,
+            });
+        }
     });
 
     it("opens AskAiSheet from DocsLayout and streams answer with citations", async () => {

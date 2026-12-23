@@ -444,6 +444,7 @@ export {
     type CodeTabItem,
     type CodeTabsProps,
     type PageFeedbackProps,
+    type PageLlmActionItem,
     type PageLlmActionsProps,
     type SolidDocsLink,
     type SolidFrameworkAdapter,

@@ -142,17 +142,48 @@ export interface AskAiClient {
     }>;
 }
 
+export type BuiltinLlmProviderId =
+    | "github"
+    | "markdown"
+    | "scira"
+    | "chatgpt"
+    | "claude"
+    | "cursor";
+
+export type LlmProviderId = BuiltinLlmProviderId | (string & {});
+
+export interface LlmOpenContext {
+    /** Absolute or site-relative URL to the page's Markdown source. */
+    readonly markdownUrl: string;
+    /** Optional page title included in the default prompt. */
+    readonly pageTitle?: string | undefined;
+    /** Resolved prompt text sent to external AI providers. */
+    readonly prompt: string;
+    /** Optional GitHub source URL for the current page (e.g. `editOnGithubUrl`). */
+    readonly githubUrl?: string | undefined;
+}
+
 export interface LlmProviderLink {
     readonly id: string;
     readonly label: string;
     readonly href: string;
+    /** Optional icon identifier resolved by the UI (e.g. `"github"`, `"markdown"`, `"scira"`, `"chatgpt"`, `"claude"`, `"cursor"`). */
+    readonly icon?: string | undefined;
 }
 
 export interface LlmProviderPreset {
     readonly id: string;
     readonly label: string;
-    readonly buildUrl: (prompt: string, markdownUrl: string) => string;
+    /** Optional icon identifier resolved by the UI. Defaults to `id`. */
+    readonly icon?: string | undefined;
+    /**
+     * Build the target URL from page context.
+     * Return `undefined` to omit this option when unavailable (for example when `githubUrl` is not set).
+     */
+    readonly buildUrl: (context: LlmOpenContext) => string | undefined;
 }
+
+export type LlmProviderConfig = BuiltinLlmProviderId | LlmProviderPreset;
 
 export interface BuildLlmProviderLinksOptions {
     /** Absolute or site-relative URL to the page's Markdown source (e.g. `https://docs.example.com/docs/intro.md`). */
@@ -161,23 +192,67 @@ export interface BuildLlmProviderLinksOptions {
     readonly pageTitle?: string | undefined;
     /** Custom prompt text sent to external AI providers. */
     readonly prompt?: string | undefined;
-    /** Optional custom provider presets overriding the defaults (ChatGPT & Claude). */
-    readonly providers?: readonly LlmProviderPreset[] | undefined;
+    /** Optional GitHub URL for the current page (enables the `"github"` preset). */
+    readonly githubUrl?: string | undefined;
+    /**
+     * Ordered list of built-in provider IDs and/or custom provider presets.
+     * Defaults to `DEFAULT_LLM_PROVIDERS` (`github`, `markdown`, `scira`, `chatgpt`, `claude`, `cursor`).
+     */
+    readonly providers?: readonly LlmProviderConfig[] | undefined;
 }
 
-export const DEFAULT_LLM_PROVIDERS: readonly LlmProviderPreset[] = [
-    {
+export const LLM_PROVIDER_PRESETS: Readonly<
+    Record<BuiltinLlmProviderId, LlmProviderPreset>
+> = {
+    github: {
+        id: "github",
+        label: "Open in GitHub",
+        icon: "github",
+        buildUrl: ({ githubUrl }) => githubUrl || undefined,
+    },
+    markdown: {
+        id: "markdown",
+        label: "View as Markdown",
+        icon: "markdown",
+        buildUrl: ({ markdownUrl }) => markdownUrl || undefined,
+    },
+    scira: {
+        id: "scira",
+        label: "Open in Scira AI",
+        icon: "scira",
+        buildUrl: ({ prompt }) =>
+            `https://scira.ai/?q=${encodeURIComponent(prompt)}`,
+    },
+    chatgpt: {
         id: "chatgpt",
         label: "Open in ChatGPT",
-        buildUrl: (prompt) =>
+        icon: "chatgpt",
+        buildUrl: ({ prompt }) =>
             `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`,
     },
-    {
+    claude: {
         id: "claude",
         label: "Open in Claude",
-        buildUrl: (prompt) =>
+        icon: "claude",
+        buildUrl: ({ prompt }) =>
             `https://claude.ai/new?q=${encodeURIComponent(prompt)}`,
     },
+    cursor: {
+        id: "cursor",
+        label: "Open in Cursor",
+        icon: "cursor",
+        buildUrl: ({ prompt }) =>
+            `https://cursor.com/link/prompt?text=${encodeURIComponent(prompt)}`,
+    },
+};
+
+export const DEFAULT_LLM_PROVIDERS: readonly LlmProviderPreset[] = [
+    LLM_PROVIDER_PRESETS.github,
+    LLM_PROVIDER_PRESETS.markdown,
+    LLM_PROVIDER_PRESETS.scira,
+    LLM_PROVIDER_PRESETS.chatgpt,
+    LLM_PROVIDER_PRESETS.claude,
+    LLM_PROVIDER_PRESETS.cursor,
 ];
 
 /**
@@ -199,22 +274,40 @@ export function buildPageMarkdownUrl(
 }
 
 /**
- * Build external "Open in ChatGPT / Claude / ..." links pre-filled with a prompt referencing the page's Markdown URL.
+ * Build external "Open in GitHub / View as Markdown / Scira AI / ChatGPT / Claude / Cursor / ..."
+ * links from the page's Markdown URL and optional GitHub URL.
  */
 export function buildLlmProviderLinks(
     options: BuildLlmProviderLinksOptions,
 ): readonly LlmProviderLink[] {
-    const providers = options.providers ?? DEFAULT_LLM_PROVIDERS;
+    const configured = options.providers ?? DEFAULT_LLM_PROVIDERS;
     const titleHint = options.pageTitle ? ` ("${options.pageTitle}")` : "";
     const prompt =
         options.prompt ??
         `Read ${options.markdownUrl}${titleHint} and help me answer questions about it.`;
 
-    return providers.map((provider) => ({
-        id: provider.id,
-        label: provider.label,
-        href: provider.buildUrl(prompt, options.markdownUrl),
-    }));
+    const context: LlmOpenContext = {
+        markdownUrl: options.markdownUrl,
+        pageTitle: options.pageTitle,
+        prompt,
+        githubUrl: options.githubUrl,
+    };
+
+    const links: LlmProviderLink[] = [];
+    for (const entry of configured) {
+        const preset =
+            typeof entry === "string" ? LLM_PROVIDER_PRESETS[entry] : entry;
+        if (!preset) continue;
+        const href = preset.buildUrl(context);
+        if (!href) continue;
+        links.push({
+            id: preset.id,
+            label: preset.label,
+            href,
+            icon: preset.icon ?? preset.id,
+        });
+    }
+    return links;
 }
 
 /**

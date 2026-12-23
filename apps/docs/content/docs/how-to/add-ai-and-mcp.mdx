@@ -7,13 +7,14 @@ description: Enable page-level LLM actions, an optional Ask Docs AI drawer power
 
 ## 1. Enable Page LLM Actions
 
-Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongside **Open in ChatGPT** and **Open in Claude** deep links:
+Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongside an **Open** dropdown menu (**Open in GitHub**, **View as Markdown**, **Open in Scira AI**, **Open in ChatGPT**, **Open in Claude**, and **Open in Cursor**):
 
 ```tsx
 <DocsPage
     title={page.data.title}
     description={page.data.description}
     url={page.url}
+    editOnGithubUrl={page.editUrl}
     llmActions={{
         markdown: page.raw,
     }}
@@ -22,9 +23,36 @@ Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongsid
 </DocsPage>
 ```
 
-`PageLlmActions` automatically reads `siteUrl` from `<DocsProvider siteUrl={siteUrl}>` (which you can import directly from `virtual:pureform-docs/source`) and falls back to `window.location.origin` in the browser, so you don't need to repeat `siteUrl` per page.
+`DocsPage` automatically forwards `editOnGithubUrl` to `PageLlmActions` as `githubUrl` (omitting **Open in GitHub** when no URL is available). `PageLlmActions` also reads `siteUrl` from `<DocsProvider siteUrl={siteUrl}>` and falls back to `window.location.origin` in the browser.
 
-When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` automatically. You can also render `<PageLlmActions />` standalone or customize the external provider list via `providers`.
+When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` automatically. You can customize the **Open** menu by selecting or reordering built-in provider IDs, adding custom `LlmProviderPreset` entries, or appending custom `items` with icons and `onSelect` handlers:
+
+```tsx
+<PageLlmActions
+    markdown={page.raw}
+    openLabel="Open"
+    providers={[
+        "github",
+        "markdown",
+        "chatgpt",
+        "claude",
+        {
+            id: "perplexity",
+            label: "Open in Perplexity",
+            buildUrl: ({ prompt }) =>
+                `https://www.perplexity.ai/search?q=${encodeURIComponent(prompt)}`,
+        },
+    ]}
+    items={[
+        {
+            id: "copy-prompt",
+            label: "Copy AI Prompt",
+            external: false,
+            onSelect: () => navigator.clipboard.writeText(`Read ${page.url}.md`),
+        },
+    ]}
+/>
+```
 
 ## 2. Add Ask Docs AI chat
 

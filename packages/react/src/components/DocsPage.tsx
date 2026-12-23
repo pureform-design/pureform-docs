@@ -191,6 +191,7 @@ export function DocsPageHeader(props: DocsPageHeaderProps): ReactNode {
                 <PageLlmActions
                     pageUrl={props.url}
                     title={props.title}
+                    githubUrl={props.editOnGithubUrl}
                     {...(typeof props.llmActions === "object"
                         ? props.llmActions
                         : {})}
@@ -239,6 +240,7 @@ export function DocsPage(props: DocsPageProps): ReactNode {
         <PageLlmActions
             pageUrl={props.url}
             title={props.title}
+            githubUrl={props.editOnGithubUrl}
             {...(typeof props.llmActions === "object" ? props.llmActions : {})}
         />
     ) : null;

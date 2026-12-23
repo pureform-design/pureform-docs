@@ -106,6 +106,7 @@ export {
 } from "./components/PageFeedback.js";
 export {
     PageLlmActions,
+    type PageLlmActionItem,
     type PageLlmActionsProps,
 } from "./components/PageLlmActions.js";
 export { PageTreeView, type PageTreeViewProps } from "./components/PageTree.js";
