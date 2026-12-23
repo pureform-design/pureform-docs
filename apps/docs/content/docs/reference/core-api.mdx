@@ -79,8 +79,29 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 - **`resolveSourceFileUrl(path, lines?, config?, options?)`** — Builds a canonical repository source-file URL with host-specific line anchors and optional commit SHA pinning (`{ ref, isCommit }`).
 - **`parseGitRemoteUrl(remoteUrl)`** — Parses SSH or HTTPS git remote URLs into `EditSourceProviderOptions` (defaulting to `"github"`).
 - **`inferEditSourceProvider(url)`** — Infers a built-in provider ID from a URL hostname.
-- **`formatLlmCiteMarkdown(props, options?)`** — Formats an `<LlmCite>` citation (`path`, `line`, `lines`, `symbol`, `commit`, `href`, `label`, `note`) into Markdown for LLM outputs.
+- **`formatCodeCiteMarkdown(props, options?)`** — Formats a `<CodeCite>` citation (`path`, `line`, `lines`, `symbol`, `commit`, `href`, `label`, `note`) into Markdown.
 - **`normalizeCanonicalRepoPath(rawPath, pageRepoPath?)`** — Normalizes page-relative (`./`, `../`) or repo-relative paths into canonical POSIX repo paths.
-- **`createLlmMarkdownHandlers(options?)`** — Creates `@pureform-mdx/core/markdown` downgrade handlers for `<LlmOnly>` and `<LlmCite>`.
-- **`expandLlmDirectives(rawSource, options?)`** — Expands `{/* llm:cite ... */}`, `<!-- llm:cite ... -->`, `{/* llm:only ... */}`, and `<!-- llm:only ... -->` directives outside fenced code blocks.
-- **`stripLlmOnlyForToc(rawSource)`** — Strips `<LlmOnly>` and `<LlmCite>` blocks outside code fences before visible Table of Contents extraction.
+- **`createCodeCiteMarkdownHandlers(options?)`** — Creates `@pureform-mdx/core/markdown` downgrade handlers for `<CodeCite>` and `<LlmOnly>`.
+- **`expandCodeCiteDirectives(rawSource, options?)`** — Expands `{/* code:cite ... */}`, `<!-- code:cite ... -->`, `{/* llm:only ... */}`, and `<!-- llm:only ... -->` directives outside fenced code blocks.
+- **`stripCodeCiteForToc(rawSource)`** — Strips `<CodeCite>` and `<LlmOnly>` blocks outside code fences before visible Table of Contents extraction.
+- **`extractCodeCitations(rawSource, pageRepoPath?)`** — Extracts `<CodeCite>` JSX elements and `code:cite` comment directives outside fenced code blocks with 1-based line numbers.
+- **`validateCodeCitations(pages, reader, options?)`** — Validates cited file paths, line ranges, symbol breadcrumbs, and optional commit refs against repository files.
+- **`formatCodeCiteIssues(issues)`** — Formats validation issues into a multi-line build diagnostic report.
+
+<CodeCite
+    path="packages/core/src/code-cite-check.ts"
+    symbol="validateCodeCitations"
+    note="Configurable validator checking CodeCite paths, line ranges, symbols, and commits."
+/>
+
+<CodeCite
+    path="packages/core/src/edit-source.ts"
+    symbol="resolveEditSource"
+    note="Provider preset resolution and commit-pinned source file URL generation."
+/>
+
+<CodeCite
+    path="packages/core/src/code-cite.ts"
+    symbol="createCodeCiteMarkdownHandlers"
+    note="MDX-to-Markdown handlers and directive expansion for CodeCite and LlmOnly."
+/>

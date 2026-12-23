@@ -36,6 +36,16 @@ function runGit(args: readonly string[], cwd: string): string | undefined {
 }
 
 /**
+ * Verify that `ref` resolves to a valid commit object inside `repoRoot`.
+ */
+export function verifyGitCommit(repoRoot: string, ref: string): boolean {
+    return (
+        runGit(["rev-parse", "--verify", `${ref}^{commit}`], repoRoot) !==
+        undefined
+    );
+}
+
+/**
  * Inspect the git repository containing `docsDir` to obtain its root, docs
  * directory prefix, `HEAD` commit SHA, and inferred provider config from the
  * `origin` remote. Returns `undefined` outside a git repository.

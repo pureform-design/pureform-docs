@@ -82,3 +82,15 @@ Run `vite` and check:
 3. Excluded (`!slug`) pages do not appear in the sidebar or pagination.
 
 For every `meta.json` and frontmatter field, see [Configuration and schemas](/docs/reference/configuration).
+
+<CodeCite
+    path="packages/core/src/page-tree.ts"
+    symbol="buildPageTree"
+    note="Builds ordered sidebar page trees from discovered pages and meta.json files."
+/>
+
+<CodeCite
+    path="packages/core/src/nav.ts"
+    symbol="findBreadcrumbs"
+    note="Breadcrumb, neighbour pagination, and active URL navigation helpers."
+/>

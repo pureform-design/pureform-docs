@@ -62,12 +62,12 @@ export const handleLlms = createLlmsHandler(source, {
 export const handleMarkdown = createMarkdownPageHandler(source);
 ```
 
-## 3. Add hidden LLM-only code links and context
+## 3. Add hidden code citations and LLM-only context
 
-To point LLM readers directly to implementation source files (without cluttering the rendered web UI), use `<LlmCite>` and `<LlmOnly>` (pre-registered by `DocsProvider`, rendering `null` in the browser) or comment directives:
+To point Markdown and LLM readers directly to implementation source files (without cluttering the rendered web UI), use `<CodeCite>` and `<LlmOnly>` (pre-registered by `DocsProvider`, rendering `null` in the browser) or comment directives:
 
 ```mdx
-<LlmCite
+<CodeCite
     path="packages/core/src/source.ts"
     lines="10-45"
     symbol="createDocsSource"
@@ -82,9 +82,21 @@ Extra context emitted only in `.md`, `llms-full.txt`, and Copy Markdown.
 Or using comment directives (also works in plain `.md` files):
 
 ```markdown
-{/* llm:cite path="packages/core/src/source.ts" line="42" symbol="createDocsSource" */}
+{/* code:cite path="packages/core/src/source.ts" line="42" symbol="createDocsSource" */}
 <!-- llm:only Extra context for LLM readers. -->
 ```
+
+<CodeCite
+    path="packages/core/src/llms.ts"
+    symbol="buildLlmsTxt"
+    note="Builds llms.txt and llms-full.txt outputs from the docs source."
+/>
+
+<CodeCite
+    path="packages/vite/src/discover.ts"
+    symbol="discoverDocsFiles"
+    note="Runs build-time MDX-to-Markdown conversion with commit-pinned CodeCite expansion."
+/>
 
 During build-time Markdown extraction, `@pureform-docs/vite` automatically expands relative paths (`./`, `../`) to canonical repo-relative paths and pins URLs to the current git `HEAD` commit SHA using your `editSource` provider (or the repository's `origin` remote, defaulting to GitHub). Headings inside `<LlmOnly>` are stripped from the human-visible Table of Contents.
 

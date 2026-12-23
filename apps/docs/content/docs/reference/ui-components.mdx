@@ -36,7 +36,7 @@ Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResol
 - **`Breadcrumbs`** — Ancestor trail computed with `findBreadcrumbs()`. Props: `url?: string`, `slots?: BreadcrumbsSlots` (`item`, `separator`). Re-exports `BreadcrumbsItem`, `BreadcrumbsSeparator`.
 - **`Toc`** — Sticky heading list with `IntersectionObserver` scroll-spy highlighting. Props: `items: readonly TocEntry[]`, `title?: string` (default `"On this page"`), `slots?: TocSlots` (`header`, `progress`, `list`, `item`, `mobileTrigger`, `mobileSheet`). Re-exports `TocContent`, `TocHeader`, `TocProgress`, `TocList`, `TocMobileTrigger`, `TocMobileSheet`.
 - **`DocsFooter`** — Previous and Next pagination cards computed with `findNeighbour()`, plus optional `editSource` / `editUrl` / `editLabel` and `lastModified`. Props: `url?: string`, `editSource?: string | ResolvedEditSource`, `editUrl?: string`, `editLabel?: string`, `lastModified?: string`, `slots?: DocsFooterSlots` (`meta`, `editLink`, `lastModified`, `pagination`, `previous`, `next`). Re-exports `DocsFooterMeta`, `DocsFooterPagination`, `DocsFooterCard`.
-- **`LlmOnly` & `LlmCite`** — Hidden MDX components (automatically registered by `DocsProvider`) that render `null` in the browser UI while emitting Markdown context and source code citations in `.md`, `llms.txt`, `llms-full.txt`, and Copy Markdown output for LLM readers.
+- **`CodeCite` & `LlmOnly`** — Hidden MDX components (automatically registered by `DocsProvider`) that render `null` in the browser UI while emitting commit-pinned source code citations and extra Markdown context in `.md`, `llms.txt`, `llms-full.txt`, and Copy Markdown output.
 - **`SearchDialog`** — Modal dialog bound to `⌘K` / `Ctrl+K` with keyboard navigation, result selection, and command palette actions. Props: `placeholder?: string`, `actions?: readonly CommandAction[]`, `enableBuiltinActions?: boolean`, `slots?: SearchDialogSlots` (`loading`, `empty`, `hit`, `action`). Re-exports `SearchDialogLoading`, `SearchDialogEmpty`, `SearchDialogHitItem`, `SearchDialogActionItem`.
 - **`ThemeToggle`** — Menu cycling `"system"`, `"light"`, and `"dark"`, persisting to `localStorage` and toggling `document.documentElement` classes/`data-color-scheme`. Props: `storageKey?: string` (default `"pureform-docs-theme"`).
 - **`LocaleSelect`** — Native `<select>` switching between `ctx.languages`; renders nothing when fewer than 2 languages are configured. Props: `className?: string` (React).
@@ -208,3 +208,21 @@ Provides target-agnostic Pureform component specs for Panda CSS and CSS codegen 
 - **`tocWidth`** (`string`, default `"14rem"`) — Desktop table-of-contents column width.
 - **`headerHeight`** (`string`, default `"3.5rem"`) — Sticky header height and scroll offset.
 - **`maxWidth`** (`string`, default `"88rem"`) — Maximum width of the docs body container.
+
+<CodeCite
+    path="packages/solid/src/context.tsx"
+    symbol="DocsProvider"
+    note="Solid DocsProvider registering default MDX components including CodeCite, LlmOnly, CodeTabs, and TypeTable."
+/>
+
+<CodeCite
+    path="packages/react/src/context.tsx"
+    symbol="DocsProvider"
+    note="React DocsProvider registering default MDX components including CodeCite, LlmOnly, CodeTabs, and TypeTable."
+/>
+
+<CodeCite
+    path="packages/preset/src/index.ts"
+    symbol="docsComponents"
+    note="Pureform preset exporting all 9 docs component recipes."
+/>

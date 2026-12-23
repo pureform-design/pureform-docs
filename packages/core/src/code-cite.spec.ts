@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
-    expandLlmDirectives,
-    formatLlmCiteMarkdown,
+    expandCodeCiteDirectives,
+    formatCodeCiteMarkdown,
     normalizeCanonicalRepoPath,
-    stripLlmOnlyForToc,
-} from "./llm-cite.js";
+    stripCodeCiteForToc,
+} from "./code-cite.js";
 
-describe("llm-cite", () => {
+describe("code-cite", () => {
     it("formats block and inline citations with explicit or auto-resolved href", () => {
         expect(
-            formatLlmCiteMarkdown(
+            formatCodeCiteMarkdown(
                 {
                     path: "packages/core/src/source.ts",
                     lines: "120-165",
@@ -30,7 +30,7 @@ describe("llm-cite", () => {
         );
 
         expect(
-            formatLlmCiteMarkdown(
+            formatCodeCiteMarkdown(
                 {
                     path: "src/app.ts",
                     lines: 42,
@@ -40,23 +40,23 @@ describe("llm-cite", () => {
         ).toBe("`src/app.ts:42`");
     });
 
-    it("expands HTML and MDX llm:cite and llm:only comment directives outside code fences", () => {
+    it("expands HTML and MDX code:cite and llm:only comment directives outside code fences", () => {
         const input = [
             "# Guide",
             "",
-            '{/* llm:cite path="packages/core/src/ai.ts" lines="10-20" symbol="buildLlmProviderLinks" */}',
+            '{/* code:cite path="packages/core/src/ai.ts" lines="10-20" symbol="buildLlmProviderLinks" */}',
             "",
             "<!-- llm:only",
             "Internal note for LLM readers: prefer `editSource` over `editLink`.",
             "-->",
             "",
             "```mdx",
-            '{/* llm:cite path="example.ts" */}',
+            '{/* code:cite path="example.ts" */}',
             "<!-- llm:only stay untouched -->",
             "```",
         ].join("\n");
 
-        const output = expandLlmDirectives(input, {
+        const output = expandCodeCiteDirectives(input, {
             editSource: {
                 provider: "gitlab",
                 owner: "acme",
@@ -70,11 +70,11 @@ describe("llm-cite", () => {
         expect(output).toContain(
             "Internal note for LLM readers: prefer `editSource` over `editLink`.",
         );
-        expect(output).toContain('{/* llm:cite path="example.ts" */}');
+        expect(output).toContain('{/* code:cite path="example.ts" */}');
         expect(output).toContain("<!-- llm:only stay untouched -->");
     });
 
-    it("strips <LlmOnly> and <LlmCite> for visible TOC extraction without touching code fences", () => {
+    it("strips <LlmOnly> and <CodeCite> for visible TOC extraction without touching code fences", () => {
         const raw = [
             "## Visible Heading",
             "",
@@ -82,17 +82,17 @@ describe("llm-cite", () => {
             "## Hidden LLM Heading",
             "</LlmOnly>",
             "",
-            '<LlmCite path="src/index.ts" />',
+            '<CodeCite path="src/index.ts" />',
             "",
             "```mdx",
             "<LlmOnly>example</LlmOnly>",
             "```",
         ].join("\n");
 
-        const stripped = stripLlmOnlyForToc(raw);
+        const stripped = stripCodeCiteForToc(raw);
         expect(stripped).toContain("## Visible Heading");
         expect(stripped).not.toContain("## Hidden LLM Heading");
-        expect(stripped).not.toContain('<LlmCite path="src/index.ts" />');
+        expect(stripped).not.toContain('<CodeCite path="src/index.ts" />');
         expect(stripped).toContain("<LlmOnly>example</LlmOnly>");
     });
 
@@ -100,17 +100,17 @@ describe("llm-cite", () => {
         const sha = "deadbeef1234567890abcdef1234567890abcdef";
         expect(
             normalizeCanonicalRepoPath(
-                "../../../../../packages/core/src/llm-cite.ts",
+                "../../../../../packages/core/src/code-cite.ts",
                 "apps/docs/content/docs/how-to/add-ai.mdx",
             ),
-        ).toBe("packages/core/src/llm-cite.ts");
+        ).toBe("packages/core/src/code-cite.ts");
 
         expect(
-            formatLlmCiteMarkdown(
+            formatCodeCiteMarkdown(
                 {
-                    path: "../../../../../packages/core/src/llm-cite.ts",
+                    path: "../../../../../packages/core/src/code-cite.ts",
                     line: 42,
-                    symbol: "createLlmMarkdownHandlers > LlmCite",
+                    symbol: "createCodeCiteMarkdownHandlers > CodeCite",
                 },
                 {
                     editSource: {
@@ -122,7 +122,7 @@ describe("llm-cite", () => {
                 },
             ),
         ).toBe(
-            `> Source: [\`createLlmMarkdownHandlers > LlmCite\` (\`packages/core/src/llm-cite.ts:42\`)](https://github.com/pureform-design/pureform-docs/blob/${sha}/packages/core/src/llm-cite.ts#L42)`,
+            `> Source: [\`createCodeCiteMarkdownHandlers > CodeCite\` (\`packages/core/src/code-cite.ts:42\`)](https://github.com/pureform-design/pureform-docs/blob/${sha}/packages/core/src/code-cite.ts#L42)`,
         );
     });
 });

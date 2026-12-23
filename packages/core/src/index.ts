@@ -59,15 +59,26 @@ export {
     type ResolveSourceFileUrlOptions,
 } from "./edit-source.js";
 export {
-    createLlmMarkdownHandlers,
-    expandLlmDirectives,
-    formatLlmCiteMarkdown,
+    extractCodeCitations,
+    formatCodeCiteIssues,
+    validateCodeCitations,
+    type CodeCiteCheckOptions,
+    type CodeCiteFileReader,
+    type CodeCiteIssue,
+    type CodeCiteIssueReason,
+    type CodeCitePageInput,
+    type ExtractedCodeCitation,
+} from "./code-cite-check.js";
+export {
+    createCodeCiteMarkdownHandlers,
+    expandCodeCiteDirectives,
+    formatCodeCiteMarkdown,
     normalizeCanonicalRepoPath,
-    stripLlmOnlyForToc,
-    type LlmCiteFormatOptions,
-    type LlmCiteProps,
+    stripCodeCiteForToc,
+    type CodeCiteFormatOptions,
+    type CodeCiteProps,
     type MdxDowngradeHandler,
-} from "./llm-cite.js";
+} from "./code-cite.js";
 export {
     buildAtomFeed,
     buildRssFeed,

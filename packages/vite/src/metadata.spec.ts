@@ -92,7 +92,7 @@ describe("pureformDocs build-time metadata & link check", () => {
                 "",
                 Array.from({ length: 250 }, () => "hello").join(" "),
                 "",
-                '<LlmCite path="packages/core/src/source.ts" lines="10-20" symbol="createDocsSource" note="Core entry." />',
+                '<CodeCite path="packages/core/src/source.ts" lines="10-20" symbol="createDocsSource" note="Core entry." />',
                 "",
                 "<LlmOnly>",
                 "## Hidden LLM Notes",
@@ -191,5 +191,75 @@ describe("pureformDocs build-time metadata & link check", () => {
 
         expect(errorSpy).toHaveBeenCalledTimes(1);
         expect(errorSpy.mock.calls[0]?.[0]).toContain("missing page");
+    });
+
+    it("validates <CodeCite> paths, line ranges, and symbols in buildStart", async () => {
+        const dir = createTempDocsDir();
+        writeFileSync(
+            join(dir, "sample.ts"),
+            "export function validFn() {\n    return 1;\n}\n",
+        );
+        writeFileSync(
+            join(dir, "index.mdx"),
+            [
+                "---",
+                "title: Cite Validation",
+                "---",
+                "",
+                '<CodeCite path="sample.ts" lines="1-3" symbol="validFn" />',
+                '<CodeCite path="missing.ts" />',
+                '<CodeCite path="sample.ts" lines="1-99" symbol="unknownSym" />',
+            ].join("\n"),
+        );
+
+        const warnSpy = vi.fn<(msg: string) => void>();
+        const errorSpy = vi.fn<(msg: string) => void>();
+        const runBuildStart = async (plugin: Plugin) => {
+            const hook = plugin.buildStart as unknown as (this: {
+                warn: typeof warnSpy;
+                error: typeof errorSpy;
+            }) => Promise<void>;
+            await hook.call({ warn: warnSpy, error: errorSpy });
+        };
+
+        const warnPlugin = getDocsPlugin({
+            dir,
+            baseUrl: "/docs",
+            linkCheck: false,
+            codeLinks: {
+                validate: { onInvalidCite: "warn" },
+            },
+        });
+        await (
+            warnPlugin.configResolved as (c: ResolvedConfig) => Promise<void>
+        )({ root: dir } as ResolvedConfig);
+        await runBuildStart(warnPlugin);
+
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        expect(warnSpy.mock.calls[0]?.[0]).toContain("missing.ts");
+        expect(warnSpy.mock.calls[0]?.[0]).toContain("line-out-of-range");
+        expect(warnSpy.mock.calls[0]?.[0]).toContain("missing-symbol");
+        expect(errorSpy).not.toHaveBeenCalled();
+
+        const errorPlugin = getDocsPlugin({
+            dir,
+            baseUrl: "/docs",
+            linkCheck: false,
+            codeLinks: {
+                validate: {
+                    onInvalidCite: "error",
+                    checkSymbols: false,
+                    checkLines: false,
+                },
+            },
+        });
+        await (
+            errorPlugin.configResolved as (c: ResolvedConfig) => Promise<void>
+        )({ root: dir } as ResolvedConfig);
+        await runBuildStart(errorPlugin);
+
+        expect(errorSpy).toHaveBeenCalledTimes(1);
+        expect(errorSpy.mock.calls[0]?.[0]).toContain("missing.ts");
+        expect(errorSpy.mock.calls[0]?.[0]).not.toContain("missing-symbol");
     });
 });

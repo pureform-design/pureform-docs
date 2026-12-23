@@ -48,7 +48,7 @@ export interface EditSourceProviderPreset {
     readonly icon?: string | undefined;
     /** Build the edit URL for a docs page. */
     readonly buildUrl: (context: EditSourceContext) => string | undefined;
-    /** Optional builder for viewing a repository source file (used by `<LlmCite>`). */
+    /** Optional builder for viewing a repository source file (used by `<CodeCite>`). */
     readonly buildSourceFileUrl?:
         | ((context: EditSourceFileContext) => string | undefined)
         | undefined;
@@ -75,7 +75,7 @@ export interface EditSourceProviderOptions {
     readonly repo?: string | undefined;
     /** Branch, tag, or commit ref (defaults to `"main"`). */
     readonly branch?: string | undefined;
-    /** Optional commit SHA for canonical source-file links (overrides `branch` in `<LlmCite>`). */
+    /** Optional commit SHA for canonical source-file links (overrides `branch` in `<CodeCite>`). */
     readonly commit?: string | undefined;
     /** Directory prefix inside the repository where docs live, e.g. `"apps/docs/content/docs"`. */
     readonly dir?: string | undefined;
@@ -620,7 +620,7 @@ export interface ResolveSourceFileUrlOptions {
 }
 
 /**
- * Resolve a canonical repository source file URL (for `<LlmCite path="..." lines="..." />`)
+ * Resolve a canonical repository source file URL (for `<CodeCite path="..." lines="..." />`)
  * using the configured `EditSourceConfig` (provider object or recognizable edit base URL)
  * and optional commit SHA pinning.
  */

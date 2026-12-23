@@ -31,6 +31,11 @@ export default defineConfig({
             linkCheck: {
                 onBrokenLinks: "error",
             },
+            codeLinks: {
+                validate: {
+                    onInvalidCite: "error",
+                },
+            },
             sitemap: true,
             feed: true,
             og: {

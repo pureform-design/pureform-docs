@@ -27,8 +27,8 @@ import {
     createBrowserAdapter,
     type SolidFrameworkAdapter,
 } from "./adapters.js";
+import { CodeCite, LlmOnly } from "./components/CodeCite.js";
 import { CodeTabs } from "./components/CodeTabs.js";
-import { LlmCite, LlmOnly } from "./components/LlmOnly.js";
 import { TypeTable } from "./components/TypeTable.js";
 
 export type IconResolver = (name: string) => JSX.Element;
@@ -189,8 +189,8 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
     const components: MDXComponents = {
         ...createMdxComponents({ linkComponent: MdxLink }),
         ...docsComponents,
+        CodeCite,
         CodeTabs,
-        LlmCite,
         LlmOnly,
         TypeTable,
         ...props.mdxComponents,

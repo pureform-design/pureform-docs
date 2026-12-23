@@ -2,9 +2,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import {
-    createLlmMarkdownHandlers,
-    expandLlmDirectives,
-    stripLlmOnlyForToc,
+    createCodeCiteMarkdownHandlers,
+    expandCodeCiteDirectives,
+    stripCodeCiteForToc,
+    type CodeCiteCheckOptions,
     type EditSourceConfig,
     type ReadingTime,
     type ResolvedEditSource,
@@ -23,7 +24,7 @@ import { getGitRepoContext } from "./git.js";
 
 export interface CodeLinksOptions {
     /**
-     * Pin expanded `<LlmCite>` / `llm:cite` URLs to a specific commit SHA.
+     * Pin expanded `<CodeCite>` / `code:cite` URLs to a specific commit SHA.
      * Defaults to the current git `HEAD` commit SHA; pass `false` to use the
      * configured `branch` instead of pinning to a commit.
      */
@@ -34,6 +35,11 @@ export interface CodeLinksOptions {
      * remote (with GitHub as default provider).
      */
     readonly editSource?: EditSourceConfig | undefined;
+    /**
+     * Validate `<CodeCite>` and `code:cite` paths, line ranges, symbols, and
+     * commits during `buildStart`. Defaults to `true` (`{ onInvalidCite: "warn" }`).
+     */
+    readonly validate?: boolean | CodeCiteCheckOptions | undefined;
 }
 
 export interface DiscoverDocsOptions {
@@ -42,9 +48,9 @@ export interface DiscoverDocsOptions {
      * disable rewriting (`false`), or supply a custom `MdxHrefRewriter`.
      */
     readonly rewriteLinksToMd?: boolean | MdxHrefRewriter | undefined;
-    /** Optional edit source config used to auto-resolve `<LlmCite path="..." />` URLs. */
+    /** Optional edit source config used to auto-resolve `<CodeCite path="..." />` URLs. */
     readonly editSource?: EditSourceConfig | undefined;
-    /** Options for hidden LLM code link expansion (`<LlmCite>`, `{/* llm:cite *\/}`). */
+    /** Options for hidden code link expansion (`<CodeCite>`, `{/* code:cite *\/}`). */
     readonly codeLinks?: CodeLinksOptions | undefined;
 }
 
@@ -52,6 +58,10 @@ export interface DiscoveredPage {
     readonly absolutePath: string;
     /** POSIX relative path from docs root, e.g. `"guides/routing.mdx"`. */
     readonly filePath: string;
+    /** Repo-relative POSIX path, e.g. `"apps/docs/content/docs/guides/routing.mdx"`. */
+    readonly pageRepoPath?: string | undefined;
+    /** Raw MDX/Markdown source used for build-time `<CodeCite>` validation. */
+    readonly rawSource?: string | undefined;
     readonly frontmatter: Readonly<Record<string, unknown>>;
     readonly toc: readonly TocEntry[];
     readonly markdown: string;
@@ -71,6 +81,7 @@ export interface DiscoveredMeta {
 export interface DiscoveredDocs {
     readonly pages: readonly DiscoveredPage[];
     readonly metas: readonly DiscoveredMeta[];
+    readonly repoRoot?: string | undefined;
 }
 
 const HEADING_RE = /^(#{2,6})\s+(.+?)\s*#*$/;
@@ -162,29 +173,38 @@ export function discoverDocsFiles(
         if (/\.(mdx|md)$/i.test(rel)) {
             const raw = readFileSync(absolutePath, "utf8");
             const pageRepoPath = docsPrefix ? `${docsPrefix}/${rel}` : rel;
-            const llmCiteOptions = {
+            const codeCiteOptions = {
                 editSource: citeEditSource,
                 commit: citeCommit,
                 pageRepoPath,
             };
-            const llmHandlers = createLlmMarkdownHandlers(
-                llmCiteOptions,
+            const codeCiteHandlers = createCodeCiteMarkdownHandlers(
+                codeCiteOptions,
             ) as unknown as Record<string, MdxDowngradeHandler>;
-            const expandedForLlm = expandLlmDirectives(raw, llmCiteOptions);
-            const { frontmatter, markdown } = mdxToMarkdown(expandedForLlm, {
-                ...(options.rewriteLinksToMd !== undefined
-                    ? { rewriteLinksToMd: options.rewriteLinksToMd }
-                    : {}),
-                handlers: llmHandlers,
-            });
+            const expandedForMarkdown = expandCodeCiteDirectives(
+                raw,
+                codeCiteOptions,
+            );
+            const { frontmatter, markdown } = mdxToMarkdown(
+                expandedForMarkdown,
+                {
+                    ...(options.rewriteLinksToMd !== undefined
+                        ? { rewriteLinksToMd: options.rewriteLinksToMd }
+                        : {}),
+                    handlers: codeCiteHandlers,
+                },
+            );
             const visibleMarkdown =
-                expandedForLlm === raw && !/<Llm(?:Only|Cite)\b/.test(raw)
+                expandedForMarkdown === raw &&
+                !/<(?:LlmOnly|CodeCite)\b/.test(raw)
                     ? markdown
-                    : mdxToMarkdown(stripLlmOnlyForToc(raw)).markdown;
+                    : mdxToMarkdown(stripCodeCiteForToc(raw)).markdown;
             const toc = extractTocFromMarkdown(visibleMarkdown);
             pages.push({
                 absolutePath,
                 filePath: rel,
+                pageRepoPath,
+                rawSource: raw,
                 frontmatter,
                 toc,
                 markdown,
@@ -192,5 +212,9 @@ export function discoverDocsFiles(
         }
     }
 
-    return { pages, metas };
+    return {
+        pages,
+        metas,
+        ...(gitRepo?.repoRoot ? { repoRoot: gitRepo.repoRoot } : {}),
+    };
 }

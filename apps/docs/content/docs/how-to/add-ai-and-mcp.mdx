@@ -54,14 +54,14 @@ When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` autom
 />
 ```
 
-## Hidden LLM-only code links & citations
+## Hidden code citations (`<CodeCite>`) & LLM-only notes
 
-Use `<LlmCite>` and `<LlmOnly>` (pre-registered in `DocsProvider`) or comment directives to give LLM readers direct source pointers (file path, line number / range, and symbol breadcrumb) that are **completely hidden in the rendered web UI** (`null`) but **expanded into canonical, commit-pinned Markdown links** in `.md`, `llms-full.txt`, and Copy Markdown.
+Use `<CodeCite>` and `<LlmOnly>` (pre-registered in `DocsProvider`) or comment directives to attach direct source-code pointers (file path, line number / range, and symbol breadcrumb) that are **completely hidden in the rendered web UI** (`null`) but **expanded into canonical, commit-pinned Markdown links** in `.md`, `llms-full.txt`, and Copy Markdown.
 
 At build time, the Vite plugin automatically detects the repository's `HEAD` commit SHA and `origin` remote (defaulting to GitHub when `provider` is omitted, or using `editSource` / `codeLinks` when configured) and normalizes relative paths (`./`, `../`) into canonical repo-relative paths pinned to the commit.
 
 ```mdx
-<LlmCite
+<CodeCite
     path="packages/core/src/edit-source.ts"
     lines="1-40"
     symbol="EDIT_SOURCE_PROVIDERS > resolveEditSource"
@@ -76,14 +76,26 @@ Implementation detail: `codeLinks.commit` defaults to `git rev-parse HEAD` (pass
 For plain `.md` files or comment-style authoring in MDX, use directive comments (invisible in HTML, expanded only in emitted Markdown):
 
 ```markdown
-{/* llm:cite path="packages/core/src/llm-cite.ts" line="42" symbol="formatLlmCiteMarkdown" */}
+{/* code:cite path="packages/core/src/code-cite.ts" line="42" symbol="formatCodeCiteMarkdown" */}
 <!-- llm:only Extra context visible only in Markdown for LLM readers. -->
 ```
 
-<LlmCite
-    path="packages/core/src/llm-cite.ts"
-    symbol="createLlmMarkdownHandlers"
-    note="Handles LlmOnly and LlmCite during mdxToMarkdown compilation."
+<CodeCite
+    path="packages/core/src/code-cite.ts"
+    symbol="createCodeCiteMarkdownHandlers"
+    note="Handles CodeCite and LlmOnly during mdxToMarkdown compilation."
+/>
+
+<CodeCite
+    path="packages/ai/src/handler.ts"
+    symbol="createDocsAiHandler"
+    note="Server-side Ask Docs AI streaming SSE endpoint."
+/>
+
+<CodeCite
+    path="packages/ai/src/mcp.ts"
+    symbol="createDocsMcpHandler"
+    note="Streamable HTTP JSON-RPC 2.0 MCP endpoint exposing list_docs, search_docs, and get_doc_page."
 />
 
 ## 2. Add Ask Docs AI chat

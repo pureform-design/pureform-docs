@@ -24,6 +24,7 @@ import {
     AskAiSheet,
     Breadcrumbs,
     BreadcrumbsItem,
+    CodeCite,
     CodeTabs,
     createMemoryAdapter,
     DocsFooter,
@@ -38,7 +39,6 @@ import {
     DocsPageProse,
     DocsPageSkeleton,
     DocsProvider,
-    LlmCite,
     LlmOnly,
     MarkdownContent,
     SearchDialog,
@@ -528,7 +528,7 @@ describe("@pureform-docs/solid", () => {
                             <LlmOnly>
                                 <p>Hidden LLM note</p>
                             </LlmOnly>
-                            <LlmCite
+                            <CodeCite
                                 path="packages/core/src/source.ts"
                                 lines="10-20"
                                 symbol="createDocsSource"

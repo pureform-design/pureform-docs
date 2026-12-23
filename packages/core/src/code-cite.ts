@@ -1,7 +1,7 @@
 import type { EditSourceConfig } from "./edit-source.js";
 import { resolveSourceFileUrl } from "./edit-source.js";
 
-export interface LlmCiteProps {
+export interface CodeCiteProps {
     /** Repository-relative or page-relative source file path, e.g. `"packages/core/src/source.ts"`. */
     readonly path?: string | undefined;
     /** Optional single line number, e.g. `42` or `"42"`. */
@@ -16,11 +16,11 @@ export interface LlmCiteProps {
     readonly href?: string | undefined;
     /** Optional custom display label overriding the default `symbol` / `path` formatting. */
     readonly label?: string | undefined;
-    /** Optional note or context shown alongside the citation for LLM readers. */
+    /** Optional note or context shown alongside the citation in emitted Markdown. */
     readonly note?: string | undefined;
 }
 
-export interface LlmCiteFormatOptions {
+export interface CodeCiteFormatOptions {
     readonly editSource?: EditSourceConfig | undefined;
     /** Build-time git commit SHA (e.g. from `git rev-parse HEAD`) for canonical permalink URLs. */
     readonly commit?: string | undefined;
@@ -74,11 +74,11 @@ function normalizeLines(
 }
 
 /**
- * Format an `<LlmCite>` reference into clean Markdown for LLM readers.
+ * Format a `<CodeCite>` reference into clean Markdown for machine and LLM readers.
  */
-export function formatLlmCiteMarkdown(
-    props: LlmCiteProps,
-    options: LlmCiteFormatOptions = {},
+export function formatCodeCiteMarkdown(
+    props: CodeCiteProps,
+    options: CodeCiteFormatOptions = {},
 ): string {
     const rawPath = props.path?.trim();
     const path = rawPath
@@ -153,8 +153,8 @@ export type MdxDowngradeHandler = (
 ) => unknown[];
 
 function buildCiteMdastNodes(
-    props: LlmCiteProps,
-    options: LlmCiteFormatOptions,
+    props: CodeCiteProps,
+    options: CodeCiteFormatOptions,
 ): unknown[] {
     const rawPath = props.path?.trim();
     const path = rawPath
@@ -240,9 +240,9 @@ function buildCiteMdastNodes(
 }
 
 /**
- * Create `@pureform-mdx/core/markdown` downgrade handlers for `<LlmOnly>` and `<LlmCite>`.
+ * Create `@pureform-mdx/core/markdown` downgrade handlers for `<CodeCite>` and `<LlmOnly>`.
  */
-export function createLlmMarkdownHandlers(
+export function createCodeCiteMarkdownHandlers(
     options: {
         readonly editSource?: EditSourceConfig | undefined;
         readonly commit?: string | undefined;
@@ -256,14 +256,14 @@ export function createLlmMarkdownHandlers(
                 ? ctx.ensureFlow(children)
                 : children;
         },
-        LlmCite: (node, ctx) => {
+        CodeCite: (node, ctx) => {
             const rawLines =
                 ctx.getAttr(node, "lines") ?? ctx.getNumberAttr(node, "lines");
             const rawLine =
                 ctx.getAttr(node, "line") ?? ctx.getNumberAttr(node, "line");
             const noteAttr = ctx.getAttr(node, "note");
             const childrenText = ctx.text(node.children);
-            const props: LlmCiteProps = {
+            const props: CodeCiteProps = {
                 path: ctx.getAttr(node, "path"),
                 line: rawLine,
                 lines: rawLines,
@@ -286,7 +286,7 @@ export function createLlmMarkdownHandlers(
 
 const ATTR_RE = /([a-zA-Z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))/g;
 
-function parseDirectiveAttrs(raw: string): LlmCiteProps {
+function parseDirectiveAttrs(raw: string): CodeCiteProps {
     const map: Record<string, string> = {};
     for (const match of raw.matchAll(ATTR_RE)) {
         const key = match[1];
@@ -308,7 +308,7 @@ function parseDirectiveAttrs(raw: string): LlmCiteProps {
 }
 
 const CITE_DIRECTIVE_RE =
-    /(?:<!--\s*llm:cite\b([\s\S]*?)-->|\{\/\*\s*llm:cite\b([\s\S]*?)\*\/\})/g;
+    /(?:<!--\s*code:cite\b([\s\S]*?)-->|\{\/\*\s*code:cite\b([\s\S]*?)\*\/\})/g;
 
 const ONLY_DIRECTIVE_RE =
     /(?:<!--\s*llm:only\b([\s\S]*?)-->|\{\/\*\s*llm:only\b([\s\S]*?)\*\/\})/g;
@@ -361,16 +361,16 @@ function transformOutsideFences(
 }
 
 /**
- * Expand hidden LLM-only comment directives in raw MDX/Markdown source into
- * standard Markdown for LLM outputs (`.md`, `llms.txt`, `llms-full.txt`).
+ * Expand hidden code-citation and LLM-only comment directives in raw MDX/Markdown
+ * source into standard Markdown for emitted outputs (`.md`, `llms.txt`, `llms-full.txt`).
  *
  * Supported syntaxes (invisible in rendered HTML/MDX):
- * - `{/* llm:cite path="..." lines="10-20" symbol="foo" href="..." note="..." *\/}`
- * - `<!-- llm:cite path="..." lines="10-20" symbol="foo" href="..." note="..." -->`
+ * - `{/* code:cite path="..." lines="10-20" symbol="foo" href="..." note="..." *\/}`
+ * - `<!-- code:cite path="..." lines="10-20" symbol="foo" href="..." note="..." -->`
  * - `{/* llm:only ... *\/}`
  * - `<!-- llm:only ... -->`
  */
-export function expandLlmDirectives(
+export function expandCodeCiteDirectives(
     rawSource: string,
     options: {
         readonly editSource?: EditSourceConfig | undefined;
@@ -393,7 +393,7 @@ export function expandLlmDirectives(
                 const lastNewline = before.lastIndexOf("\n");
                 const linePrefix = before.slice(lastNewline + 1);
                 const inline = linePrefix.trim().length > 0;
-                return formatLlmCiteMarkdown(attrs, {
+                return formatCodeCiteMarkdown(attrs, {
                     editSource: options.editSource,
                     commit: options.commit,
                     pageRepoPath: options.pageRepoPath,
@@ -417,14 +417,14 @@ export function expandLlmDirectives(
 }
 
 /**
- * Strip `<LlmOnly>` and `<LlmCite>` elements from raw MDX source before
- * extracting human-visible TOC headings so hidden LLM notes never pollute the TOC.
+ * Strip `<LlmOnly>` and `<CodeCite>` elements from raw MDX source before
+ * extracting human-visible TOC headings so hidden notes never pollute the TOC.
  */
-export function stripLlmOnlyForToc(rawSource: string): string {
+export function stripCodeCiteForToc(rawSource: string): string {
     return transformOutsideFences(rawSource, (segment) =>
         segment
             .replace(/<LlmOnly\b[^>]*>[\s\S]*?<\/LlmOnly>/g, "")
-            .replace(/<LlmCite\b[^>]*\/>/g, "")
-            .replace(/<LlmCite\b[^>]*>[\s\S]*?<\/LlmCite>/g, ""),
+            .replace(/<CodeCite\b[^>]*\/>/g, "")
+            .replace(/<CodeCite\b[^>]*>[\s\S]*?<\/CodeCite>/g, ""),
     );
 }
