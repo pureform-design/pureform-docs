@@ -2,7 +2,62 @@ import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { relative, sep } from "node:path";
 
-import type { EditLinkConfig } from "@pureform-docs/core";
+import {
+    parseGitRemoteUrl,
+    type EditSourceProviderOptions,
+} from "@pureform-docs/core";
+
+export { resolveEditSource, resolveEditUrl } from "@pureform-docs/core";
+
+export interface GitRepoContext {
+    /** Absolute path to the git repository root. */
+    readonly repoRoot: string;
+    /** POSIX path of `docsDir` relative to `repoRoot` (empty string if equal). */
+    readonly docsPrefix: string;
+    /** Current git `HEAD` commit SHA, if available. */
+    readonly commit?: string | undefined;
+    /** Raw `origin` remote URL, if available. */
+    readonly remoteUrl?: string | undefined;
+    /** Provider config inferred from `origin` remote URL (defaults to `"github"`). */
+    readonly inferredEditSource?: EditSourceProviderOptions | undefined;
+}
+
+function runGit(args: readonly string[], cwd: string): string | undefined {
+    try {
+        const out = execFileSync("git", args, {
+            cwd,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
+        return out || undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * Inspect the git repository containing `docsDir` to obtain its root, docs
+ * directory prefix, `HEAD` commit SHA, and inferred provider config from the
+ * `origin` remote. Returns `undefined` outside a git repository.
+ */
+export function getGitRepoContext(docsDir: string): GitRepoContext | undefined {
+    const repoRoot = runGit(["rev-parse", "--show-toplevel"], docsDir);
+    if (!repoRoot) return undefined;
+
+    const rawPrefix = toPosix(relative(repoRoot, docsDir));
+    const docsPrefix = rawPrefix === "." ? "" : rawPrefix;
+    const commit = runGit(["rev-parse", "HEAD"], docsDir);
+    const remoteUrl = runGit(["remote", "get-url", "origin"], docsDir);
+    const inferredEditSource = parseGitRemoteUrl(remoteUrl);
+
+    return {
+        repoRoot,
+        docsPrefix,
+        ...(commit ? { commit } : {}),
+        ...(remoteUrl ? { remoteUrl } : {}),
+        ...(inferredEditSource ? { inferredEditSource } : {}),
+    };
+}
 
 function toPosix(p: string): string {
     return p.split(sep).join("/");
@@ -89,18 +144,4 @@ export function getFsLastModified(absolutePath: string): string | undefined {
     } catch {
         return undefined;
     }
-}
-
-/** Builds an "Edit this page" URL from `editLink` config and a docs-relative `filePath`. */
-export function resolveEditUrl(
-    filePath: string,
-    editLink: EditLinkConfig | undefined,
-): string | undefined {
-    if (!editLink) return undefined;
-    if (typeof editLink === "function") {
-        return editLink(filePath);
-    }
-    const base = typeof editLink === "string" ? editLink : editLink.baseUrl;
-    if (!base) return undefined;
-    return `${base.replace(/\/+$/, "")}/${filePath.replace(/^\/+/, "")}`;
 }

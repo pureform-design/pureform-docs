@@ -126,7 +126,7 @@ function DocsCatchAllPage() {
                         full={loaded().page.data.full}
                         url={loaded().page.url}
                         readingTime={loaded().page.readingTime}
-                        editOnGithubUrl={loaded().page.editUrl}
+                        editSource={loaded().page.editSource}
                         lastModified={loaded().page.lastModified}
                         onFeedback={handlePageFeedback}
                         llmActions={{

@@ -79,17 +79,42 @@ describe("pureformDocs build-time metadata & link check", () => {
         return plugin;
     }
 
-    it("emits readingTime and editUrl in virtual:pureform-docs/source", async () => {
+    it("emits readingTime, editSource, and expands LLM-only citations in markdown without polluting TOC", async () => {
         const dir = createTempDocsDir();
         writeFileSync(
             join(dir, "index.mdx"),
-            `---\ntitle: Home\n---\n\n${Array.from({ length: 250 }, () => "hello").join(" ")}\n`,
+            [
+                "---",
+                "title: Home",
+                "---",
+                "",
+                "## Visible Section",
+                "",
+                Array.from({ length: 250 }, () => "hello").join(" "),
+                "",
+                '<LlmCite path="packages/core/src/source.ts" lines="10-20" symbol="createDocsSource" note="Core entry." />',
+                "",
+                "<LlmOnly>",
+                "## Hidden LLM Notes",
+                "Only visible to LLM readers.",
+                "</LlmOnly>",
+                "",
+            ].join("\n"),
         );
 
         const plugin = getDocsPlugin({
             dir,
             baseUrl: "/docs",
-            editLink: "https://github.com/org/repo/edit/main/docs",
+            editSource: {
+                provider: "gitlab",
+                owner: "acme",
+                repo: "docs",
+                branch: "main",
+                dir: "content/docs",
+            },
+            codeLinks: {
+                commit: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+            },
             lastUpdated: { fallbackToFsMtime: true },
         });
 
@@ -104,11 +129,21 @@ describe("pureformDocs build-time metadata & link check", () => {
 
         const load = plugin.load as (id: string) => Promise<string | null>;
         const code = await load(resolvedId!);
-        expect(code).toContain('readingTime: {"minutes":2,"words":250}');
+        expect(code).toContain('readingTime: {"minutes":2,"words":');
         expect(code).toContain(
-            'editUrl: "https://github.com/org/repo/edit/main/docs/index.mdx"',
+            'editUrl: "https://gitlab.com/acme/docs/-/edit/main/content/docs/index.mdx"',
         );
+        expect(code).toContain('"provider":"gitlab"');
+        expect(code).toContain('"label":"Edit on GitLab"');
         expect(code).toContain("lastModified: ");
+        // Emitted markdown contains the hidden LLM citation pinned to the commit SHA and LlmOnly content
+        expect(code).toContain(
+            "https://gitlab.com/acme/docs/-/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/packages/core/src/source.ts#L10-20",
+        );
+        expect(code).toContain("Only visible to LLM readers.");
+        // Visible TOC contains Visible Section but NOT Hidden LLM Notes
+        expect(code).toContain('"title":"Visible Section"');
+        expect(code).not.toContain('"title":"Hidden LLM Notes"');
     });
 
     it("warns or errors in buildStart when broken internal links are found", async () => {

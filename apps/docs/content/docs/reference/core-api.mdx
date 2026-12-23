@@ -70,3 +70,17 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 - **`siteUrl`** (`string`, optional) — Origin prepended to relative page and `.md` URLs.
 - **`locale`** (`string`, default default locale) — Locale to serialize.
 - **`markdownExtension`** (`string`, default `".md"`) — Suffix appended to page URLs in `llms.txt`.
+
+## Edit source and LLM code citations
+
+- **`EDIT_SOURCE_PROVIDERS`** — Built-in provider presets for `"github"`, `"gitlab"`, `"bitbucket"`, `"gitea"`, `"forgejo"`, `"codeberg"`, and `"azure-devops"`.
+- **`resolveEditSource(filePath, config)`** — Resolves a `ResolvedEditSource` (`{ url, label?, openLabel?, provider? }`) from a docs-relative `filePath` and `EditSourceConfig` (provider options, custom `EditSourceProviderPreset`, base URL string/object, or callback).
+- **`resolveEditUrl(filePath, config)`** — Convenience helper returning only the resolved edit URL string.
+- **`resolveSourceFileUrl(path, lines?, config?, options?)`** — Builds a canonical repository source-file URL with host-specific line anchors and optional commit SHA pinning (`{ ref, isCommit }`).
+- **`parseGitRemoteUrl(remoteUrl)`** — Parses SSH or HTTPS git remote URLs into `EditSourceProviderOptions` (defaulting to `"github"`).
+- **`inferEditSourceProvider(url)`** — Infers a built-in provider ID from a URL hostname.
+- **`formatLlmCiteMarkdown(props, options?)`** — Formats an `<LlmCite>` citation (`path`, `line`, `lines`, `symbol`, `commit`, `href`, `label`, `note`) into Markdown for LLM outputs.
+- **`normalizeCanonicalRepoPath(rawPath, pageRepoPath?)`** — Normalizes page-relative (`./`, `../`) or repo-relative paths into canonical POSIX repo paths.
+- **`createLlmMarkdownHandlers(options?)`** — Creates `@pureform-mdx/core/markdown` downgrade handlers for `<LlmOnly>` and `<LlmCite>`.
+- **`expandLlmDirectives(rawSource, options?)`** — Expands `{/* llm:cite ... */}`, `<!-- llm:cite ... -->`, `{/* llm:only ... */}`, and `<!-- llm:only ... -->` directives outside fenced code blocks.
+- **`stripLlmOnlyForToc(rawSource)`** — Strips `<LlmOnly>` and `<LlmCite>` blocks outside code fences before visible Table of Contents extraction.

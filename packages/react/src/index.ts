@@ -97,6 +97,12 @@ export {
     type DocsPageSlots,
 } from "./components/DocsPage.js";
 export {
+    LlmCite,
+    LlmOnly,
+    type LlmCiteComponentProps,
+    type LlmOnlyProps,
+} from "./components/LlmOnly.js";
+export {
     MarkdownContent,
     type MarkdownContentProps,
 } from "./components/MarkdownContent.js";

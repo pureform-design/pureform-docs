@@ -1,5 +1,6 @@
 import type { TocEntry } from "@pureform-mdx/core";
 
+import type { EditSourceConfig, ResolvedEditSource } from "./edit-source.js";
 import type { FeedConfig } from "./feed.js";
 import type { LinkCheckOptions } from "./link-check.js";
 import type { OgImageOptions } from "./og.js";
@@ -123,6 +124,7 @@ export interface DocsRawPage<TModule = unknown> {
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly editSource?: ResolvedEditSource | undefined;
     readonly ogImage?: string | undefined;
 }
 
@@ -146,6 +148,7 @@ export interface DocsPage<TModule = unknown> {
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly editSource?: ResolvedEditSource | undefined;
     readonly ogImage?: string | undefined;
     readonly raw?: string | undefined;
 }
@@ -282,15 +285,8 @@ export interface GitLastUpdatedOptions {
     readonly fallbackToFsMtime?: boolean | undefined;
 }
 
-export interface EditLinkOptions {
-    /** Base URL prefix prepended to each page's relative `filePath`, e.g. `"https://github.com/org/repo/edit/main/docs"`. */
-    readonly baseUrl: string;
-}
-
-export type EditLinkConfig =
-    | string
-    | EditLinkOptions
-    | ((filePath: string) => string | undefined);
+/** @deprecated Use `EditSourceConfig` from `@pureform-docs/core`. */
+export type EditLinkConfig = EditSourceConfig;
 
 export interface PageFeedbackPayload {
     readonly url: string;
@@ -324,8 +320,10 @@ export interface DocsConfig {
     readonly readingTime?: boolean | ReadingTimeOptions | undefined;
     /** Compute git last-updated ISO timestamps for each page at build time (default: `true`). */
     readonly lastUpdated?: boolean | GitLastUpdatedOptions | undefined;
-    /** Generate "Edit this page" URLs from each page's relative file path. */
-    readonly editLink?: EditLinkConfig | undefined;
+    /** Generate "Edit this page" URLs and provider metadata from each page's relative file path. */
+    readonly editSource?: EditSourceConfig | undefined;
+    /** @deprecated Use `editSource` instead. */
+    readonly editLink?: EditSourceConfig | undefined;
     /** Validate internal links and `#heading` anchors at build time (default: `true`, warns on broken links). */
     readonly linkCheck?: boolean | LinkCheckOptions | undefined;
     /** Emit `sitemap.xml` at build time (requires `siteUrl` on the config or inside `SitemapOptions`). */

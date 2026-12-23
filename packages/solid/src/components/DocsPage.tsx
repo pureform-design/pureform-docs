@@ -2,6 +2,7 @@ import {
     formatReadingTime,
     type PageFeedbackPayload,
     type ReadingTime,
+    type ResolvedEditSource,
     type TocEntry,
 } from "@pureform-docs/core";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
@@ -48,7 +49,8 @@ export interface DocsPageSlotData {
     readonly full: boolean;
     readonly readingTime: ReadingTime | undefined;
     readonly formattedReadingTime: string | undefined;
-    readonly editOnGithubUrl: string | undefined;
+    readonly editUrl: string | undefined;
+    readonly editSource: ResolvedEditSource | undefined;
     readonly lastModified: string | undefined;
     readonly url: string | undefined;
     readonly onFeedback:
@@ -103,7 +105,8 @@ export interface DocsPageProps {
     readonly toc?: readonly TocEntry[] | undefined;
     readonly full?: boolean | undefined;
     readonly readingTime?: ReadingTime | undefined;
-    readonly editOnGithubUrl?: string | undefined;
+    readonly editUrl?: string | undefined;
+    readonly editSource?: string | ResolvedEditSource | undefined;
     readonly lastModified?: string | undefined;
     readonly url?: string | undefined;
     readonly onFeedback?:
@@ -218,7 +221,7 @@ export function DocsPageHeader(props: DocsPageHeaderProps): JSX.Element {
                             <PageLlmActions
                                 pageUrl={props.url}
                                 title={props.title}
-                                githubUrl={props.editOnGithubUrl}
+                                editSource={props.editSource ?? props.editUrl}
                                 {...extra()}
                             />
                         );
@@ -239,6 +242,14 @@ export function DocsPageProse(props: DocsPageProseProps): JSX.Element {
 
 export function DocsPage(props: DocsPageProps): JSX.Element {
     const classes = useDocsSlots("docsPage", PAGE_SLOTS);
+
+    const resolvedEditSource = (): ResolvedEditSource | undefined => {
+        const raw = props.editSource;
+        const base = typeof raw === "string" ? { url: raw } : raw;
+        const url = props.editUrl ?? base?.url;
+        if (!url) return undefined;
+        return { ...base, url };
+    };
 
     const slotData: DocsPageSlotData = {
         get title() {
@@ -261,8 +272,11 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                 ? formatReadingTime(props.readingTime)
                 : undefined;
         },
-        get editOnGithubUrl() {
-            return props.editOnGithubUrl;
+        get editUrl() {
+            return resolvedEditSource()?.url;
+        },
+        get editSource() {
+            return resolvedEditSource();
         },
         get lastModified() {
             return props.lastModified;
@@ -295,7 +309,7 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                         <PageLlmActions
                             pageUrl={props.url}
                             title={props.title}
-                            githubUrl={props.editOnGithubUrl}
+                            editSource={resolvedEditSource()}
                             {...extra()}
                         />
                     );
@@ -370,7 +384,7 @@ export function DocsPage(props: DocsPageProps): JSX.Element {
                 ) : (
                     <DocsFooter
                         url={props.url}
-                        editOnGithubUrl={props.editOnGithubUrl}
+                        editSource={resolvedEditSource()}
                         lastModified={props.lastModified}
                     />
                 )}

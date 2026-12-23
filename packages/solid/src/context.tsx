@@ -28,6 +28,7 @@ import {
     type SolidFrameworkAdapter,
 } from "./adapters.js";
 import { CodeTabs } from "./components/CodeTabs.js";
+import { LlmCite, LlmOnly } from "./components/LlmOnly.js";
 import { TypeTable } from "./components/TypeTable.js";
 
 export type IconResolver = (name: string) => JSX.Element;
@@ -189,6 +190,8 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
         ...createMdxComponents({ linkComponent: MdxLink }),
         ...docsComponents,
         CodeTabs,
+        LlmCite,
+        LlmOnly,
         TypeTable,
         ...props.mdxComponents,
     };

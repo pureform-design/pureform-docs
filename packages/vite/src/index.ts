@@ -16,6 +16,7 @@ export { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 export {
     discoverDocsFiles,
     extractTocFromMarkdown,
+    type CodeLinksOptions,
     type DiscoverDocsOptions,
     type DiscoveredDocs,
     type DiscoveredMeta,
@@ -24,8 +25,11 @@ export {
 export {
     getFsLastModified,
     getGitLastModifiedMap,
+    getGitRepoContext,
     parseGitLogTimestamps,
+    resolveEditSource,
     resolveEditUrl,
+    type GitRepoContext,
 } from "./git.js";
 export { renderOgImagePng, type OgRenderInput } from "./og.js";
 export {

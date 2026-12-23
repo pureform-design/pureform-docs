@@ -29,13 +29,14 @@ Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResol
 
 - **`DocsLayout`** — Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, `VersionSelect`, `SearchDialog` (with optional `commandActions`), and `AskAiSheet`. Props: `title`, `homeUrl?: string` (default `"/"`), `headerExtra`, `sidebarHeader`, `sidebarFooter`, `commandActions?: readonly CommandAction[]`, `slots?: DocsLayoutSlots`, `children`.
 - **`DocsLayout` parts** — Re-exported building blocks that can be composed inside `slots` overrides or used standalone inside `<DocsProvider>`: `DocsLayoutHeader`, `DocsLayoutMenuTrigger`, `DocsLayoutBrand`, `DocsLayoutHeaderActions`, `DocsLayoutSearchTrigger`, `DocsLayoutAiTrigger`, `DocsLayoutMobileSidebar`, `DocsLayoutSidebar`, `DocsLayoutMain`, and `SidebarNav`.
-- **`DocsPage`** — Renders `Breadcrumbs`, page header (including optional `readingTime`), MDX prose container, optional `PageFeedback`, `DocsFooter` (with `editOnGithubUrl` and `lastModified`), and right-hand `Toc`. Supports `slots?: DocsPageSlots` (`breadcrumbs`, `header`, `llmActions`, `separator`, `prose`, `feedback`, `footer`, `toc`) and re-exports `DocsPageHeader`, `DocsPageProse`.
+- **`DocsPage`** — Renders `Breadcrumbs`, page header (including optional `readingTime`), MDX prose container, optional `PageFeedback`, `DocsFooter` (with `editSource` / `editUrl` and `lastModified`), and right-hand `Toc`. Supports `slots?: DocsPageSlots` (`breadcrumbs`, `header`, `llmActions`, `separator`, `prose`, `feedback`, `footer`, `toc`) and re-exports `DocsPageHeader`, `DocsPageProse`.
 - **`DocsPageSkeleton`** — Shimmer skeleton placeholder for the document body while MDX content loads. Pass as a `<Loading fallback={<DocsPageSkeleton />}>` (Solid 2) or `<Suspense fallback={<DocsPageSkeleton />}>` / conditional fallback (React) inside `<DocsPage>`.
 - **`Sidebar` / `SidebarNav`** — Renders root section tabs (when 2+ `root: true` folders exist) and the page tree. Props: `header`, `footer`, `class?: string` (Solid) / `className?: string` (React), `slots?: SidebarSlots` (`header`, `tabs`, `tab`, `nav`, `footer`). Re-exports `SidebarNav`, `SidebarTabs`.
 - **`PageTree` (Solid) / `PageTreeView` (React)** — Recursive Pureform `Tree` rendering pages via `<Tree.Item as={Link}>`, collapsible folders, and separators. Props: `nodes: readonly PageTreeNode[]`.
 - **`Breadcrumbs`** — Ancestor trail computed with `findBreadcrumbs()`. Props: `url?: string`, `slots?: BreadcrumbsSlots` (`item`, `separator`). Re-exports `BreadcrumbsItem`, `BreadcrumbsSeparator`.
 - **`Toc`** — Sticky heading list with `IntersectionObserver` scroll-spy highlighting. Props: `items: readonly TocEntry[]`, `title?: string` (default `"On this page"`), `slots?: TocSlots` (`header`, `progress`, `list`, `item`, `mobileTrigger`, `mobileSheet`). Re-exports `TocContent`, `TocHeader`, `TocProgress`, `TocList`, `TocMobileTrigger`, `TocMobileSheet`.
-- **`DocsFooter`** — Previous and Next pagination cards computed with `findNeighbour()`, plus optional `editOnGithubUrl` and `lastModified`. Props: `url?: string`, `editOnGithubUrl?: string`, `lastModified?: string`, `slots?: DocsFooterSlots` (`meta`, `editLink`, `lastModified`, `pagination`, `previous`, `next`). Re-exports `DocsFooterMeta`, `DocsFooterPagination`, `DocsFooterCard`.
+- **`DocsFooter`** — Previous and Next pagination cards computed with `findNeighbour()`, plus optional `editSource` / `editUrl` / `editLabel` and `lastModified`. Props: `url?: string`, `editSource?: string | ResolvedEditSource`, `editUrl?: string`, `editLabel?: string`, `lastModified?: string`, `slots?: DocsFooterSlots` (`meta`, `editLink`, `lastModified`, `pagination`, `previous`, `next`). Re-exports `DocsFooterMeta`, `DocsFooterPagination`, `DocsFooterCard`.
+- **`LlmOnly` & `LlmCite`** — Hidden MDX components (automatically registered by `DocsProvider`) that render `null` in the browser UI while emitting Markdown context and source code citations in `.md`, `llms.txt`, `llms-full.txt`, and Copy Markdown output for LLM readers.
 - **`SearchDialog`** — Modal dialog bound to `⌘K` / `Ctrl+K` with keyboard navigation, result selection, and command palette actions. Props: `placeholder?: string`, `actions?: readonly CommandAction[]`, `enableBuiltinActions?: boolean`, `slots?: SearchDialogSlots` (`loading`, `empty`, `hit`, `action`). Re-exports `SearchDialogLoading`, `SearchDialogEmpty`, `SearchDialogHitItem`, `SearchDialogActionItem`.
 - **`ThemeToggle`** — Menu cycling `"system"`, `"light"`, and `"dark"`, persisting to `localStorage` and toggling `document.documentElement` classes/`data-color-scheme`. Props: `storageKey?: string` (default `"pureform-docs-theme"`).
 - **`LocaleSelect`** — Native `<select>` switching between `ctx.languages`; renders nothing when fewer than 2 languages are configured. Props: `className?: string` (React).
@@ -82,10 +83,16 @@ All MDX pages wrapped in `<DocsProvider>` automatically receive `@pureform-mdx` 
             description: "Build-time reading time estimate displayed in the page header.",
         },
         {
-            name: "editOnGithubUrl",
+            name: "editSource",
+            type: "string | ResolvedEditSource",
+            required: false,
+            description: "Provider-aware edit source URL and label shown in the footer and PageLlmActions (e.g. GitHub, GitLab, Bitbucket, Codeberg, or custom provider).",
+        },
+        {
+            name: "editUrl",
             type: "string",
             required: false,
-            description: "Link to edit the source MDX file on GitHub in the footer.",
+            description: "Plain URL override for editing the source file in the footer.",
         },
         {
             name: "lastModified",

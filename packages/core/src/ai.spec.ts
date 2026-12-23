@@ -29,39 +29,53 @@ describe("LLM URL helpers", () => {
         ).toBe("https://docs.example.com/docs/getting-started.md");
     });
 
-    it("builds default open links, omitting github when githubUrl is absent", () => {
-        const withoutGithub = buildLlmProviderLinks({
+    it("builds default open links, omitting source when editSource/sourceUrl is absent", () => {
+        const withoutSource = buildLlmProviderLinks({
             markdownUrl: "https://docs.example.com/docs/intro.md",
             pageTitle: "Introduction",
         });
 
-        expect(withoutGithub.map((l) => l.id)).toEqual([
+        expect(withoutSource.map((l) => l.id)).toEqual([
             "markdown",
             "scira",
             "chatgpt",
             "claude",
             "cursor",
         ]);
-        expect(withoutGithub[0]?.href).toBe(
+        expect(withoutSource[0]?.href).toBe(
             "https://docs.example.com/docs/intro.md",
         );
 
         const withGithub = buildLlmProviderLinks({
             markdownUrl: "https://docs.example.com/docs/intro.md",
             pageTitle: "Introduction",
-            githubUrl: "https://github.com/org/repo/blob/main/docs/intro.mdx",
+            sourceUrl: "https://github.com/org/repo/blob/main/docs/intro.mdx",
         });
         expect(withGithub.map((l) => l.id)).toEqual([
-            "github",
+            "source",
             "markdown",
             "scira",
             "chatgpt",
             "claude",
             "cursor",
         ]);
+        expect(withGithub[0]?.label).toBe("Open in GitHub");
+        expect(withGithub[0]?.icon).toBe("github");
         expect(withGithub[0]?.href).toBe(
             "https://github.com/org/repo/blob/main/docs/intro.mdx",
         );
+
+        const withGitlab = buildLlmProviderLinks({
+            markdownUrl: "https://docs.example.com/docs/intro.md",
+            pageTitle: "Introduction",
+            editSource: {
+                url: "https://gitlab.com/org/repo/-/edit/main/docs/intro.mdx",
+                openLabel: "Open in GitLab",
+                provider: "gitlab",
+            },
+        });
+        expect(withGitlab[0]?.label).toBe("Open in GitLab");
+        expect(withGitlab[0]?.icon).toBe("gitlab");
         const chatgpt = withGithub.find((l) => l.id === "chatgpt");
         expect(chatgpt?.href).toContain("https://chatgpt.com/?q=");
         expect(decodeURIComponent(chatgpt?.href ?? "")).toContain(

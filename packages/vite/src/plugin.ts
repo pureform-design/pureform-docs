@@ -16,7 +16,7 @@ import {
     normalizeBaseUrl,
     resolveOgImagePath,
     type DocsConfig,
-    type EditLinkConfig,
+    type EditSourceConfig,
     type FeedConfig,
     type GitLastUpdatedOptions,
     type I18nConfig,
@@ -43,13 +43,14 @@ import {
 import { findDocsConfigFile, loadDocsConfigFile } from "./config-loader.js";
 import {
     discoverDocsFiles,
+    type CodeLinksOptions,
     type DiscoveredDocs,
     type DiscoveredPage,
 } from "./discover.js";
 import {
     getFsLastModified,
     getGitLastModifiedMap,
-    resolveEditUrl,
+    resolveEditSource,
 } from "./git.js";
 import { renderOgImagePng } from "./og.js";
 
@@ -101,8 +102,12 @@ export interface PureformDocsViteOptions {
     readonly readingTime?: boolean | ReadingTimeOptions | undefined;
     /** Compute git last-updated ISO timestamps for each page at build time. Defaults to `true`. */
     readonly lastUpdated?: boolean | GitLastUpdatedOptions | undefined;
-    /** Generate "Edit this page" URLs from each page's relative file path. */
-    readonly editLink?: EditLinkConfig | undefined;
+    /** Generate "Edit this page" URLs and provider metadata from each page's relative file path. */
+    readonly editSource?: EditSourceConfig | undefined;
+    /** @deprecated Use `editSource` instead. */
+    readonly editLink?: EditSourceConfig | undefined;
+    /** Options for canonical commit-pinned `<LlmCite>` / `llm:cite` code links in emitted Markdown. */
+    readonly codeLinks?: CodeLinksOptions | undefined;
     /** Validate internal links and `#heading` anchors at build time. Defaults to `true` (`"warn"`). */
     readonly linkCheck?: boolean | LinkCheckOptions | undefined;
     /** Emit `sitemap.xml` at build time (requires `siteUrl` on options or inside `sitemap`). */
@@ -131,7 +136,7 @@ interface ResolvedDocsSettings {
     readonly autoIndex: boolean;
     readonly readingTime: false | ReadingTimeOptions;
     readonly lastUpdated: false | Required<GitLastUpdatedOptions>;
-    readonly editLink?: EditLinkConfig | undefined;
+    readonly editSource?: EditSourceConfig | undefined;
     readonly linkCheck: false | LinkCheckOptions;
     readonly sitemap: false | SitemapOptions;
     readonly feed: false | FeedConfig;
@@ -161,6 +166,7 @@ function generateSourceModule(
             ${page.readingTime !== undefined ? `readingTime: ${JSON.stringify(page.readingTime)},` : ""}
             ${page.lastModified !== undefined ? `lastModified: ${JSON.stringify(page.lastModified)},` : ""}
             ${page.editUrl !== undefined ? `editUrl: ${JSON.stringify(page.editUrl)},` : ""}
+            ${page.editSource !== undefined ? `editSource: ${JSON.stringify(page.editSource)},` : ""}
             ${page.ogImage !== undefined ? `ogImage: ${JSON.stringify(page.ogImage)},` : ""}
             load: () => import(${importPath}),
         }`;
@@ -365,7 +371,11 @@ export function pureformDocs(
                               rawLastUpdated.fallbackToFsMtime ?? false,
                       };
 
-        const editLink = options.editLink ?? fileConfig.editLink;
+        const editSource =
+            options.editSource ??
+            options.editLink ??
+            fileConfig.editSource ??
+            fileConfig.editLink;
 
         const rawLinkCheck = options.linkCheck ?? fileConfig.linkCheck ?? true;
         const linkCheck: false | LinkCheckOptions =
@@ -455,7 +465,7 @@ export function pureformDocs(
             autoIndex,
             readingTime,
             lastUpdated,
-            ...(editLink !== undefined ? { editLink } : {}),
+            ...(editSource !== undefined ? { editSource } : {}),
             linkCheck,
             sitemap,
             feed,
@@ -515,9 +525,10 @@ export function pureformDocs(
                 }
             }
 
-            const editUrl = !isVirtual
-                ? resolveEditUrl(page.filePath, resolved.editLink)
+            const editSource = !isVirtual
+                ? resolveEditSource(page.filePath, resolved.editSource)
                 : undefined;
+            const editUrl = editSource?.url;
 
             let ogImage: string | undefined;
             if (resolved.og !== false && urlByFilePath) {
@@ -535,6 +546,7 @@ export function pureformDocs(
                 ...(readingTime !== undefined ? { readingTime } : {}),
                 ...(lastModified !== undefined ? { lastModified } : {}),
                 ...(editUrl !== undefined ? { editUrl } : {}),
+                ...(editSource !== undefined ? { editSource } : {}),
                 ...(ogImage !== undefined ? { ogImage } : {}),
             };
         });
@@ -548,6 +560,8 @@ export function pureformDocs(
         if (!cachedDiscovery) {
             const raw = discoverDocsFiles(resolved.docsDir, {
                 rewriteLinksToMd: resolved.rewriteLinksToMd,
+                editSource: resolved.editSource,
+                codeLinks: options.codeLinks,
             });
             const autoIndexed = buildAutoIndexPages(raw, {
                 baseUrl: resolved.baseUrl,

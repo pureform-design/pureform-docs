@@ -14,7 +14,7 @@ Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongsid
     title={page.data.title}
     description={page.data.description}
     url={page.url}
-    editOnGithubUrl={page.editUrl}
+    editSource={page.editSource}
     llmActions={{
         markdown: page.raw,
     }}
@@ -23,16 +23,16 @@ Pass `llmActions` to `<DocsPage>` to display a **Copy Markdown** button alongsid
 </DocsPage>
 ```
 
-`DocsPage` automatically forwards `editOnGithubUrl` to `PageLlmActions` as `githubUrl` (omitting **Open in GitHub** when no URL is available). `PageLlmActions` also reads `siteUrl` from `<DocsProvider siteUrl={siteUrl}>` and falls back to `window.location.origin` in the browser.
+`DocsPage` automatically forwards `editSource` (or `editUrl`) to `PageLlmActions` (enabling the `"source"` preset with provider-specific labels such as **Open in GitHub**, **Open in GitLab**, or **Open source**, and omitting it when no URL is available). `PageLlmActions` also reads `siteUrl` from `<DocsProvider siteUrl={siteUrl}>` and falls back to `window.location.origin` in the browser.
 
-When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` automatically. You can customize the **Open** menu by selecting or reordering built-in provider IDs, adding custom `LlmProviderPreset` entries, or appending custom `items` with icons and `onSelect` handlers:
+When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` automatically. You can customize the **Open** menu by selecting or reordering built-in provider IDs (`"source"`, `"markdown"`, `"scira"`, `"chatgpt"`, `"claude"`, `"cursor"`), adding custom `LlmProviderPreset` entries, or appending custom `items` with icons and `onSelect` handlers:
 
 ```tsx
 <PageLlmActions
     markdown={page.raw}
     openLabel="Open"
     providers={[
-        "github",
+        "source",
         "markdown",
         "chatgpt",
         "claude",
@@ -53,6 +53,38 @@ When `markdown` is omitted, clicking **Copy Markdown** fetches `<page>.md` autom
     ]}
 />
 ```
+
+## Hidden LLM-only code links & citations
+
+Use `<LlmCite>` and `<LlmOnly>` (pre-registered in `DocsProvider`) or comment directives to give LLM readers direct source pointers (file path, line number / range, and symbol breadcrumb) that are **completely hidden in the rendered web UI** (`null`) but **expanded into canonical, commit-pinned Markdown links** in `.md`, `llms-full.txt`, and Copy Markdown.
+
+At build time, the Vite plugin automatically detects the repository's `HEAD` commit SHA and `origin` remote (defaulting to GitHub when `provider` is omitted, or using `editSource` / `codeLinks` when configured) and normalizes relative paths (`./`, `../`) into canonical repo-relative paths pinned to the commit.
+
+```mdx
+<LlmCite
+    path="packages/core/src/edit-source.ts"
+    lines="1-40"
+    symbol="EDIT_SOURCE_PROVIDERS > resolveEditSource"
+    note="Resolves provider-specific edit URLs and commit-pinned source links."
+/>
+
+<LlmOnly>
+Implementation detail: `codeLinks.commit` defaults to `git rev-parse HEAD` (pass `false` to link to the configured branch instead).
+</LlmOnly>
+```
+
+For plain `.md` files or comment-style authoring in MDX, use directive comments (invisible in HTML, expanded only in emitted Markdown):
+
+```markdown
+{/* llm:cite path="packages/core/src/llm-cite.ts" line="42" symbol="formatLlmCiteMarkdown" */}
+<!-- llm:only Extra context visible only in Markdown for LLM readers. -->
+```
+
+<LlmCite
+    path="packages/core/src/llm-cite.ts"
+    symbol="createLlmMarkdownHandlers"
+    note="Handles LlmOnly and LlmCite during mdxToMarkdown compilation."
+/>
 
 ## 2. Add Ask Docs AI chat
 

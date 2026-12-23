@@ -1,3 +1,8 @@
+import {
+    EDIT_SOURCE_PROVIDERS,
+    inferEditSourceProvider,
+    type ResolvedEditSource,
+} from "./edit-source.js";
 import { normalizeUrl } from "./nav.js";
 import type { SearchClient } from "./types.js";
 
@@ -143,7 +148,7 @@ export interface AskAiClient {
 }
 
 export type BuiltinLlmProviderId =
-    | "github"
+    | "source"
     | "markdown"
     | "scira"
     | "chatgpt"
@@ -159,26 +164,36 @@ export interface LlmOpenContext {
     readonly pageTitle?: string | undefined;
     /** Resolved prompt text sent to external AI providers. */
     readonly prompt: string;
-    /** Optional GitHub source URL for the current page (e.g. `editOnGithubUrl`). */
-    readonly githubUrl?: string | undefined;
+    /** Optional source/edit URL for the current page (any Git host or custom source). */
+    readonly sourceUrl?: string | undefined;
+    /** Optional custom label for the source link (e.g. `"Open in GitLab"`). */
+    readonly sourceLabel?: string | undefined;
+    /** Optional source provider identifier (e.g. `"github"`, `"gitlab"`, `"bitbucket"`, `"codeberg"`). */
+    readonly sourceProvider?: string | undefined;
 }
 
 export interface LlmProviderLink {
     readonly id: string;
     readonly label: string;
     readonly href: string;
-    /** Optional icon identifier resolved by the UI (e.g. `"github"`, `"markdown"`, `"scira"`, `"chatgpt"`, `"claude"`, `"cursor"`). */
+    /** Optional icon identifier resolved by the UI (e.g. `"github"`, `"gitlab"`, `"source"`, `"markdown"`, `"scira"`, `"chatgpt"`, `"claude"`, `"cursor"`). */
     readonly icon?: string | undefined;
 }
 
 export interface LlmProviderPreset {
     readonly id: string;
     readonly label: string;
+    /** Optional dynamic label resolver overriding `label` from context. */
+    readonly resolveLabel?: ((context: LlmOpenContext) => string) | undefined;
     /** Optional icon identifier resolved by the UI. Defaults to `id`. */
     readonly icon?: string | undefined;
+    /** Optional dynamic icon identifier resolver overriding `icon` from context. */
+    readonly resolveIcon?:
+        | ((context: LlmOpenContext) => string | undefined)
+        | undefined;
     /**
      * Build the target URL from page context.
-     * Return `undefined` to omit this option when unavailable (for example when `githubUrl` is not set).
+     * Return `undefined` to omit this option when unavailable (for example when `sourceUrl` is not set).
      */
     readonly buildUrl: (context: LlmOpenContext) => string | undefined;
 }
@@ -192,23 +207,53 @@ export interface BuildLlmProviderLinksOptions {
     readonly pageTitle?: string | undefined;
     /** Custom prompt text sent to external AI providers. */
     readonly prompt?: string | undefined;
-    /** Optional GitHub URL for the current page (enables the `"github"` preset). */
-    readonly githubUrl?: string | undefined;
+    /** Optional source/edit URL or resolved edit source for the current page (enables the `"source"` preset). */
+    readonly editSource?: string | ResolvedEditSource | undefined;
+    /** Optional source URL shorthand (equivalent to `editSource: url`). */
+    readonly sourceUrl?: string | undefined;
+    /** Optional custom label for the source link (e.g. `"Open in GitLab"`). */
+    readonly sourceLabel?: string | undefined;
+    /** Optional provider identifier for the source link (e.g. `"gitlab"`, `"codeberg"`). */
+    readonly sourceProvider?: string | undefined;
     /**
      * Ordered list of built-in provider IDs and/or custom provider presets.
-     * Defaults to `DEFAULT_LLM_PROVIDERS` (`github`, `markdown`, `scira`, `chatgpt`, `claude`, `cursor`).
+     * Defaults to `DEFAULT_LLM_PROVIDERS` (`source`, `markdown`, `scira`, `chatgpt`, `claude`, `cursor`).
      */
     readonly providers?: readonly LlmProviderConfig[] | undefined;
+}
+
+function resolveSourceOpenLabel(context: LlmOpenContext): string {
+    if (context.sourceLabel) return context.sourceLabel;
+    const providerId =
+        context.sourceProvider ?? inferEditSourceProvider(context.sourceUrl);
+    if (providerId && Object.hasOwn(EDIT_SOURCE_PROVIDERS, providerId)) {
+        const preset =
+            EDIT_SOURCE_PROVIDERS[
+                providerId as keyof typeof EDIT_SOURCE_PROVIDERS
+            ];
+        if (preset.openLabel) return preset.openLabel;
+    }
+    return "Open source";
+}
+
+function resolveSourceIcon(context: LlmOpenContext): string {
+    return (
+        context.sourceProvider ??
+        inferEditSourceProvider(context.sourceUrl) ??
+        "source"
+    );
 }
 
 export const LLM_PROVIDER_PRESETS: Readonly<
     Record<BuiltinLlmProviderId, LlmProviderPreset>
 > = {
-    github: {
-        id: "github",
-        label: "Open in GitHub",
-        icon: "github",
-        buildUrl: ({ githubUrl }) => githubUrl || undefined,
+    source: {
+        id: "source",
+        label: "Open source",
+        icon: "source",
+        resolveLabel: resolveSourceOpenLabel,
+        resolveIcon: resolveSourceIcon,
+        buildUrl: ({ sourceUrl }) => sourceUrl || undefined,
     },
     markdown: {
         id: "markdown",
@@ -247,7 +292,7 @@ export const LLM_PROVIDER_PRESETS: Readonly<
 };
 
 export const DEFAULT_LLM_PROVIDERS: readonly LlmProviderPreset[] = [
-    LLM_PROVIDER_PRESETS.github,
+    LLM_PROVIDER_PRESETS.source,
     LLM_PROVIDER_PRESETS.markdown,
     LLM_PROVIDER_PRESETS.scira,
     LLM_PROVIDER_PRESETS.chatgpt,
@@ -274,8 +319,8 @@ export function buildPageMarkdownUrl(
 }
 
 /**
- * Build external "Open in GitHub / View as Markdown / Scira AI / ChatGPT / Claude / Cursor / ..."
- * links from the page's Markdown URL and optional GitHub URL.
+ * Build external "Open source / View as Markdown / Scira AI / ChatGPT / Claude / Cursor / ..."
+ * links from the page's Markdown URL and optional edit/source metadata.
  */
 export function buildLlmProviderLinks(
     options: BuildLlmProviderLinksOptions,
@@ -286,11 +331,21 @@ export function buildLlmProviderLinks(
         options.prompt ??
         `Read ${options.markdownUrl}${titleHint} and help me answer questions about it.`;
 
+    const resolvedSource =
+        typeof options.editSource === "string"
+            ? { url: options.editSource }
+            : options.editSource;
+    const sourceUrl = options.sourceUrl ?? resolvedSource?.url;
+    const sourceLabel = options.sourceLabel ?? resolvedSource?.openLabel;
+    const sourceProvider = options.sourceProvider ?? resolvedSource?.provider;
+
     const context: LlmOpenContext = {
         markdownUrl: options.markdownUrl,
         pageTitle: options.pageTitle,
         prompt,
-        githubUrl: options.githubUrl,
+        sourceUrl,
+        sourceLabel,
+        sourceProvider,
     };
 
     const links: LlmProviderLink[] = [];
@@ -302,9 +357,16 @@ export function buildLlmProviderLinks(
         if (!href) continue;
         links.push({
             id: preset.id,
-            label: preset.label,
+            label: preset.resolveLabel
+                ? preset.resolveLabel(context)
+                : preset.label,
             href,
-            icon: preset.icon ?? preset.id,
+            icon:
+                (preset.resolveIcon
+                    ? preset.resolveIcon(context)
+                    : undefined) ??
+                preset.icon ??
+                preset.id,
         });
     }
     return links;

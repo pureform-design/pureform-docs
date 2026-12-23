@@ -1,13 +1,40 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-import type { ReadingTime } from "@pureform-docs/core";
+import {
+    createLlmMarkdownHandlers,
+    expandLlmDirectives,
+    stripLlmOnlyForToc,
+    type EditSourceConfig,
+    type ReadingTime,
+    type ResolvedEditSource,
+} from "@pureform-docs/core";
 import {
     createHeadingSlugger,
     type MdxHrefRewriter,
     type TocEntry,
 } from "@pureform-mdx/core";
-import { mdxToMarkdown } from "@pureform-mdx/core/markdown";
+import {
+    mdxToMarkdown,
+    type MdxDowngradeHandler,
+} from "@pureform-mdx/core/markdown";
+
+import { getGitRepoContext } from "./git.js";
+
+export interface CodeLinksOptions {
+    /**
+     * Pin expanded `<LlmCite>` / `llm:cite` URLs to a specific commit SHA.
+     * Defaults to the current git `HEAD` commit SHA; pass `false` to use the
+     * configured `branch` instead of pinning to a commit.
+     */
+    readonly commit?: string | false | undefined;
+    /**
+     * Override the provider/repository configuration used for hidden code links.
+     * Defaults to `editSource`, falling back to the repository's git `origin`
+     * remote (with GitHub as default provider).
+     */
+    readonly editSource?: EditSourceConfig | undefined;
+}
 
 export interface DiscoverDocsOptions {
     /**
@@ -15,6 +42,10 @@ export interface DiscoverDocsOptions {
      * disable rewriting (`false`), or supply a custom `MdxHrefRewriter`.
      */
     readonly rewriteLinksToMd?: boolean | MdxHrefRewriter | undefined;
+    /** Optional edit source config used to auto-resolve `<LlmCite path="..." />` URLs. */
+    readonly editSource?: EditSourceConfig | undefined;
+    /** Options for hidden LLM code link expansion (`<LlmCite>`, `{/* llm:cite *\/}`). */
+    readonly codeLinks?: CodeLinksOptions | undefined;
 }
 
 export interface DiscoveredPage {
@@ -27,6 +58,7 @@ export interface DiscoveredPage {
     readonly readingTime?: ReadingTime | undefined;
     readonly lastModified?: string | undefined;
     readonly editUrl?: string | undefined;
+    readonly editSource?: ResolvedEditSource | undefined;
     readonly ogImage?: string | undefined;
 }
 
@@ -102,6 +134,17 @@ export function discoverDocsFiles(
     const allFiles: string[] = [];
     walkDir(docsDir, allFiles);
 
+    const gitRepo = getGitRepoContext(docsDir);
+    const citeEditSource =
+        options.codeLinks?.editSource ??
+        options.editSource ??
+        gitRepo?.inferredEditSource;
+    const citeCommit =
+        options.codeLinks?.commit === false
+            ? undefined
+            : (options.codeLinks?.commit ?? gitRepo?.commit);
+    const docsPrefix = gitRepo?.docsPrefix ?? "";
+
     const pages: DiscoveredPage[] = [];
     const metas: DiscoveredMeta[] = [];
 
@@ -118,13 +161,27 @@ export function discoverDocsFiles(
 
         if (/\.(mdx|md)$/i.test(rel)) {
             const raw = readFileSync(absolutePath, "utf8");
-            const { frontmatter, markdown } = mdxToMarkdown(
-                raw,
-                options.rewriteLinksToMd !== undefined
+            const pageRepoPath = docsPrefix ? `${docsPrefix}/${rel}` : rel;
+            const llmCiteOptions = {
+                editSource: citeEditSource,
+                commit: citeCommit,
+                pageRepoPath,
+            };
+            const llmHandlers = createLlmMarkdownHandlers(
+                llmCiteOptions,
+            ) as unknown as Record<string, MdxDowngradeHandler>;
+            const expandedForLlm = expandLlmDirectives(raw, llmCiteOptions);
+            const { frontmatter, markdown } = mdxToMarkdown(expandedForLlm, {
+                ...(options.rewriteLinksToMd !== undefined
                     ? { rewriteLinksToMd: options.rewriteLinksToMd }
-                    : undefined,
-            );
-            const toc = extractTocFromMarkdown(markdown);
+                    : {}),
+                handlers: llmHandlers,
+            });
+            const visibleMarkdown =
+                expandedForLlm === raw && !/<Llm(?:Only|Cite)\b/.test(raw)
+                    ? markdown
+                    : mdxToMarkdown(stripLlmOnlyForToc(raw)).markdown;
+            const toc = extractTocFromMarkdown(visibleMarkdown);
             pages.push({
                 absolutePath,
                 filePath: rel,

@@ -21,7 +21,8 @@ Returns an array of Vite plugins composing `@pureform-mdx/vite` with virtual mod
 - **`autoIndex`** (`boolean`, default `true`) — Auto-generates folder index pages from child frontmatters when a folder has no `index.mdx`/`index.md`. Can be overridden per folder with `meta.json` `index`.
 - **`readingTime`** (`boolean | ReadingTimeOptions`, default `true`) — Computes build-time reading time estimates (`{ minutes, words }`) for each page (`wordsPerMinute` default `220`, `codeWordsPerMinute` default `100`). Pass `false` to disable.
 - **`lastUpdated`** (`boolean | GitLastUpdatedOptions`, default `true`) — Extracts git last-updated ISO timestamps for each page in a single `git log` call. Set `{ fallbackToFsMtime: true }` to fall back to filesystem `mtime` when git history is unavailable, or `false` to disable.
-- **`editLink`** (`string | { baseUrl: string } | ((filePath: string) => string | undefined)`, optional) — Generates per-page "Edit this page" URLs (`page.editUrl`) from each page's docs-relative `filePath`.
+- **`editSource`** (`EditSourceConfig`, optional) — Generates per-page edit URLs and provider metadata (`page.editUrl`, `page.editSource`) from each page's docs-relative `filePath`. Supports built-in provider presets (`"github"` by default, `"gitlab"`, `"bitbucket"`, `"gitea"`, `"forgejo"`, `"codeberg"`, `"azure-devops"`), custom `EditSourceProviderPreset` objects, string base URLs, `{ baseUrl, label?, openLabel?, provider? }`, or `(filePath) => string | undefined`. (Deprecated alias: `editLink`.)
+- **`codeLinks`** (`CodeLinksOptions`, optional) — Configures canonical commit-pinned URL expansion for hidden `<LlmCite>` / `{/* llm:cite */}` code references (`commit?: string | false` defaulting to `git rev-parse HEAD`, `editSource?: EditSourceConfig` falling back to `editSource` or the git `origin` remote).
 - **`linkCheck`** (`boolean | LinkCheckOptions`, default `true`) — Validates internal relative/docs links and `#heading` anchors during `buildStart`. Defaults to `{ onBrokenLinks: "warn" }`; set `{ onBrokenLinks: "error" }` to fail the build, `{ ignore: [...] }` to skip prefixes/patterns, or `false` to disable.
 - **`sitemap`** (`boolean | SitemapOptions`, default `false`) — Emits `/sitemap.xml` during `vite build` (and serves it in dev) with `<lastmod>` and multi-locale `xhtml:link` alternates. Requires `siteUrl` at the top level or inside `sitemap`.
 - **`feed`** (`boolean | FeedConfig`, default `false`) — Emits `/rss.xml` (RSS 2.0) and `/atom.xml` (Atom 1.0) sorted newest-first by `lastModified`, with optional `include`/`exclude` filters and `limit`. Requires `siteUrl`.
@@ -48,11 +49,59 @@ Export a default config object from `docs.config.{ts,mts,js,mjs}` at the project
 - **`autoIndex`** (`boolean`, default `true`) — Auto-generate folder index pages when no `index.mdx`/`index.md` exists.
 - **`readingTime`** (`boolean | ReadingTimeOptions`, default `true`) — Build-time reading time estimates.
 - **`lastUpdated`** (`boolean | GitLastUpdatedOptions`, default `true`) — Build-time git last-updated timestamps.
-- **`editLink`** (`EditLinkConfig`, optional) — Per-page "Edit this page" link template or callback.
+- **`editSource`** (`EditSourceConfig`, optional) — Provider-based edit source config (`github`, `gitlab`, `bitbucket`, `gitea`, `forgejo`, `codeberg`, `azure-devops`, custom preset, base URL, or callback). (Deprecated alias: `editLink`.)
 - **`linkCheck`** (`boolean | LinkCheckOptions`, default `true`) — Build-time internal link and `#heading` anchor validation.
 - **`sitemap`** (`boolean | SitemapOptions`, default `false`) — Build-time `sitemap.xml` generation.
 - **`feed`** (`boolean | FeedConfig`, default `false`) — Build-time RSS 2.0 / Atom 1.0 feed generation.
 - **`og`** (`boolean | OgImageOptions`, default `false`) — Build-time PNG Open Graph image generation.
+
+## `editSource` and `codeLinks`
+
+`editSource` generates per-page edit links (`page.editSource` and `page.editUrl`) for any Git host, and feeds into `DocsFooter` and `PageLlmActions`. Built-in provider IDs are `"github"` (default when `provider` is omitted), `"gitlab"`, `"bitbucket"`, `"gitea"`, `"forgejo"`, `"codeberg"`, and `"azure-devops"`.
+
+```ts
+// GitHub (default provider)
+pureformDocs({
+    editSource: {
+        owner: "my-org",
+        repo: "my-repo",
+        branch: "main",
+        dir: "apps/docs/content/docs",
+    },
+});
+
+// Self-hosted GitLab
+pureformDocs({
+    editSource: {
+        provider: "gitlab",
+        host: "git.company.com",
+        owner: "platform/docs",
+        repo: "handbook",
+        branch: "main",
+        dir: "docs",
+    },
+});
+
+// Custom provider preset
+pureformDocs({
+    editSource: {
+        provider: {
+            id: "internal-git",
+            label: "Edit in Internal Git",
+            openLabel: "Open in Internal Git",
+            buildUrl: ({ filePath }) =>
+                `https://code.internal/edit/main/docs/${filePath}`,
+            buildSourceFileUrl: ({ path, lines, ref }) =>
+                `https://code.internal/blob/${ref ?? "main"}/${path}${lines ? `#L${lines}` : ""}`,
+        },
+    },
+});
+```
+
+`codeLinks` configures build-time expansion of hidden `<LlmCite>` and `{/* llm:cite ... */}` references into commit-pinned canonical URLs in emitted Markdown:
+
+- **`commit`** (`string | false`, default `git rev-parse HEAD`) — Pins source links to a commit SHA. Pass `false` to link to the configured branch instead.
+- **`editSource`** (`EditSourceConfig`, optional) — Overrides the provider/repo used for code citations. Defaults to `editSource`, falling back to the repository's `origin` git remote.
 
 ## Virtual modules (`@pureform-docs/vite/virtual`)
 
