@@ -1,4 +1,3 @@
-import { css } from "$css";
 import type { CommandAction, PageFeedbackPayload } from "@pureform-docs/core";
 import { DocsLayout, DocsPage, DocsPageSkeleton } from "@pureform-docs/solid";
 import {
@@ -10,14 +9,8 @@ import type { JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
 import { createMemo, lazy, Loading, Show } from "solid-js";
 
-import { BrandMark } from "../../components/HomeShowcase";
+import { SiteAppBar, SiteBrand } from "../../components/SiteAppBar";
 import { docsSource, siteUrl } from "../../docs";
-
-const docsBrandStyles = css({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "0.5rem",
-});
 
 interface MdxMod {
     readonly default: () => JSX.Element;
@@ -116,12 +109,12 @@ function DocsCatchAllPage() {
 
     return (
         <DocsLayout
-            title={
-                <span class={docsBrandStyles}>
-                    <BrandMark size={24} />
-                    <span>Pureform Docs</span>
-                </span>
-            }
+            title={<SiteBrand />}
+            slots={{
+                header: (headerProps) => (
+                    <SiteAppBar docsHeader={headerProps} />
+                ),
+            }}
             commandActions={commandActions}
         >
             <Show when={data()}>

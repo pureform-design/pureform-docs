@@ -1,10 +1,5 @@
 import { css } from "$css";
-import {
-    AskAiSheet,
-    SearchDialog,
-    ThemeToggle,
-    useDocsContext,
-} from "@pureform-docs/solid";
+import { AskAiSheet, SearchDialog } from "@pureform-docs/solid";
 import { Button } from "@pureform/solid/button";
 import { Card } from "@pureform/solid/card";
 import { CopyButton } from "@pureform/solid/copy-button";
@@ -12,13 +7,12 @@ import { Separator } from "@pureform/solid/separator";
 import { Text } from "@pureform/solid/text";
 import type { JSX } from "@solidjs/web";
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 
 import {
     ArrowRightIcon,
     BrandMark,
     GlobeIcon,
-    HomeCodeShowcase,
     LayersIcon,
     PaletteIcon,
     RouteIcon,
@@ -26,6 +20,7 @@ import {
     SparkleIcon,
     TerminalIcon,
 } from "../components/HomeShowcase";
+import { SiteAppBar } from "../components/SiteAppBar";
 
 const INSTALL_CMD =
     "bun add @pureform-docs/core @pureform-docs/vite @pureform-docs/solid @pureform-docs/preset";
@@ -142,28 +137,6 @@ const pageStyles = css({
     color: "onSurface",
 });
 
-const navHeaderStyles = css({
-    position: "sticky",
-    top: "0",
-    zIndex: "raised",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: "outlineVariant",
-    backgroundColor: "surface",
-    backdropFilter: "blur(12px)",
-});
-
-const navInnerStyles = css({
-    maxWidth: "72rem",
-    marginInline: "auto",
-    paddingBlock: "0.75rem",
-    paddingInline: { base: "1rem", md: "1.5rem" },
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "1rem",
-});
-
 const brandLinkStyles = css({
     display: "inline-flex",
     alignItems: "center",
@@ -180,12 +153,6 @@ const brandLinkStyles = css({
     },
 });
 
-const navLinksStyles = css({
-    display: { base: "none", md: "flex" },
-    alignItems: "center",
-    gap: "1.25rem",
-});
-
 const navLinkStyles = css({
     color: "onSurfaceVariant",
     textDecoration: "none",
@@ -198,63 +165,11 @@ const navLinkStyles = css({
     },
 });
 
-const navControlsStyles = css({
-    display: "flex",
-    alignItems: "center",
-    gap: { base: "0.375rem", sm: "0.5rem" },
-    flexShrink: "0",
-});
-
 const ctaActionsStyles = css({
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
     gap: "0.75rem",
-});
-
-const searchTriggerStyles = css({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "0.5rem",
-    paddingBlock: "0.45rem",
-    paddingInline: { base: "0.55rem", sm: "0.75rem" },
-    minHeight: "2.25rem",
-    borderRadius: "full",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    backgroundColor: "surfaceContainerLow",
-    color: "onSurfaceVariant",
-    fontSize: "0.8125rem",
-    cursor: "pointer",
-    transitionProperty: "border-color, background-color, color",
-    transitionDuration: "short4",
-    transitionTimingFunction: "standard",
-    _hover: {
-        borderColor: "primary",
-        backgroundColor: "surfaceContainer",
-        color: "onSurface",
-    },
-});
-
-const searchLabelStyles = css({
-    display: { base: "none", sm: "inline" },
-});
-
-const kbdStyles = css({
-    display: { base: "none", sm: "inline-flex" },
-    alignItems: "center",
-    paddingBlock: "0.1rem",
-    paddingInline: "0.4rem",
-    borderRadius: "extraSmall",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "outlineVariant",
-    backgroundColor: "surfaceContainerHighest",
-    color: "onSurfaceVariant",
-    fontFamily: "mono",
-    fontSize: "0.6875rem",
-    lineHeight: "1.1",
 });
 
 const heroSectionStyles = css({
@@ -506,13 +421,6 @@ const sectionStyles = css({
     paddingInline: { base: "1rem", md: "1.5rem" },
 });
 
-const showcaseWrapStyles = css({
-    ...fadeUpBase,
-    animationDelay: "420ms",
-    maxWidth: "56rem",
-    marginInline: "auto",
-});
-
 const sectionHeaderStyles = css({
     maxWidth: "42rem",
     marginBottom: "2rem",
@@ -707,8 +615,6 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-    const ctx = useDocsContext();
-
     const badgeClassForTone = (tone: FeatureItem["tone"]) => {
         if (tone === "secondary") return iconBadgeSecondaryStyles;
         if (tone === "tertiary") return iconBadgeTertiaryStyles;
@@ -717,65 +623,7 @@ function HomePage() {
 
     return (
         <div class={pageStyles}>
-            <header class={navHeaderStyles}>
-                <div class={navInnerStyles}>
-                    <Link to="/" class={brandLinkStyles}>
-                        <BrandMark />
-                        <Text as="span" textStyle="titleMedium">
-                            Pureform Docs
-                        </Text>
-                    </Link>
-
-                    <nav class={navLinksStyles} aria-label="Primary">
-                        <Link
-                            to="/docs/$"
-                            params={{ _splat: "" }}
-                            class={navLinkStyles}
-                        >
-                            Docs
-                        </Link>
-                        <Link
-                            to="/docs/$"
-                            params={{ _splat: "tutorials/getting-started" }}
-                            class={navLinkStyles}
-                        >
-                            Tutorial
-                        </Link>
-                        <Link
-                            to="/docs/$"
-                            params={{ _splat: "reference/core-api" }}
-                            class={navLinkStyles}
-                        >
-                            Reference
-                        </Link>
-                        <a href="/llms.txt" class={navLinkStyles}>
-                            llms.txt
-                        </a>
-                    </nav>
-
-                    <div class={navControlsStyles}>
-                        <button
-                            type="button"
-                            class={searchTriggerStyles}
-                            onClick={() => ctx.setSearchOpen(true)}
-                            aria-label="Search documentation"
-                        >
-                            <SearchIcon />
-                            <span class={searchLabelStyles}>Search…</span>
-                            <kbd class={kbdStyles}>⌘K</kbd>
-                        </button>
-                        <Show when={ctx.aiClient()}>
-                            <Button
-                                variant="tonal"
-                                size="small"
-                                label="Ask AI"
-                                onClick={() => ctx.setAiOpen(true)}
-                            />
-                        </Show>
-                        <ThemeToggle />
-                    </div>
-                </div>
-            </header>
+            <SiteAppBar showNav />
 
             <main>
                 <section class={heroSectionStyles}>
@@ -858,15 +706,6 @@ function HomePage() {
                                 llms.txt &amp; Ask AI
                             </span>
                         </div>
-                    </div>
-                </section>
-
-                <section
-                    class={sectionStyles}
-                    aria-label="Interactive stack preview"
-                >
-                    <div class={showcaseWrapStyles}>
-                        <HomeCodeShowcase />
                     </div>
                 </section>
 
