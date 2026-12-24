@@ -97,6 +97,7 @@
         "@pureform-mdx/react": "^0.1.0-rc.8",
         "@shikijs/rehype": "^4.6.1",
         "@orama/orama": "^3.1.18",
+        "@huggingface/transformers": "^3.5.0",
         "lucide": "^0.562.0",
         "minisearch": "^7.2.0",
         "@solidjs/router": "^2.0.1",

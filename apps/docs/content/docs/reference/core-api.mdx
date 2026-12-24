@@ -37,6 +37,10 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 ## Search
 
 - **`createBuiltinSearchEngine()`** — Zero-dependency inverted-index `SearchEngine<BuiltinSearchIndexData>` with title, heading, description, and body scoring.
+- **`createSemanticSearchEngine(options)`** — Heading-aware chunking, quantized (`int8` or `float32`) cosine-similarity `SearchEngine<SemanticSearchIndexData>` powered by a pluggable `SearchEmbedder` and optional `EmbeddingCache`.
+- **`createHybridSearchEngine(options)`** — Composes any lexical `SearchEngine` with a semantic engine via Reciprocal Rank Fusion (`fuseSearchHitsRrf`), supporting `semanticMode: "non-blocking"` and automatic lexical fallback.
+- **`createOpenAICompatibleEmbedder(options)`** — Zero-dependency `SearchEmbedder` for OpenAI, Ollama, OpenRouter, or any OpenAI-compatible `/embeddings` endpoint.
+- **`chunkSearchDocument(doc, options?)`** — Splits a `SearchDocument` into heading-aware chunks with `#headingId` anchors and deterministic `hashChunkText()` cache keys.
 - **`extractSearchDocument(page, options?)`** — Converts a `DocsPage` into a `SearchDocument` (stripping Markdown syntax).
 - **`stripMarkdown(markdown)`** — Strips frontmatter, code fences, links, and formatting from raw Markdown.
 - **`createStaticSearchClient(loadIndex, engine)`** — Lazily deserializes a serialized index in the browser and returns a `SearchClient`.
@@ -47,6 +51,7 @@ Hand-written summary of `@pureform-docs/core`. Authoritative TypeScript signatur
 
 - **`@pureform-docs/search-orama`** — Exports `createOramaSearchEngine(options?)` with `{ language?: string, tolerance?: number }`.
 - **`@pureform-docs/search-minisearch`** — Exports `createMiniSearchEngine(options?)` with `{ fuzzy?: number | boolean, prefix?: boolean }` (defaults `0.2` and `true`).
+- **`@pureform-docs/search-transformers`** — Exports `createTransformersEmbedder(options?)`, `createTransformersHybridSearchEngine(options?)`, and `@pureform-docs/search-transformers/cache` (`createFileEmbeddingCache`) for local build-time and browser semantic/hybrid search via `@huggingface/transformers`.
 
 ## Internationalization
 

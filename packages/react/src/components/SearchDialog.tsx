@@ -108,12 +108,16 @@ export interface SearchDialogActionItemProps {
     readonly classes?: SearchDialogClassNames | undefined;
 }
 
+export const DEFAULT_SEARCH_DEBOUNCE_MS = 150;
+
 export interface SearchDialogProps {
     readonly placeholder?: string | undefined;
     /** Optional custom command palette actions surfaced alongside search results. */
     readonly actions?: readonly CommandAction[] | undefined;
     /** Include built-in quick actions (Toggle theme, Copy page URL, Switch locale). Defaults to `true`. */
     readonly enableBuiltinActions?: boolean | undefined;
+    /** Debounce delay in milliseconds before querying `searchClient`. Set to `0` to disable. Defaults to `150`. */
+    readonly debounceMs?: number | undefined;
     readonly slots?: SearchDialogSlots | undefined;
 }
 
@@ -324,30 +328,49 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
         }
         let cancelled = false;
         setSearching(true);
-        void Promise.resolve(
-            ctx.searchClient.search({
-                ...ctx.searchOptions,
-                query,
-                ...(ctx.locale !== undefined ? { locale: ctx.locale } : {}),
-            }),
-        )
-            .then((results) => {
-                if (!cancelled) {
-                    setHits(results);
-                    setActiveIndex(0);
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setSearching(false);
-                }
-            });
+
+        const execute = () => {
+            if (!ctx.searchClient) return;
+            void Promise.resolve(
+                ctx.searchClient.search({
+                    ...ctx.searchOptions,
+                    query,
+                    ...(ctx.locale !== undefined ? { locale: ctx.locale } : {}),
+                }),
+            )
+                .then((results) => {
+                    if (!cancelled) {
+                        setHits(results);
+                        setActiveIndex(0);
+                    }
+                })
+                .finally(() => {
+                    if (!cancelled) {
+                        setSearching(false);
+                    }
+                });
+        };
+
+        const debounceMs = Math.max(
+            0,
+            props.debounceMs ?? DEFAULT_SEARCH_DEBOUNCE_MS,
+        );
+        if (debounceMs === 0) {
+            execute();
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        const timer = setTimeout(execute, debounceMs);
         return () => {
             cancelled = true;
+            clearTimeout(timer);
         };
     }, [
         ctx.searchOpen,
         ctx.searchClient,
+        props.debounceMs,
         ctx.searchOptions,
         ctx.locale,
         query,

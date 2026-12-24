@@ -1,4 +1,6 @@
 import pandacss from "@pandacss/vite";
+import { createTransformersHybridSearchEngine } from "@pureform-docs/search-transformers";
+import { createFileEmbeddingCache } from "@pureform-docs/search-transformers/cache";
 import { pureformDocs } from "@pureform-docs/vite";
 import pureform from "@pureform/bundler/vite";
 import { serverFunctions } from "@solidjs/prerender/integration";
@@ -40,6 +42,15 @@ export default defineConfig({
             feed: true,
             og: {
                 siteName: "Pureform Docs",
+            },
+            search: {
+                engine: createTransformersHybridSearchEngine({
+                    semanticOptions: {
+                        cache: createFileEmbeddingCache(
+                            "node_modules/.cache/pureform-docs/search-embeddings.json",
+                        ),
+                    },
+                }),
             },
             llms: {
                 title: "Pureform Docs",

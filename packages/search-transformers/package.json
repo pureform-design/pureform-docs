@@ -1,0 +1,56 @@
+{
+    "name": "@pureform-docs/search-transformers",
+    "version": "0.0.0",
+    "description": "Local Transformers.js semantic & hybrid SearchEngine adapter for pureform-docs",
+    "homepage": "https://github.com/pureform-design/pureform-docs#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform-docs/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform-docs.git",
+        "directory": "packages/search-transformers"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs",
+            "require": "./dist/index.mjs"
+        },
+        "./cache": {
+            "types": "./dist/cache.d.ts",
+            "import": "./dist/cache.mjs",
+            "require": "./dist/cache.mjs"
+        },
+        "./worker": {
+            "types": "./dist/worker.d.ts",
+            "import": "./dist/worker.mjs",
+            "require": "./dist/worker.mjs"
+        }
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "@pureform-docs/core": "workspace:^"
+    },
+    "devDependencies": {
+        "@huggingface/transformers": "catalog:",
+        "@pureform-docs/tsconfig": "workspace:^",
+        "@pureform-docs/vite-config": "workspace:^",
+        "@pureform-docs/vitest-config": "workspace:^",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "@huggingface/transformers": "^3.0.0"
+    }
+}

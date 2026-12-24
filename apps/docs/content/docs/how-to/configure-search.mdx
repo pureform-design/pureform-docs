@@ -115,6 +115,87 @@ bun add @pureform-docs/search-minisearch
 
 2. Pass `createMiniSearchEngine({ fuzzy: 0.2, prefix: true })` to both `pureformDocs({ search: { engine } })` and `createStaticSearchClient(...)` (or `createServerSearchHandler(...)`).
 
+## Semantic and hybrid search
+
+Pureform Docs includes zero-dependency semantic vector indexing (`createSemanticSearchEngine`) and Reciprocal Rank Fusion hybrid search (`createHybridSearchEngine`) in `@pureform-docs/core`. Hybrid search composes any lexical engine (built-in BM25, Orama, or MiniSearch) with a `SearchEmbedder`, automatically upgrading both `SearchDialog` and Ask AI retrieval.
+
+### Option 1: Static local hybrid search (`@pureform-docs/search-transformers`)
+
+Run embeddings locally at build time and lazily in the browser via `@huggingface/transformers` (zero backend, zero API keys):
+
+1. Install the adapter and peer dependency:
+
+```sh
+bun add @pureform-docs/search-transformers @huggingface/transformers
+```
+
+2. Configure the hybrid engine with a build-time embedding cache in `vite.config.ts`:
+
+```ts
+import { createTransformersHybridSearchEngine } from "@pureform-docs/search-transformers";
+import { createFileEmbeddingCache } from "@pureform-docs/search-transformers/cache";
+import { pureformDocs } from "@pureform-docs/vite";
+
+pureformDocs({
+    dir: "content/docs",
+    search: {
+        engine: createTransformersHybridSearchEngine({
+            semanticOptions: {
+                cache: createFileEmbeddingCache(
+                    "node_modules/.cache/pureform-docs/search-embeddings.json",
+                ),
+            },
+        }),
+    },
+});
+```
+
+3. Use `semanticMode: "non-blocking"` in the browser so first keystrokes return instant lexical hits while the model warms up in the background:
+
+```ts
+import {
+    createStaticSearchClient,
+    type BuiltinSearchIndexData,
+    type HybridSearchIndexData,
+    type SemanticSearchIndexData,
+} from "@pureform-docs/core";
+import { createTransformersHybridSearchEngine } from "@pureform-docs/search-transformers";
+import { serializedIndex } from "virtual:pureform-docs/search";
+
+type DocsHybridIndex = HybridSearchIndexData<
+    BuiltinSearchIndexData,
+    SemanticSearchIndexData
+>;
+
+export const searchClient = createStaticSearchClient(
+    () => serializedIndex as DocsHybridIndex,
+    createTransformersHybridSearchEngine({
+        semanticMode: "non-blocking",
+    }),
+);
+```
+
+### Option 2: Server-side API embeddings (OpenAI, Ollama, etc.)
+
+Use `createOpenAICompatibleEmbedder()` with `createHybridSearchEngine()` behind `createServerSearchHandler()` so API keys stay on the server:
+
+```ts
+import {
+    createHybridSearchEngine,
+    createOpenAICompatibleEmbedder,
+    createServerSearchHandler,
+} from "@pureform-docs/core";
+
+const embedder = createOpenAICompatibleEmbedder({
+    model: "text-embedding-3-small",
+    apiKey: process.env.OPENAI_API_KEY,
+    // For local Ollama: baseUrl: "http://localhost:11434/v1"
+});
+
+export const engine = createHybridSearchEngine({ embedder });
+export const handleSearch = createServerSearchHandler(engine);
+```
+
 > **Common failure:** Mixing engines between build time and runtime (for example, indexing with the built-in engine in `vite.config.ts` and deserializing with Orama in the browser) throws a deserialization error or returns zero hits. Always instantiate the matching engine in both places.
 
 ## Verify search
@@ -127,6 +208,18 @@ For full `SearchEngine`, `SearchClient`, and query parameter details, see [Core 
     path="packages/core/src/search/builtin.ts"
     symbol="createBuiltinSearchEngine"
     note="Zero-dependency built-in full-text search engine."
+/>
+
+<CodeCite
+    path="packages/core/src/search/hybrid.ts"
+    symbol="createHybridSearchEngine"
+    note="Reciprocal Rank Fusion (RRF) hybrid search engine."
+/>
+
+<CodeCite
+    path="packages/core/src/search/semantic.ts"
+    symbol="createSemanticSearchEngine"
+    note="Quantized vector semantic search engine and OpenAI-compatible embedder."
 />
 
 <CodeCite

@@ -105,12 +105,16 @@ export interface SearchDialogActionItemProps {
     readonly classes?: SearchDialogClassNames | undefined;
 }
 
+export const DEFAULT_SEARCH_DEBOUNCE_MS = 150;
+
 export interface SearchDialogProps {
     readonly placeholder?: string | undefined;
     /** Optional custom command palette actions surfaced alongside search results. */
     readonly actions?: readonly CommandAction[] | undefined;
     /** Include built-in quick actions (Toggle theme, Copy page URL, Switch locale). Defaults to `true`. */
     readonly enableBuiltinActions?: boolean | undefined;
+    /** Debounce delay in milliseconds before querying `searchClient`. Set to `0` to disable. Defaults to `150`. */
+    readonly debounceMs?: number | undefined;
     readonly slots?: SearchDialogSlots | undefined;
 }
 
@@ -259,6 +263,14 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
     const [searching, setSearching] = createSignal(false);
     const [activeIndex, setActiveIndex] = createSignal(0);
     let searchRequestId = 0;
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const clearDebounce = () => {
+        if (debounceTimer !== undefined) {
+            clearTimeout(debounceTimer);
+            debounceTimer = undefined;
+        }
+    };
 
     const builtinActions = createMemo<readonly CommandAction[]>(() =>
         buildBuiltinCommandActions({
@@ -310,21 +322,22 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                 }
             };
             window.addEventListener("keydown", onKeyDown);
-            return () => window.removeEventListener("keydown", onKeyDown);
+            return () => {
+                clearDebounce();
+                window.removeEventListener("keydown", onKeyDown);
+            };
         },
     );
 
-    const runSearch = async (text: string) => {
-        const requestId = ++searchRequestId;
-        setQuery(text);
-        setActiveIndex(0);
+    const executeSearch = async (requestId: number, text: string) => {
         const client = ctx.searchClient();
         if (!client || !text.trim()) {
-            setHits([]);
-            setSearching(false);
+            if (requestId === searchRequestId) {
+                setHits([]);
+                setSearching(false);
+            }
             return;
         }
-        setSearching(true);
         try {
             const results = await client.search({
                 query: text,
@@ -340,7 +353,34 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
         }
     };
 
+    const runSearch = (text: string) => {
+        clearDebounce();
+        const requestId = ++searchRequestId;
+        setQuery(text);
+        setActiveIndex(0);
+        const client = ctx.searchClient();
+        if (!client || !text.trim()) {
+            setHits([]);
+            setSearching(false);
+            return;
+        }
+        setSearching(true);
+        const debounceMs = Math.max(
+            0,
+            props.debounceMs ?? DEFAULT_SEARCH_DEBOUNCE_MS,
+        );
+        if (debounceMs === 0) {
+            void executeSearch(requestId, text);
+            return;
+        }
+        debounceTimer = setTimeout(() => {
+            debounceTimer = undefined;
+            void executeSearch(requestId, text);
+        }, debounceMs);
+    };
+
     const selectEntry = (entry: PaletteEntry) => {
+        clearDebounce();
         searchRequestId++;
         ctx.setSearchOpen(false);
         setQuery("");
@@ -358,7 +398,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
             return query();
         },
         setQuery: (next) => {
-            void runSearch(next);
+            runSearch(next);
         },
         get hits() {
             return hits();
@@ -402,7 +442,7 @@ export function SearchDialog(props: SearchDialogProps): JSX.Element {
                                     "Search docs or run a command…"
                                 }
                                 onValueChange={(details) => {
-                                    void runSearch(details.value);
+                                    runSearch(details.value);
                                 }}
                             >
                                 <SearchBar.Leading>
