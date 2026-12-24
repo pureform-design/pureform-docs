@@ -224,12 +224,14 @@ const heroBeamTopStyles = css({
     left: "0",
     width: "14rem",
     height: "1px",
+    opacity: "0",
     backgroundImage:
         "linear-gradient(90deg, transparent 0%, {colors.primary} 50%, transparent 100%)",
     animationName: "pfBeamX",
     animationDuration: "9s",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
+    animationFillMode: "both",
     _motionReduce: {
         display: "none",
     },
@@ -241,13 +243,15 @@ const heroBeamBottomStyles = css({
     left: "0",
     width: "10rem",
     height: "1px",
+    opacity: "0",
     backgroundImage:
         "linear-gradient(90deg, transparent 0%, {colors.primary} 50%, transparent 100%)",
     animationName: "pfBeamX",
     animationDuration: "13s",
-    animationDelay: "3.5s",
+    animationDelay: "-5s",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
+    animationFillMode: "both",
     _motionReduce: {
         display: "none",
     },
