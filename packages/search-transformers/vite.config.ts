@@ -11,6 +11,7 @@ export default createConfig({
                 entry: {
                     index: "src/index.ts",
                     cache: "src/cache.ts",
+                    worker: "src/worker.ts",
                 },
                 formats: ["es"],
                 fileName: (format, entryName) =>

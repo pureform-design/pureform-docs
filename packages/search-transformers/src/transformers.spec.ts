@@ -104,6 +104,53 @@ describe("createTransformersEmbedder", () => {
         const hits = await engine.search({ query: "search" });
         expect(hits[0]?.url).toBe("/docs/search");
     });
+
+    it("offloads preload and embed to a Web Worker when provided", async () => {
+        const listeners: Record<string, ((event: unknown) => void)[]> = {};
+        const posted: unknown[] = [];
+        const progressEvents: unknown[] = [];
+
+        const mockWorker = {
+            addEventListener(type: string, fn: (event: unknown) => void) {
+                listeners[type] = [...(listeners[type] ?? []), fn];
+            },
+            postMessage(msg: { readonly id: number; readonly type: string }) {
+                posted.push(msg);
+                const emit = (data: unknown) => {
+                    for (const fn of listeners.message ?? []) {
+                        fn({ data });
+                    }
+                };
+                if (msg.type === "preload") {
+                    emit({ type: "progress", info: { progress: 100 } });
+                    emit({ id: msg.id, type: "preload-result", ok: true });
+                } else if (msg.type === "embed") {
+                    emit({
+                        id: msg.id,
+                        type: "embed-result",
+                        ok: true,
+                        vectors: [new Float32Array([0.6, 0.8])],
+                    });
+                }
+            },
+        };
+
+        const embedder = createTransformersEmbedder({
+            model: "test/worker",
+            createWorker: () => mockWorker as unknown as Worker,
+            onProgress: (info) => progressEvents.push(info),
+        });
+
+        expect(embedder.isReady?.()).toBe(false);
+        await embedder.preload?.();
+        expect(embedder.isReady?.()).toBe(true);
+        expect(progressEvents).toHaveLength(1);
+
+        const vectors = await embedder.embed(["hello"], { kind: "query" });
+        expect(vectors).toHaveLength(1);
+        expect(vectors[0]?.[0]).toBeCloseTo(0.6, 5);
+        expect(posted).toHaveLength(2);
+    });
 });
 
 describe("createFileEmbeddingCache", () => {

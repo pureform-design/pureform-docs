@@ -70,7 +70,14 @@ export interface TransformersEmbedderOptions {
     readonly onProgress?:
         | ((info: TransformersProgressInfo) => void)
         | undefined;
-    /** Optional module loader override for testing or custom bundling. */
+    /**
+     * Offload browser inference to a dedicated Web Worker when `Worker` is available
+     * (defaults to `true` in browsers, automatically falls back to main thread on Node/Bun or error).
+     */
+    readonly useWorker?: boolean | undefined;
+    /** Optional custom Web Worker factory for testing or custom bundler setups. */
+    readonly createWorker?: (() => Worker) | undefined;
+    /** Optional module loader override for testing or custom bundling (disables worker mode). */
     readonly loadModule?: () => Promise<TransformersModuleLike>;
 }
 
@@ -114,7 +121,130 @@ export function createTransformersEmbedder(
     const queryPrefix = options.queryPrefix ?? "";
     const documentPrefix = options.documentPrefix ?? "";
 
+    const workerConfig = {
+        model,
+        dtype,
+        ...(options.device !== undefined ? { device: options.device } : {}),
+        pooling,
+        normalize,
+        queryPrefix,
+        documentPrefix,
+        ...(options.cacheDir !== undefined
+            ? { cacheDir: options.cacheDir }
+            : {}),
+        ...(options.localFilesOnly !== undefined
+            ? { localFilesOnly: options.localFilesOnly }
+            : {}),
+    };
+
+    const shouldUseWorker =
+        options.loadModule === undefined &&
+        options.useWorker !== false &&
+        (options.createWorker !== undefined || typeof Worker !== "undefined");
+
     let ready = false;
+    let workerFailed = false;
+    let worker: Worker | undefined;
+    let nextMessageId = 1;
+    const pending = new Map<
+        number,
+        {
+            readonly resolve: (value: unknown) => void;
+            readonly reject: (reason?: unknown) => void;
+        }
+    >();
+
+    const getWorker = (): Worker | undefined => {
+        if (!shouldUseWorker || workerFailed) return undefined;
+        if (worker) return worker;
+
+        try {
+            const instance = options.createWorker
+                ? options.createWorker()
+                : new Worker(new URL("./worker.ts", import.meta.url), {
+                      type: "module",
+                  });
+
+            instance.addEventListener("message", (event: MessageEvent) => {
+                const msg = event.data as
+                    | {
+                          readonly type: "progress";
+                          readonly info: TransformersProgressInfo;
+                      }
+                    | {
+                          readonly id: number;
+                          readonly type: "preload-result";
+                          readonly ok: true;
+                      }
+                    | {
+                          readonly id: number;
+                          readonly type: "embed-result";
+                          readonly ok: true;
+                          readonly vectors: readonly Float32Array[];
+                      }
+                    | {
+                          readonly id: number;
+                          readonly type: "error";
+                          readonly ok: false;
+                          readonly message: string;
+                      }
+                    | undefined;
+
+                if (!msg) return;
+                if (msg.type === "progress") {
+                    options.onProgress?.(msg.info);
+                    return;
+                }
+
+                const entry = pending.get(msg.id);
+                if (!entry) return;
+                pending.delete(msg.id);
+
+                if (msg.ok) {
+                    ready = true;
+                    entry.resolve(
+                        msg.type === "embed-result" ? msg.vectors : undefined,
+                    );
+                } else {
+                    entry.reject(new Error(msg.message));
+                }
+            });
+
+            instance.addEventListener("error", (event: ErrorEvent) => {
+                workerFailed = true;
+                worker = undefined;
+                const err = new Error(
+                    event.message || "Transformers search worker failed",
+                );
+                for (const entry of pending.values()) {
+                    entry.reject(err);
+                }
+                pending.clear();
+            });
+
+            worker = instance;
+            return worker;
+        } catch {
+            workerFailed = true;
+            worker = undefined;
+            return undefined;
+        }
+    };
+
+    const callWorker = <TResult>(
+        activeWorker: Worker,
+        payload: Record<string, unknown>,
+    ): Promise<TResult> => {
+        const id = nextMessageId++;
+        return new Promise<TResult>((resolve, reject) => {
+            pending.set(id, {
+                resolve: resolve as (value: unknown) => void,
+                reject,
+            });
+            activeWorker.postMessage({ ...payload, id });
+        });
+    };
+
     let pipelinePromise: Promise<FeatureExtractionPipelineLike> | undefined;
 
     const loadPipeline = async (): Promise<FeatureExtractionPipelineLike> => {
@@ -162,6 +292,19 @@ export function createTransformersEmbedder(
         id: `transformers:${model}:${dtype}`,
         isReady: () => ready,
         async preload(): Promise<void> {
+            const activeWorker = getWorker();
+            if (activeWorker) {
+                try {
+                    await callWorker<void>(activeWorker, {
+                        type: "preload",
+                        config: workerConfig,
+                    });
+                    return;
+                } catch {
+                    workerFailed = true;
+                    worker = undefined;
+                }
+            }
             await loadPipeline();
         },
         async embed(
@@ -169,6 +312,26 @@ export function createTransformersEmbedder(
             embedOptions?: SearchEmbedOptions,
         ): Promise<readonly Float32Array[]> {
             if (texts.length === 0) return [];
+            const activeWorker = getWorker();
+            if (activeWorker) {
+                try {
+                    return await callWorker<readonly Float32Array[]>(
+                        activeWorker,
+                        {
+                            type: "embed",
+                            config: workerConfig,
+                            texts: [...texts],
+                            ...(embedOptions?.kind !== undefined
+                                ? { kind: embedOptions.kind }
+                                : {}),
+                        },
+                    );
+                } catch {
+                    workerFailed = true;
+                    worker = undefined;
+                }
+            }
+
             const extractor = await loadPipeline();
             const prefix =
                 embedOptions?.kind === "query" ? queryPrefix : documentPrefix;

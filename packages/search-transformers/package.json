@@ -27,6 +27,11 @@
             "types": "./dist/cache.d.ts",
             "import": "./dist/cache.mjs",
             "require": "./dist/cache.mjs"
+        },
+        "./worker": {
+            "types": "./dist/worker.d.ts",
+            "import": "./dist/worker.mjs",
+            "require": "./dist/worker.mjs"
         }
     },
     "publishConfig": {
