@@ -177,12 +177,39 @@ export {
     type BuiltinSearchIndexData,
 } from "./search/builtin.js";
 export {
+    chunkSearchDocument,
+    hashChunkText,
+    type ChunkSearchDocumentOptions,
+    type SearchChunk,
+} from "./search/chunking.js";
+export {
     createRemoteSearchClient,
     createServerSearchHandler,
     createStaticSearchClient,
     extractSearchDocument,
     stripMarkdown,
 } from "./search/handlers.js";
+export {
+    createHybridSearchEngine,
+    fuseSearchHitsRrf,
+    type HybridSearchEngineOptions,
+    type HybridSearchIndexData,
+} from "./search/hybrid.js";
+export {
+    cosineSimilarity,
+    createOpenAICompatibleEmbedder,
+    createSemanticSearchEngine,
+    dotProduct,
+    normalizeVector,
+    type EmbeddingCache,
+    type OpenAICompatibleEmbedderOptions,
+    type SearchEmbedder,
+    type SearchEmbedOptions,
+    type SemanticSearchEngineOptions,
+    type SemanticSearchIndexData,
+    type SerializedSemanticChunk,
+    type VectorQuantization,
+} from "./search/semantic.js";
 export { createDocsSource } from "./source.js";
 export {
     DocsSourceError,

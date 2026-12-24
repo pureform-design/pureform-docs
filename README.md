@@ -68,6 +68,7 @@ User documentation lives in [`apps/docs/content/docs/`](apps/docs/content/docs/i
 | `@pureform-docs/vite`                  | Vite plugin wrapping `@pureform-mdx/vite` with virtual modules (`source`, `search`, `llms`) and static build emission                |
 | `@pureform-docs/search-orama`          | Optional Orama search engine adapter                                                                                                 |
 | `@pureform-docs/search-minisearch`     | Optional MiniSearch search engine adapter                                                                                            |
+| `@pureform-docs/search-transformers`   | Optional local Transformers.js semantic and hybrid search adapter (`@huggingface/transformers`)                                      |
 | `@pureform-docs/solid`                 | Solid 2 UI kit (`DocsProvider`, `DocsLayout`, `DocsPage`, `Sidebar`, `PageTree`, `Toc`, `Breadcrumbs`, `SearchDialog`, `DocsFooter`) |
 | `@pureform-docs/react`                 | React 19 UI kit with full parity to `@pureform-docs/solid`                                                                           |
 | `@pureform-docs/solid-start`           | Router-agnostic Solid 2 Start integration plus `./tanstack-router` and `./solid-router` subpaths                                     |

@@ -15,10 +15,12 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@huggingface/transformers": "catalog:",
         "@mlc-ai/web-llm": "catalog:",
         "@pureform-docs/ai": "workspace:*",
         "@pureform-docs/core": "workspace:*",
         "@pureform-docs/preset": "workspace:*",
+        "@pureform-docs/search-transformers": "workspace:*",
         "@pureform-docs/solid": "workspace:*",
         "@pureform-docs/solid-start": "workspace:*",
         "@pureform-docs/tanstack-router": "workspace:*",

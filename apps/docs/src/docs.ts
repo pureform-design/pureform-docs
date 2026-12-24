@@ -1,22 +1,33 @@
 import { createWebLlmAskAiClient } from "@pureform-docs/ai/webllm";
 import {
     createBrowserAskAiClient,
-    createBuiltinSearchEngine,
     createStaticSearchClient,
     type AskAiClient,
     type BuiltinSearchIndexData,
+    type HybridSearchIndexData,
+    type SemanticSearchIndexData,
 } from "@pureform-docs/core";
+import { createTransformersHybridSearchEngine } from "@pureform-docs/search-transformers";
 import { serializedIndex } from "virtual:pureform-docs/search";
 import { siteUrl, source, tree } from "virtual:pureform-docs/source";
 
 export { siteUrl, source as docsSource, tree as docsTree };
 
-export const searchEngine = createBuiltinSearchEngine();
-void searchEngine.deserialize(serializedIndex as BuiltinSearchIndexData);
+type DocsHybridIndexData = HybridSearchIndexData<
+    BuiltinSearchIndexData,
+    SemanticSearchIndexData
+>;
+
+export const searchEngine = createTransformersHybridSearchEngine({
+    semanticMode: "non-blocking",
+});
+void searchEngine.deserialize(serializedIndex as DocsHybridIndexData);
 
 export const searchClient = createStaticSearchClient(
-    () => serializedIndex as BuiltinSearchIndexData,
-    createBuiltinSearchEngine(),
+    () => serializedIndex as DocsHybridIndexData,
+    createTransformersHybridSearchEngine({
+        semanticMode: "non-blocking",
+    }),
 );
 
 const getPageMarkdown = (url: string) =>
