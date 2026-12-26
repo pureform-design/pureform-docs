@@ -49,8 +49,8 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@mlc-ai/web-llm": ">=0.2.0",
-        "ai": ">=5.0.0"
+        "@mlc-ai/web-llm": "catalog:peers",
+        "ai": "catalog:peers"
     },
     "peerDependenciesMeta": {
         "@mlc-ai/web-llm": {
