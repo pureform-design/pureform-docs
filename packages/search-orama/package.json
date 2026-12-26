@@ -40,6 +40,6 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@orama/orama": "^3.0.0"
+        "@orama/orama": "catalog:peers"
     }
 }
