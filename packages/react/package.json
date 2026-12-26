@@ -58,7 +58,7 @@
         "@pureform/react": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
-        "react": "^19.0.0",
-        "react-dom": "^19.0.0"
+        "react": "catalog:peers",
+        "react-dom": "catalog:peers"
     }
 }

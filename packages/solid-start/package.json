@@ -62,11 +62,11 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@solidjs/router": "^2.0.0",
-        "@solidjs/vite-plugin": "^3.0.0",
-        "@solidjs/web": "^2.0.0",
-        "@tanstack/solid-router": "^2.0.0-rc.1",
-        "solid-js": "^2.0.0"
+        "@solidjs/router": "catalog:peers",
+        "@solidjs/vite-plugin": "catalog:peers",
+        "@solidjs/web": "catalog:peers",
+        "@tanstack/solid-router": "catalog:peers",
+        "solid-js": "catalog:peers"
     },
     "peerDependenciesMeta": {
         "@solidjs/router": {

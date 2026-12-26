@@ -40,6 +40,6 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "minisearch": "^7.0.0"
+        "minisearch": "catalog:peers"
     }
 }
