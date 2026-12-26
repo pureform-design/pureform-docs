@@ -55,7 +55,7 @@
         "@pureform/solid": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
-        "@solidjs/web": "^2.0.0",
-        "solid-js": "^2.0.0"
+        "@solidjs/web": "catalog:peers",
+        "solid-js": "catalog:peers"
     }
 }

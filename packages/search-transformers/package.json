@@ -51,6 +51,6 @@
         "vitest": "catalog:"
     },
     "peerDependencies": {
-        "@huggingface/transformers": "^3.0.0"
+        "@huggingface/transformers": "catalog:peers"
     }
 }
