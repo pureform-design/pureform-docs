@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/search-minisearch",
-    "version": "0.1.0-rc.1",
+    "version": "0.1.0-rc.2",
     "description": "MiniSearch SearchEngine adapter for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
