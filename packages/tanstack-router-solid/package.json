@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/tanstack-router-solid",
-    "version": "0.0.0",
+    "version": "0.1.0-rc.1",
     "private": true,
     "description": "TanStack Router (Solid 2) adapter for @pureform-docs",
     "license": "MIT",
