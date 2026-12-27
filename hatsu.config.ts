@@ -20,6 +20,17 @@ const CORE_NPM_PACKAGES = [
     { name: "@pureform-docs/react", dir: "packages/react" },
     { name: "@pureform-docs/react-web", dir: "packages/react-web" },
     { name: "@pureform-docs/solid-start", dir: "packages/solid-start" },
+    { name: "@pureform-docs/preset", dir: "packages/preset" },
+    { name: "@pureform-docs/tanstack-router", dir: "packages/tanstack-router" },
+    {
+        name: "@pureform-docs/tanstack-router-react",
+        dir: "packages/tanstack-router-react",
+    },
+    {
+        name: "@pureform-docs/tanstack-router-solid",
+        dir: "packages/tanstack-router-solid",
+    },
+    { name: "@pureform-docs/tanstack-start", dir: "packages/tanstack-start" },
     // @anchor:new-core-npm-package
 ] as const;
 

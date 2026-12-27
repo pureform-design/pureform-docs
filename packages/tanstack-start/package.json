@@ -1,10 +1,22 @@
 {
     "name": "@pureform-docs/tanstack-start",
     "version": "0.1.0-rc.1",
-    "private": true,
     "description": "Framework-agnostic TanStack Start server helpers for @pureform-docs",
+    "homepage": "https://github.com/pureform-design/pureform-docs#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform-docs/issues"
+    },
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform-docs.git",
+        "directory": "packages/tanstack-start"
+    },
+    "files": [
+        "dist"
+    ],
     "type": "module",
+    "sideEffects": false,
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
@@ -12,8 +24,11 @@
             "require": "./dist/index.mjs"
         }
     },
+    "publishConfig": {
+        "access": "public"
+    },
     "dependencies": {
-        "@pureform-docs/core": "workspace:*"
+        "@pureform-docs/core": "workspace:^"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
