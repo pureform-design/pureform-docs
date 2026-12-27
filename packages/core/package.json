@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/core",
-    "version": "0.0.0",
+    "version": "0.1.0-rc.1",
     "description": "Framework-agnostic documentation source, page-tree, navigation, i18n, llms.txt, and search core for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
