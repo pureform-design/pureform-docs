@@ -13,7 +13,7 @@
     },
     "dependencies": {
         "@pureform-docs/core": "workspace:*",
-        "@pureform-docs/react": "workspace:*",
+        "@pureform-docs/react-web": "workspace:*",
         "@pureform-docs/tanstack-router": "workspace:*"
     },
     "devDependencies": {

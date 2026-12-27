@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/solid-start",
-    "version": "0.1.0",
+    "version": "0.0.0",
     "description": "Router-agnostic Solid 2 Start mode integration for pureform-docs with TanStack Router and Solid Router subpaths",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
@@ -39,15 +39,15 @@
     },
     "dependencies": {
         "@pureform-docs/core": "workspace:^",
-        "@pureform-docs/solid": "workspace:^"
+        "@pureform-docs/solid-web": "workspace:^"
     },
     "devDependencies": {
         "@pureform-docs/oxlint-config": "workspace:^",
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
-        "@pureform-mdx/solid": "catalog:",
-        "@pureform/solid": "catalog:",
+        "@pureform-mdx/solid-web": "catalog:",
+        "@pureform/solid-web": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
         "@solidjs/router": "catalog:",

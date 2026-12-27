@@ -5,19 +5,15 @@ import packageJson from "./package.json" with { type: "json" };
 export default createConfig({
     package: packageJson,
     overrides: {
-        oxc: false,
         build: {
-            rolldownOptions: {
-                transform: { jsx: "preserve" },
-                output: { chunkFileNames: "[name]-[hash].jsx" },
-            },
-            minify: false,
             lib: {
                 entry: {
                     index: "src/index.ts",
                 },
                 formats: ["es"],
-                fileName: (_format, entryName) => `${entryName || "index"}.jsx`,
+                fileName: (format, entryName) =>
+                    `${entryName || "solid"}.${format === "cjs" ? "cjs" : "mjs"}`,
+                name: "Solid",
             },
         },
     },

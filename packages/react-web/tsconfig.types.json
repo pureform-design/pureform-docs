@@ -1,0 +1,7 @@
+{
+    "extends": [
+        "@pureform-docs/tsconfig/types.json",
+        "./tsconfig.project.json"
+    ],
+    "compilerOptions": {}
+}

@@ -1,7 +1,7 @@
 import type {
     SolidDocsLink,
     SolidFrameworkAdapter,
-} from "@pureform-docs/solid";
+} from "@pureform-docs/solid-web";
 import type { JSX } from "@solidjs/web";
 import {
     Link as RouterLink,

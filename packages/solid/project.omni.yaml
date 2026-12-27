@@ -13,13 +13,13 @@ dependencies:
 
 tasks:
   test:unit:
-    enabled: true
+    enabled: false
 
   test:integration:
     enabled: false
 
   test:
-    enabled: true
+    enabled: false
 
   build:
     enabled: true

@@ -2,7 +2,7 @@ import {
     createTanStackRouterReactAdapter,
     DocsProvider,
 } from "@pureform-docs/tanstack-router-react";
-import { PureformProvider } from "@pureform/react";
+import { PureformProvider } from "@pureform/react-web";
 import {
     createRootRoute,
     HeadContent,

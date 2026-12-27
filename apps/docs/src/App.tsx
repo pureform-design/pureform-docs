@@ -1,4 +1,4 @@
-import { PureformProvider } from "@pureform/solid";
+import { PureformProvider } from "@pureform/solid-web";
 import { RouterProvider } from "@tanstack/solid-router";
 
 import { registry } from "../.pureform";

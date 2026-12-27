@@ -4,12 +4,22 @@ import { githubActions } from "@hatsu-js/presets";
 const CORE_NPM_PACKAGES = [
     { name: "@pureform-docs/core", dir: "packages/core" },
     { name: "@pureform-docs/vite", dir: "packages/vite" },
+    { name: "@pureform-docs/ai", dir: "packages/ai" },
+    { name: "@pureform-docs/typescript", dir: "packages/typescript" },
     { name: "@pureform-docs/search-orama", dir: "packages/search-orama" },
     {
         name: "@pureform-docs/search-minisearch",
         dir: "packages/search-minisearch",
     },
+    {
+        name: "@pureform-docs/search-transformers",
+        dir: "packages/search-transformers",
+    },
     { name: "@pureform-docs/solid", dir: "packages/solid" },
+    { name: "@pureform-docs/solid-web", dir: "packages/solid-web" },
+    { name: "@pureform-docs/react", dir: "packages/react" },
+    { name: "@pureform-docs/react-web", dir: "packages/react-web" },
+    { name: "@pureform-docs/solid-start", dir: "packages/solid-start" },
     // @anchor:new-core-npm-package
 ] as const;
 
@@ -68,10 +78,15 @@ export default defineConfig(githubActions(), {
                     include: [
                         "packages/core/**",
                         "packages/vite/**",
+                        "packages/ai/**",
+                        "packages/typescript/**",
                         "packages/search-orama/**",
                         "packages/search-minisearch/**",
+                        "packages/search-transformers/**",
                         "packages/solid/**",
+                        "packages/solid-web/**",
                         "packages/react/**",
+                        "packages/react-web/**",
                         "packages/solid-start/**",
                         "packages/tanstack-router/**",
                         "packages/tanstack-router-react/**",
@@ -86,6 +101,11 @@ export default defineConfig(githubActions(), {
                     { path: "package.json", kind: "manifest" },
                     { path: "packages/core/package.json", kind: "manifest" },
                     { path: "packages/vite/package.json", kind: "manifest" },
+                    { path: "packages/ai/package.json", kind: "manifest" },
+                    {
+                        path: "packages/typescript/package.json",
+                        kind: "manifest",
+                    },
                     {
                         path: "packages/search-orama/package.json",
                         kind: "manifest",
@@ -94,8 +114,20 @@ export default defineConfig(githubActions(), {
                         path: "packages/search-minisearch/package.json",
                         kind: "manifest",
                     },
+                    {
+                        path: "packages/search-transformers/package.json",
+                        kind: "manifest",
+                    },
                     { path: "packages/solid/package.json", kind: "manifest" },
+                    {
+                        path: "packages/solid-web/package.json",
+                        kind: "manifest",
+                    },
                     { path: "packages/react/package.json", kind: "manifest" },
+                    {
+                        path: "packages/react-web/package.json",
+                        kind: "manifest",
+                    },
                     {
                         path: "packages/solid-start/package.json",
                         kind: "manifest",

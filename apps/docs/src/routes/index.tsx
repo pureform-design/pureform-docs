@@ -1,10 +1,10 @@
 import { css } from "$css";
-import { AskAiSheet, SearchDialog } from "@pureform-docs/solid";
+import { AskAiSheet, SearchDialog } from "@pureform-docs/solid-web";
 import { LucideIcon } from "@pureform/icons-lucide/solid";
-import { Button } from "@pureform/solid/button";
-import { Card } from "@pureform/solid/card";
-import { Separator } from "@pureform/solid/separator";
-import { Text } from "@pureform/solid/text";
+import { Button } from "@pureform/solid-web/button";
+import { Card } from "@pureform/solid-web/card";
+import { Separator } from "@pureform/solid-web/separator";
+import { Text } from "@pureform/solid-web/text";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import {
     ArrowRight,

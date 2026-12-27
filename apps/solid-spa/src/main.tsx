@@ -12,8 +12,8 @@ import {
     DocsPage,
     DocsPageSkeleton,
     DocsProvider,
-} from "@pureform-docs/solid";
-import { PureformProvider } from "@pureform/solid";
+} from "@pureform-docs/solid-web";
+import { PureformProvider } from "@pureform/solid-web";
 import { render, type JSX } from "@solidjs/web";
 import { createMemo, lazy, Loading, Show } from "solid-js";
 import { serializedIndex } from "virtual:pureform-docs/search";

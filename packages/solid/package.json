@@ -1,7 +1,7 @@
 {
     "name": "@pureform-docs/solid",
     "version": "0.0.0",
-    "description": "Solid 2 UI kit and standalone adapters for pureform-docs",
+    "description": "Platform-agnostic Solid 2 primitives for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
         "url": "https://github.com/pureform-design/pureform-docs/issues"
@@ -20,31 +20,20 @@
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
-            "solid": "./dist/index.jsx",
-            "import": "./dist/index.jsx"
+            "import": "./dist/index.mjs"
         }
     },
     "publishConfig": {
         "access": "public"
     },
     "dependencies": {
-        "@pureform-docs/core": "workspace:^",
-        "@pureform/icons-lucide": "catalog:",
-        "lucide": "catalog:"
+        "@pureform-docs/core": "workspace:^"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
         "@pureform-mdx/solid": "catalog:",
-        "@pureform/solid": "catalog:",
-        "@pureform/styling": "catalog:",
-        "@pureform/styling-web": "catalog:",
-        "@solidjs/testing-library": "catalog:",
-        "@solidjs/vite-plugin": "catalog:",
-        "@solidjs/web": "catalog:",
-        "@testing-library/jest-dom": "catalog:",
-        "jsdom": "catalog:",
         "solid-js": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
@@ -52,10 +41,6 @@
     },
     "peerDependencies": {
         "@pureform-mdx/solid": "catalog:",
-        "@pureform/solid": "catalog:",
-        "@pureform/styling": "catalog:",
-        "@pureform/styling-web": "catalog:",
-        "@solidjs/web": "catalog:peers",
         "solid-js": "catalog:peers"
     }
 }
