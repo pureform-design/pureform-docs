@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/ai",
-    "version": "0.0.0",
+    "version": "0.1.0-rc.1",
     "description": "Optional Vercel AI SDK RAG chat handler and Streamable HTTP MCP server for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {

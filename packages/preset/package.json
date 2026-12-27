@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/preset",
-    "version": "0.0.0",
+    "version": "0.1.0-rc.1",
     "private": true,
     "description": "Target-agnostic Pureform custom component specs for @pureform-docs UI kits",
     "license": "MIT",
