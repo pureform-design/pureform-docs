@@ -1,6 +1,5 @@
 {
     "compilerOptions": {
-        "outDir": "./dist",
-        "jsx": "react-jsx"
+        "outDir": "./dist"
     }
 }

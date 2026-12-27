@@ -246,24 +246,26 @@ describe("@pureform-docs/vite", () => {
         const solidCode = await runMdxTransform({ dir: "content/docs" }, [
             { name: "solid" },
         ]);
-        expect(solidCode).toContain("@pureform-mdx/solid/provider");
+        expect(solidCode).toContain("@pureform-mdx/solid-web/provider");
 
         const reactCode = await runMdxTransform({ dir: "content/docs" }, [
             { name: "vite:react-babel" },
         ]);
-        expect(reactCode).toContain("@pureform-mdx/react/provider");
+        expect(reactCode).toContain("@pureform-mdx/react-web/provider");
 
         const explicitAutoCode = await runMdxTransform(
             { dir: "content/docs", framework: "auto" },
             [{ name: "vite:react-swc" }],
         );
-        expect(explicitAutoCode).toContain("@pureform-mdx/react/provider");
+        expect(explicitAutoCode).toContain("@pureform-mdx/react-web/provider");
 
         const explicitOverrideCode = await runMdxTransform(
             { dir: "content/docs", framework: "solid" },
             [{ name: "vite:react-babel" }],
         );
-        expect(explicitOverrideCode).toContain("@pureform-mdx/solid/provider");
+        expect(explicitOverrideCode).toContain(
+            "@pureform-mdx/solid-web/provider",
+        );
     }, 15_000);
 
     it("auto-generates folder index pages by default and respects autoIndex and meta.json index overrides", async () => {

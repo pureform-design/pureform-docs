@@ -1,7 +1,5 @@
 {
     "compilerOptions": {
-        "outDir": "./dist",
-        "jsx": "preserve",
-        "jsxImportSource": "@solidjs/web"
+        "outDir": "./dist"
     }
 }

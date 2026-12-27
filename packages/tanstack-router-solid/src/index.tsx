@@ -1,7 +1,7 @@
 import type {
     SolidDocsLink,
     SolidFrameworkAdapter,
-} from "@pureform-docs/solid";
+} from "@pureform-docs/solid-web";
 import type { JSX } from "@solidjs/web";
 import {
     Link as TanStackLink,
@@ -19,7 +19,7 @@ export {
     useDocsContext,
     type SolidDocsLink,
     type SolidFrameworkAdapter,
-} from "@pureform-docs/solid";
+} from "@pureform-docs/solid-web";
 
 const LINK_OWN_PROPS = [
     "href",

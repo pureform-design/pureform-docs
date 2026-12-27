@@ -2,9 +2,9 @@ import { css } from "$css";
 import {
     DocsLayoutHeaderActions,
     type DocsLayoutHeaderSlotProps,
-} from "@pureform-docs/solid";
-import { AppBar } from "@pureform/solid/app-bar";
-import { Button } from "@pureform/solid/button";
+} from "@pureform-docs/solid-web";
+import { AppBar } from "@pureform/solid-web/app-bar";
+import { Button } from "@pureform/solid-web/button";
 import type { JSX } from "@solidjs/web";
 import { Link } from "@tanstack/solid-router";
 import { Show } from "solid-js";

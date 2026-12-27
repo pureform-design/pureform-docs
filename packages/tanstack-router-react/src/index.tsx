@@ -3,7 +3,7 @@
 import type {
     AdapterLinkProps,
     ReactFrameworkAdapter,
-} from "@pureform-docs/react";
+} from "@pureform-docs/react-web";
 import {
     Link as TanStackLink,
     useNavigate,
@@ -20,7 +20,7 @@ export {
     useDocsContext,
     type AdapterLinkProps,
     type ReactFrameworkAdapter,
-} from "@pureform-docs/react";
+} from "@pureform-docs/react-web";
 
 function isExternalHref(href: string): boolean {
     return (

@@ -2,7 +2,7 @@ import {
     createBuiltinSearchEngine,
     createDocsSource,
 } from "@pureform-docs/core";
-import { PureformProvider } from "@pureform/solid";
+import { PureformProvider } from "@pureform/solid-web";
 import { createWebRegistry } from "@pureform/styling-web";
 import {
     cleanup,

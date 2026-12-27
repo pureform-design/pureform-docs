@@ -6,12 +6,6 @@ export default createConfig({
     package: packageJson,
     overrides: {
         build: {
-            rolldownOptions: {
-                onLog(level, log, handler) {
-                    if (log.code === "MODULE_LEVEL_DIRECTIVE") return;
-                    handler(level, log);
-                },
-            },
             lib: {
                 entry: {
                     index: "src/index.ts",

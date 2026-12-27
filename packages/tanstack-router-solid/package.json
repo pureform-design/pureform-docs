@@ -13,7 +13,7 @@
     },
     "dependencies": {
         "@pureform-docs/core": "workspace:*",
-        "@pureform-docs/solid": "workspace:*",
+        "@pureform-docs/solid-web": "workspace:*",
         "@pureform-docs/tanstack-router": "workspace:*"
     },
     "devDependencies": {

@@ -2,7 +2,7 @@ import {
     createTanStackRouterSolidAdapter,
     DocsProvider,
 } from "@pureform-docs/tanstack-router-solid";
-import { PureformProvider } from "@pureform/solid";
+import { PureformProvider } from "@pureform/solid-web";
 import {
     createRootRoute,
     HeadContent,

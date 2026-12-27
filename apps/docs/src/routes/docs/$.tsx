@@ -1,5 +1,9 @@
 import type { CommandAction, PageFeedbackPayload } from "@pureform-docs/core";
-import { DocsLayout, DocsPage, DocsPageSkeleton } from "@pureform-docs/solid";
+import {
+    DocsLayout,
+    DocsPage,
+    DocsPageSkeleton,
+} from "@pureform-docs/solid-web";
 import {
     createDocsHead,
     createDocsLoader,

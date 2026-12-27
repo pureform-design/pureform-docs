@@ -1,6 +1,6 @@
 import { css } from "$css";
-import { DocsProvider } from "@pureform-docs/solid";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
+import { DocsProvider } from "@pureform-docs/solid-web";
 import { createRootRoute, Link, Outlet } from "@tanstack/solid-router";
 
 import { aiClients, docsTree, searchClient, siteUrl } from "../docs";
