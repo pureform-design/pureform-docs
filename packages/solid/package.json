@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/solid",
-    "version": "0.0.0",
+    "version": "0.1.0-rc.1",
     "description": "Platform-agnostic Solid 2 primitives for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
