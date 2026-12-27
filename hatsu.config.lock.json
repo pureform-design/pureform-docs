@@ -2,7 +2,7 @@
     "schemaVersion": 1,
     "source": "hatsu.config.ts",
     "env": {},
-    "configHash": "sha256-522cd0d98c3e78a6497e27c9fed4c7b8c6978db47e78f461cf0b2c34ea248723",
+    "configHash": "sha256-8198ee3dbe554f897eae0bc9d2aff68c9b5735a121c4b787365c38fb5c5c6f1b",
     "config": {
         "schemaVersion": 1,
         "repository": {
@@ -21,11 +21,7 @@
                 "name": "rc",
                 "rank": 1,
                 "preRelease": "-rc.N",
-                "supports": [
-                    "major",
-                    "minor",
-                    "patch"
-                ],
+                "supports": ["major", "minor", "patch"],
                 "targets": {
                     "npm": {
                         "exact": true,
@@ -42,11 +38,7 @@
                 "name": "stable",
                 "rank": 2,
                 "preRelease": null,
-                "supports": [
-                    "major",
-                    "minor",
-                    "patch"
-                ],
+                "supports": ["major", "minor", "patch"],
                 "targets": {
                     "npm": {
                         "exact": true,
@@ -139,11 +131,7 @@
                         {
                             "path": "bun.lock",
                             "kind": "lockfile",
-                            "refresh": [
-                                "bun",
-                                "install",
-                                "--lockfile-only"
-                            ]
+                            "refresh": ["bun", "install", "--lockfile-only"]
                         }
                     ],
                     "changelog": {
@@ -199,21 +187,13 @@
         },
         "publish": {
             "enabled": true,
-            "verify": [
-                [
-                    "bun",
-                    "run",
-                    "build:packages"
-                ]
-            ],
+            "verify": [["bun", "run", "build:packages"]],
             "publishers": [
                 {
                     "id": "npm",
                     "adapter": "npm",
                     "order": 1,
-                    "groups": [
-                        "core"
-                    ],
+                    "groups": ["core"],
                     "options": {
                         "provenance": true,
                         "packages": [
@@ -264,6 +244,26 @@
                             {
                                 "name": "@pureform-docs/solid-start",
                                 "dir": "packages/solid-start"
+                            },
+                            {
+                                "name": "@pureform-docs/preset",
+                                "dir": "packages/preset"
+                            },
+                            {
+                                "name": "@pureform-docs/tanstack-router",
+                                "dir": "packages/tanstack-router"
+                            },
+                            {
+                                "name": "@pureform-docs/tanstack-router-react",
+                                "dir": "packages/tanstack-router-react"
+                            },
+                            {
+                                "name": "@pureform-docs/tanstack-router-solid",
+                                "dir": "packages/tanstack-router-solid"
+                            },
+                            {
+                                "name": "@pureform-docs/tanstack-start",
+                                "dir": "packages/tanstack-start"
                             }
                         ]
                     }

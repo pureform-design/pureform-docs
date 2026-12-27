@@ -1,9 +1,20 @@
 {
     "name": "@pureform-docs/preset",
     "version": "0.1.0-rc.1",
-    "private": true,
     "description": "Target-agnostic Pureform custom component specs for @pureform-docs UI kits",
+    "homepage": "https://github.com/pureform-design/pureform-docs#readme",
+    "bugs": {
+        "url": "https://github.com/pureform-design/pureform-docs/issues"
+    },
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pureform-design/pureform-docs.git",
+        "directory": "packages/preset"
+    },
+    "files": [
+        "dist"
+    ],
     "type": "module",
     "sideEffects": false,
     "exports": {
@@ -12,6 +23,9 @@
             "import": "./dist/index.mjs",
             "require": "./dist/index.mjs"
         }
+    },
+    "publishConfig": {
+        "access": "public"
     },
     "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",

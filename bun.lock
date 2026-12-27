@@ -468,7 +468,7 @@
       "name": "@pureform-docs/tanstack-router",
       "version": "0.1.0-rc.1",
       "dependencies": {
-        "@pureform-docs/core": "workspace:*",
+        "@pureform-docs/core": "workspace:^",
       },
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
@@ -483,9 +483,9 @@
       "name": "@pureform-docs/tanstack-router-react",
       "version": "0.1.0-rc.1",
       "dependencies": {
-        "@pureform-docs/core": "workspace:*",
-        "@pureform-docs/react-web": "workspace:*",
-        "@pureform-docs/tanstack-router": "workspace:*",
+        "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/react-web": "workspace:^",
+        "@pureform-docs/tanstack-router": "workspace:^",
       },
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
@@ -512,9 +512,9 @@
       "name": "@pureform-docs/tanstack-router-solid",
       "version": "0.1.0-rc.1",
       "dependencies": {
-        "@pureform-docs/core": "workspace:*",
-        "@pureform-docs/solid-web": "workspace:*",
-        "@pureform-docs/tanstack-router": "workspace:*",
+        "@pureform-docs/core": "workspace:^",
+        "@pureform-docs/solid-web": "workspace:^",
+        "@pureform-docs/tanstack-router": "workspace:^",
       },
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
@@ -539,7 +539,7 @@
       "name": "@pureform-docs/tanstack-start",
       "version": "0.1.0-rc.1",
       "dependencies": {
-        "@pureform-docs/core": "workspace:*",
+        "@pureform-docs/core": "workspace:^",
       },
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
