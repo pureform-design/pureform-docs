@@ -1,3 +1,8 @@
+## [v0.1.0-rc.4] - 2026-12-28
+
+#### Bug Fixes
+- (**page-tree**) preserve root ref and scroll active item smoothly into view (#52) - (ad4474e) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.3] - 2026-12-28
 
 #### Features
