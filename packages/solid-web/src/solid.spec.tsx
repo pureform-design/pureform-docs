@@ -2017,4 +2017,138 @@ describe("@pureform-docs/solid-web", () => {
             HTMLElement.prototype.scrollIntoView = origScrollIntoView;
         }
     });
+
+    it("does not jump sidebar scroll position when clicking an already-visible folder branch", async () => {
+        const tree: PageTreeRoot = {
+            name: "Docs",
+            children: [
+                { type: "page", name: "Intro", url: "/docs" },
+                {
+                    type: "folder",
+                    name: "Reference",
+                    defaultOpen: true,
+                    index: {
+                        type: "page",
+                        name: "Reference",
+                        url: "/docs/reference",
+                    },
+                    children: [
+                        {
+                            type: "page",
+                            name: "Configuration",
+                            url: "/docs/reference/configuration",
+                        },
+                        {
+                            type: "page",
+                            name: "Core API",
+                            url: "/docs/reference/core-api",
+                        },
+                    ],
+                },
+                {
+                    type: "folder",
+                    name: "Guides",
+                    defaultOpen: true,
+                    children: [
+                        {
+                            type: "page",
+                            name: "Routing",
+                            url: "/docs/guides/routing",
+                        },
+                    ],
+                },
+            ],
+        };
+
+        const adapter = createMemoryAdapter("/docs");
+        const { container } = render(() => (
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={tree}>
+                    <Sidebar />
+                </DocsProvider>
+            </PureformProvider>
+        ));
+
+        const aside = container.querySelector("aside")!;
+        aside.style.overflowY = "auto";
+        aside.scrollTop = 95;
+
+        const refLink = container.querySelector<HTMLAnchorElement>(
+            'a[href="/docs/reference"]',
+        )!;
+        expect(refLink).toBeTruthy();
+
+        const origFocus = HTMLElement.prototype.focus;
+        const origGetBCR = HTMLElement.prototype.getBoundingClientRect;
+        HTMLElement.prototype.focus = function (
+            this: HTMLElement,
+            options?: FocusOptions,
+        ) {
+            // Simulate browser focus-scrolling when an expanded branch treeitem
+            // receives focus without preventScroll while its children extend
+            // past the scroll container's bottom.
+            if (
+                !options?.preventScroll &&
+                this.getAttribute("data-part") === "branch"
+            ) {
+                aside.scrollTop = 296;
+            }
+            return origFocus.call(this, options);
+        };
+        HTMLElement.prototype.getBoundingClientRect = function (
+            this: HTMLElement,
+        ) {
+            if (this === aside) {
+                return {
+                    top: 65,
+                    bottom: 801,
+                    left: 0,
+                    right: 256,
+                    width: 256,
+                    height: 736,
+                    x: 0,
+                    y: 65,
+                    toJSON: () => {},
+                } as DOMRect;
+            }
+            if (this === refLink) {
+                return {
+                    top: 729,
+                    bottom: 777,
+                    left: 12,
+                    right: 243,
+                    width: 231,
+                    height: 48,
+                    x: 12,
+                    y: 729,
+                    toJSON: () => {},
+                } as DOMRect;
+            }
+            return origGetBCR.call(this);
+        };
+
+        try {
+            fireEvent.click(refLink);
+
+            await waitFor(() => {
+                expect(refLink.getAttribute("aria-current")).toBe("page");
+            });
+            expect(aside.scrollTop).toBe(95);
+
+            // Non-index collapsible folder click should also not jump scroll
+            const guidesControl = Array.from(
+                container.querySelectorAll<HTMLElement>(
+                    '[data-part="branch-control"]',
+                ),
+            ).find((el) => el.textContent?.trim() === "Guides")!;
+            expect(guidesControl).toBeTruthy();
+
+            aside.scrollTop = 120;
+            fireEvent.click(guidesControl);
+            expect(aside.scrollTop).toBe(120);
+        } finally {
+            HTMLElement.prototype.focus = origFocus;
+            HTMLElement.prototype.getBoundingClientRect = origGetBCR;
+        }
+    });
 });

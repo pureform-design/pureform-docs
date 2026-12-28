@@ -38,6 +38,43 @@ function findScrollContainer(element: HTMLElement): HTMLElement | null {
     return null;
 }
 
+interface SavedScrollPosition {
+    readonly container: HTMLElement | null;
+    readonly top: number;
+    readonly left: number;
+}
+
+function captureScrollPosition(element: HTMLElement): SavedScrollPosition {
+    const container = findScrollContainer(element);
+    if (container) {
+        return {
+            container,
+            top: container.scrollTop,
+            left: container.scrollLeft,
+        };
+    }
+    return {
+        container: null,
+        top: window.scrollY,
+        left: window.scrollX,
+    };
+}
+
+function restoreScrollPosition(saved: SavedScrollPosition): void {
+    const { container, top, left } = saved;
+    if (container) {
+        if (typeof container.scrollTo === "function") {
+            container.scrollTo({ top, left, behavior: "instant" });
+        }
+        container.scrollTop = top;
+        container.scrollLeft = left;
+        return;
+    }
+    if (window.scrollY !== top || window.scrollX !== left) {
+        window.scrollTo({ top, left, behavior: "instant" });
+    }
+}
+
 function isElementVisible(
     element: HTMLElement,
     container: HTMLElement | null,
@@ -242,6 +279,7 @@ function PageTreeEntries(props: {
     readonly nodeClass: string;
     readonly separatorClass: string;
     readonly onToggleFolder: (value: string) => void;
+    readonly onRestoreBranchScroll: () => void;
 }): JSX.Element {
     const ctx = useDocsContext();
     const pathname = ctx.adapter.usePathname();
@@ -330,6 +368,7 @@ function PageTreeEntries(props: {
                                 <Tree.BranchControl
                                     class={props.nodeClass}
                                     onClick={() => {
+                                        props.onRestoreBranchScroll();
                                         if (collapsible) {
                                             props.onToggleFolder(
                                                 entry.treeNode.value,
@@ -363,7 +402,10 @@ function PageTreeEntries(props: {
                                 aria-current={
                                     indexActive() ? "page" : undefined
                                 }
-                                onClick={() => ctx.setSidebarOpen(false)}
+                                onClick={() => {
+                                    props.onRestoreBranchScroll();
+                                    ctx.setSidebarOpen(false);
+                                }}
                                 {...branchLinkProps}
                             >
                                 <Show
@@ -405,6 +447,9 @@ function PageTreeEntries(props: {
                                     nodeClass={props.nodeClass}
                                     separatorClass={props.separatorClass}
                                     onToggleFolder={props.onToggleFolder}
+                                    onRestoreBranchScroll={
+                                        props.onRestoreBranchScroll
+                                    }
                                 />
                             </Tree.Group>
                         </Show>
@@ -421,8 +466,48 @@ export function PageTree(props: PageTreeProps): JSX.Element {
     const slots = useDocsSlots("docsPageTree", PAGE_TREE_SLOTS);
 
     const built = createMemo(() => buildPageTreeData(props.nodes));
-    let rootRef: HTMLElement | undefined;
+    const [rootEl, setRootEl] = createSignal<HTMLElement | undefined>(
+        undefined,
+    );
     let pendingScroll = false;
+    let pendingBranchScroll: SavedScrollPosition | null = null;
+
+    // Pureform's tree-view focuses the outer branch treeitem without
+    // preventScroll on branch-control clicks, which scrolls expanded branches
+    // whose children extend past the sidebar viewport. Capture and restore the
+    // scroll position synchronously around the branch-control click.
+    createEffect(
+        () => rootEl(),
+        (root) => {
+            if (!root) return;
+            const onClickCapture = (event: MouseEvent) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                if (target.closest('[data-part="branch-indicator"]')) return;
+                const control = target.closest<HTMLElement>(
+                    '[data-part="branch-control"]',
+                );
+                if (!control) return;
+                const saved = captureScrollPosition(control);
+                pendingBranchScroll = saved;
+                queueMicrotask(() => {
+                    if (pendingBranchScroll === saved) {
+                        pendingBranchScroll = null;
+                    }
+                });
+            };
+            root.addEventListener("click", onClickCapture, true);
+            return () =>
+                root.removeEventListener("click", onClickCapture, true);
+        },
+    );
+
+    const restoreBranchScroll = () => {
+        const saved = pendingBranchScroll;
+        if (!saved) return;
+        pendingBranchScroll = null;
+        restoreScrollPosition(saved);
+    };
 
     const activeAncestors = createMemo(() => {
         const current = pathname();
@@ -483,7 +568,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
                 return;
             }
             pendingScroll = false;
-            scrollActiveItemIntoView(rootRef ?? null);
+            scrollActiveItemIntoView(rootEl() ?? null);
         },
     );
 
@@ -508,7 +593,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
     return (
         <Tree.Root
             ref={(el) => {
-                rootRef = el;
+                setRootEl(el);
             }}
             class={slots().root}
             items={built().treeItems}
@@ -525,6 +610,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
                     nodeClass={slots().node}
                     separatorClass={slots().separator}
                     onToggleFolder={toggleFolder}
+                    onRestoreBranchScroll={restoreBranchScroll}
                 />
             </Tree.Tree>
         </Tree.Root>
