@@ -1,3 +1,4 @@
+import type { DocsLinkPrefetch } from "@pureform-docs/core";
 import type {
     SolidDocsLink,
     SolidFrameworkAdapter,
@@ -9,6 +10,25 @@ import {
     useNavigate,
 } from "@tanstack/solid-router";
 import { omit, Show } from "solid-js";
+
+export interface TanStackRouterAdapterOptions {
+    /**
+     * Default preload strategy applied to internal docs links when an
+     * individual link does not specify `prefetch`. When omitted, TanStack
+     * Router's `defaultPreload` option applies.
+     */
+    readonly defaultPrefetch?: DocsLinkPrefetch | undefined;
+}
+
+function resolvePreload(
+    prefetch: DocsLinkPrefetch | undefined,
+    defaultPrefetch?: DocsLinkPrefetch,
+): false | "intent" | "viewport" | "render" | undefined {
+    const effective = prefetch !== undefined ? prefetch : defaultPrefetch;
+    if (effective === undefined) return undefined;
+    if (effective === true) return "intent";
+    return effective;
+}
 
 const LINK_OWN_PROPS = [
     "href",
@@ -24,7 +44,9 @@ const LINK_OWN_PROPS = [
 /**
  * Solid Start adapter wired to `@tanstack/solid-router` (v2 / Solid 2).
  */
-export function createTanStackRouterAdapter(): SolidFrameworkAdapter {
+export function createTanStackRouterAdapter(
+    options: TanStackRouterAdapterOptions = {},
+): SolidFrameworkAdapter {
     const TanStackLink: SolidDocsLink = (props): JSX.Element => {
         const rest = omit(props, ...LINK_OWN_PROPS);
         const isExternal = () =>
@@ -40,6 +62,9 @@ export function createTanStackRouterAdapter(): SolidFrameworkAdapter {
             return value;
         };
 
+        const preload = () =>
+            resolvePreload(props.prefetch, options.defaultPrefetch);
+
         return (
             <Show
                 when={isExternal()}
@@ -47,6 +72,9 @@ export function createTanStackRouterAdapter(): SolidFrameworkAdapter {
                     <RouterLink
                         {...(rest as Record<string, unknown>)}
                         to={props.href}
+                        {...(preload() !== undefined
+                            ? { preload: preload()! }
+                            : {})}
                         activeOptions={{ exact: true }}
                         class={props.class}
                         aria-current={ariaCurrent()}

@@ -1,6 +1,7 @@
 import {
     resolveAskAiClient,
     type AskAiClient,
+    type DocsLinkPrefetch,
     type I18nConfig,
     type PageTreeRoot,
     type SearchClient,
@@ -48,6 +49,7 @@ export interface DocsContextValue {
     readonly versions: Accessor<VersionsConfig | undefined>;
     readonly version: Accessor<string | undefined>;
     readonly onVersionChange: ((version: string) => void) | undefined;
+    readonly prefetch: Accessor<DocsLinkPrefetch | undefined>;
     readonly searchOpen: Accessor<boolean>;
     readonly setSearchOpen: (open: boolean) => void;
     readonly aiOpen: Accessor<boolean>;
@@ -88,6 +90,8 @@ export interface DocsProviderProps {
     readonly versions?: VersionsConfig | undefined;
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
+    /** Default link prefetch strategy forwarded to sidebar, footer, and MDX links. */
+    readonly prefetch?: DocsLinkPrefetch | undefined;
     readonly mdxComponents?: MDXComponents | undefined;
     readonly children?: JSX.Element;
 }
@@ -149,6 +153,7 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
         get onVersionChange() {
             return props.onVersionChange;
         },
+        prefetch: () => props.prefetch,
         searchOpen,
         setSearchOpen,
         aiOpen,
@@ -178,6 +183,10 @@ export function DocsProvider(props: DocsProviderProps): JSX.Element {
                     <Link
                         {...(linkProps as Record<string, unknown>)}
                         href={href()}
+                        prefetch={
+                            (linkProps as { prefetch?: DocsLinkPrefetch })
+                                .prefetch ?? props.prefetch
+                        }
                     >
                         {linkProps.children}
                     </Link>

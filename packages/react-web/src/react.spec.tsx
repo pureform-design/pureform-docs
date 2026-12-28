@@ -2059,4 +2059,69 @@ describe("@pureform-docs/react-web", () => {
             HTMLElement.prototype.getBoundingClientRect = origGetBCR;
         }
     });
+
+    it("forwards DocsProvider prefetch to PageTree and DocsFooter (defaulting footer to viewport)", () => {
+        const seen: Array<{ href: string; prefetch: unknown }> = [];
+        const baseAdapter = createMemoryAdapter("/docs");
+        const trackingAdapter = {
+            ...baseAdapter,
+            Link: (props: Parameters<typeof baseAdapter.Link>[0]) => {
+                seen.push({
+                    href: props.href,
+                    prefetch: props.prefetch,
+                });
+                const Inner = baseAdapter.Link;
+                return <Inner {...props} />;
+            },
+        };
+        const prefetchTree: PageTreeRoot = {
+            name: "Docs",
+            children: [
+                { type: "page", name: "Introduction", url: "/docs" },
+                { type: "page", name: "Quick Start", url: "/docs/start" },
+            ],
+        };
+
+        const { unmount } = render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={trackingAdapter} tree={prefetchTree}>
+                    <DocsLayout title="Docs">
+                        <DocsPage title="Introduction" url="/docs">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const footerDefault = seen.find(
+            (entry) =>
+                entry.href === "/docs/start" && entry.prefetch === "viewport",
+        );
+        expect(footerDefault).toBeDefined();
+        unmount();
+
+        seen.length = 0;
+        render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider
+                    adapter={trackingAdapter}
+                    tree={prefetchTree}
+                    prefetch="render"
+                >
+                    <DocsLayout title="Docs">
+                        <DocsPage title="Introduction" url="/docs">
+                            <p>Body</p>
+                        </DocsPage>
+                    </DocsLayout>
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const startLinks = seen.filter((entry) => entry.href === "/docs/start");
+        expect(startLinks.length).toBeGreaterThanOrEqual(2);
+        expect(startLinks.every((entry) => entry.prefetch === "render")).toBe(
+            true,
+        );
+    });
 });

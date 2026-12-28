@@ -303,6 +303,9 @@ function PageTreeEntries(props: {
                     const linkProps = {
                         href: entry.page.url,
                         external: entry.page.external,
+                        ...(entry.page.external
+                            ? {}
+                            : { prefetch: ctx.prefetch() }),
                     } as Record<string, unknown>;
 
                     return (
@@ -354,6 +357,9 @@ function PageTreeEntries(props: {
                     ? ({
                           href: indexNode.url,
                           external: indexNode.external,
+                          ...(indexNode.external
+                              ? {}
+                              : { prefetch: ctx.prefetch() }),
                       } as Record<string, unknown>)
                     : undefined;
 

@@ -1,11 +1,12 @@
-import { createDocsSource } from "@pureform-docs/core";
-import { describe, expect, it } from "vitest";
+import { createDocsPageCache, createDocsSource } from "@pureform-docs/core";
+import { describe, expect, it, vi } from "vitest";
 
 import {
     createDocsHead,
     createDocsLoader,
     DocsNotFoundError,
     parseSplatSlug,
+    resolveTanStackLinkPreload,
 } from "./index";
 
 function createTestSource() {
@@ -95,5 +96,52 @@ describe("@pureform-docs/tanstack-router", () => {
                 content: "https://docs.pureform.dev/og/docs/guides/start.png",
             },
         ]);
+    });
+
+    it("maps DocsLinkPrefetch values to TanStack Router preload modes", () => {
+        expect(resolveTanStackLinkPreload(undefined)).toBeUndefined();
+        expect(resolveTanStackLinkPreload(undefined, "viewport")).toBe(
+            "viewport",
+        );
+        expect(resolveTanStackLinkPreload(false, "intent")).toBe(false);
+        expect(resolveTanStackLinkPreload(true)).toBe("intent");
+        expect(resolveTanStackLinkPreload("intent")).toBe("intent");
+        expect(resolveTanStackLinkPreload("viewport")).toBe("viewport");
+        expect(resolveTanStackLinkPreload("render")).toBe("render");
+    });
+
+    it("warms the provided DocsPageCache on loader runs unless preload is false", async () => {
+        const mod = { default: () => null };
+        const load = vi.fn<() => Promise<unknown>>(async () => mod);
+        const source = createDocsSource({
+            baseUrl: "/docs",
+            pages: [
+                {
+                    filePath: "guides/start.mdx",
+                    frontmatter: { title: "Quick Start" },
+                    toc: [],
+                    markdown: "# Quick Start",
+                    load,
+                },
+            ],
+        });
+        const cache = createDocsPageCache(source);
+
+        const disabledLoader = createDocsLoader(source, {
+            cache,
+            preload: false,
+        });
+        disabledLoader({ params: { _splat: "guides/start" } });
+        expect(load).not.toHaveBeenCalled();
+
+        const warmingLoader = createDocsLoader(source, {
+            cache,
+            preload: true,
+        });
+        warmingLoader({ params: { _splat: "guides/start" } });
+        expect(load).toHaveBeenCalledTimes(1);
+
+        await Promise.resolve();
+        expect(cache.get(["guides", "start"])).toBe(mod);
     });
 });

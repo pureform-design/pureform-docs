@@ -1,10 +1,29 @@
 import type {
     BreadcrumbItem,
+    DocsLinkPrefetch,
     DocsPage,
+    DocsPageCache,
     DocsSource,
     PageTreeItem,
 } from "@pureform-docs/core";
 import { findBreadcrumbs, findNeighbour } from "@pureform-docs/core";
+
+export type TanStackLinkPreload = false | "intent" | "viewport" | "render";
+
+/**
+ * Normalize a framework-agnostic `DocsLinkPrefetch` value into TanStack Router's
+ * `<Link preload>` prop. Returns `undefined` when neither the link nor the
+ * adapter specifies a strategy so the router's `defaultPreload` applies.
+ */
+export function resolveTanStackLinkPreload(
+    prefetch: DocsLinkPrefetch | undefined,
+    defaultPrefetch?: DocsLinkPrefetch,
+): TanStackLinkPreload | undefined {
+    const effective = prefetch !== undefined ? prefetch : defaultPrefetch;
+    if (effective === undefined) return undefined;
+    if (effective === true) return "intent";
+    return effective;
+}
 
 export function parseSplatSlug(splat?: string): readonly string[] {
     if (!splat) return [];
@@ -19,6 +38,17 @@ export type SerializableDocsPage = Omit<DocsPage<unknown>, "load">;
 export interface DocsLoaderOptions<TModule = unknown> {
     readonly onNotFound?: (slugs: readonly string[]) => never;
     readonly formatTitle?: (page: DocsPage<TModule>) => string;
+    /**
+     * Optional `DocsPageCache` populated non-blockingly when the loader runs
+     * (including during TanStack Router's `"intent"` / `"viewport"` preloads).
+     */
+    readonly cache?: DocsPageCache<TModule> | undefined;
+    /**
+     * Warm the page module (`page.load()` or `cache.preload(slugs)`) whenever
+     * the loader executes. Defaults to `true` when `cache` is provided or on
+     * the client (`typeof window !== "undefined"`). Set to `false` to disable.
+     */
+    readonly preload?: boolean | undefined;
 }
 
 export interface DocsLoaderResult {
@@ -57,6 +87,17 @@ export function createDocsLoader<TModule = unknown>(
                 options.onNotFound(slugs);
             }
             throw new DocsNotFoundError(slugs);
+        }
+
+        const shouldPreload =
+            options.preload ??
+            (options.cache !== undefined || typeof window !== "undefined");
+        if (shouldPreload) {
+            if (options.cache) {
+                void options.cache.preload(slugs).catch(() => {});
+            } else {
+                void Promise.resolve(page.load()).catch(() => {});
+            }
         }
 
         const pageTree = source.getPageTree(page.locale);

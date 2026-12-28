@@ -3,6 +3,7 @@
 import {
     resolveAskAiClient,
     type AskAiClient,
+    type DocsLinkPrefetch,
     type I18nConfig,
     type PageTreeRoot,
     type SearchClient,
@@ -47,6 +48,7 @@ export interface DocsContextValue {
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
     readonly iconResolver?: IconResolver | undefined;
+    readonly prefetch?: DocsLinkPrefetch | undefined;
     readonly searchOpen: boolean;
     readonly setSearchOpen: (open: boolean) => void;
     readonly aiOpen: boolean;
@@ -86,6 +88,8 @@ export interface DocsProviderProps {
     readonly version?: string | undefined;
     readonly onVersionChange?: ((version: string) => void) | undefined;
     readonly iconResolver?: IconResolver | undefined;
+    /** Default link prefetch strategy forwarded to sidebar, footer, and MDX links. */
+    readonly prefetch?: DocsLinkPrefetch | undefined;
     readonly mdxComponents?: ComponentProps<typeof MDXProvider>["components"];
     readonly children?: ReactNode;
 }
@@ -147,6 +151,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             version: props.version,
             onVersionChange: props.onVersionChange,
             iconResolver: props.iconResolver,
+            prefetch: props.prefetch,
             searchOpen,
             setSearchOpen,
             aiOpen,
@@ -168,6 +173,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             props.version,
             props.onVersionChange,
             props.iconResolver,
+            props.prefetch,
             searchOpen,
             aiOpen,
             sidebarOpen,
@@ -186,7 +192,14 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
                 );
             }
             return (
-                <AdapterLink {...rest} href={href}>
+                <AdapterLink
+                    {...rest}
+                    href={href}
+                    prefetch={
+                        (rest as { prefetch?: DocsLinkPrefetch }).prefetch ??
+                        props.prefetch
+                    }
+                >
                     {children}
                 </AdapterLink>
             );
@@ -200,7 +213,7 @@ export function DocsProvider(props: DocsProviderProps): ReactNode {
             TypeTable,
             ...props.mdxComponents,
         };
-    }, [props.adapter.Link, props.mdxComponents]);
+    }, [props.adapter.Link, props.mdxComponents, props.prefetch]);
 
     return (
         <DocsContext.Provider value={value}>
