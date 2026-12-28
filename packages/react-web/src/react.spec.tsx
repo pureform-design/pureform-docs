@@ -1788,4 +1788,144 @@ describe("@pureform-docs/react-web", () => {
             ).toBeTruthy();
         });
     });
+
+    it("uncollapses collapsed ancestors and scrolls highlighted tree item into view on navigate", async () => {
+        const nestedTree: PageTreeRoot = {
+            name: "Docs",
+            children: [
+                { type: "page", name: "Intro", url: "/docs" },
+                {
+                    type: "folder",
+                    name: "Section",
+                    defaultOpen: false,
+                    children: [
+                        {
+                            type: "folder",
+                            name: "Nested",
+                            defaultOpen: false,
+                            children: [
+                                {
+                                    type: "page",
+                                    name: "Deep Page",
+                                    url: "/docs/section/nested/deep",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+
+        const adapter = createMemoryAdapter("/docs");
+        const scrollIntoViewMock = vi.fn();
+
+        const { container } = render(
+            <PureformProvider registry={createTestRegistry()}>
+                <DocsProvider adapter={adapter} tree={nestedTree}>
+                    <Sidebar />
+                </DocsProvider>
+            </PureformProvider>,
+        );
+
+        const nav = container.querySelector("nav")!;
+        nav.getBoundingClientRect = () =>
+            ({
+                top: 0,
+                bottom: 100,
+                left: 0,
+                right: 200,
+                width: 200,
+                height: 100,
+                x: 0,
+                y: 0,
+                toJSON: () => {},
+            }) as DOMRect;
+
+        // Deep Page is initially inside collapsed ancestors
+        expect(
+            screen.queryByRole("treeitem", { name: "Deep Page" }),
+        ).toBeNull();
+
+        // Mock scrollIntoView and off-screen bounding rect for Deep Page once expanded
+        const origGetBCR = HTMLElement.prototype.getBoundingClientRect;
+        const origScrollIntoView = HTMLElement.prototype.scrollIntoView;
+        HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+        HTMLElement.prototype.getBoundingClientRect = function (
+            this: HTMLElement,
+        ) {
+            if (this === nav) {
+                return {
+                    top: 0,
+                    bottom: 100,
+                    left: 0,
+                    right: 200,
+                    width: 200,
+                    height: 100,
+                    x: 0,
+                    y: 0,
+                    toJSON: () => {},
+                } as DOMRect;
+            }
+            if (this.getAttribute("href") === "/docs/section/nested/deep") {
+                return {
+                    top: 300,
+                    bottom: 330,
+                    left: 0,
+                    right: 200,
+                    width: 200,
+                    height: 30,
+                    x: 0,
+                    y: 300,
+                    toJSON: () => {},
+                } as DOMRect;
+            }
+            if (this.getAttribute("href") === "/docs") {
+                return {
+                    top: 10,
+                    bottom: 40,
+                    left: 0,
+                    right: 200,
+                    width: 200,
+                    height: 30,
+                    x: 0,
+                    y: 10,
+                    toJSON: () => {},
+                } as DOMRect;
+            }
+            return origGetBCR.call(this);
+        };
+
+        try {
+            adapter.useNavigate()("/docs/section/nested/deep");
+
+            await waitFor(() => {
+                const deepItem = screen.getByRole("treeitem", {
+                    name: "Deep Page",
+                });
+                expect(deepItem.getAttribute("aria-current")).toBe("page");
+            });
+
+            await waitFor(() => {
+                expect(scrollIntoViewMock).toHaveBeenCalledWith({
+                    block: "nearest",
+                    inline: "nearest",
+                });
+            });
+
+            // Navigating to an already-visible item should not call scrollIntoView again
+            scrollIntoViewMock.mockClear();
+            adapter.useNavigate()("/docs");
+
+            await waitFor(() => {
+                const introItem = screen.getByRole("treeitem", {
+                    name: "Intro",
+                });
+                expect(introItem.getAttribute("aria-current")).toBe("page");
+            });
+            expect(scrollIntoViewMock).not.toHaveBeenCalled();
+        } finally {
+            HTMLElement.prototype.getBoundingClientRect = origGetBCR;
+            HTMLElement.prototype.scrollIntoView = origScrollIntoView;
+        }
+    });
 });

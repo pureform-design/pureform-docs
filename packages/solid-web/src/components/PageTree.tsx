@@ -6,10 +6,71 @@ import {
 } from "@pureform-docs/core";
 import { Tree } from "@pureform/solid-web/tree";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import {
+    createEffect,
+    createMemo,
+    createSignal,
+    For,
+    Show,
+    untrack,
+} from "solid-js";
 
 import { useDocsContext } from "../context.js";
 import { useDocsSlots } from "../styling.js";
+
+function findScrollContainer(element: HTMLElement): HTMLElement | null {
+    let parent = element.parentElement;
+    while (
+        parent &&
+        parent !== document.body &&
+        parent !== document.documentElement
+    ) {
+        const { overflowY } = getComputedStyle(parent);
+        if (
+            overflowY === "auto" ||
+            overflowY === "scroll" ||
+            overflowY === "overlay"
+        ) {
+            return parent;
+        }
+        parent = parent.parentElement;
+    }
+    return null;
+}
+
+function isElementVisible(
+    element: HTMLElement,
+    container: HTMLElement | null,
+): boolean {
+    const rect = element.getBoundingClientRect();
+    if (
+        rect.top === 0 &&
+        rect.bottom === 0 &&
+        rect.left === 0 &&
+        rect.right === 0
+    ) {
+        return true;
+    }
+    if (container) {
+        const containerRect = container.getBoundingClientRect();
+        return (
+            rect.top >= containerRect.top && rect.bottom <= containerRect.bottom
+        );
+    }
+    const viewportHeight =
+        window.innerHeight || document.documentElement.clientHeight;
+    return rect.top >= 0 && rect.bottom <= viewportHeight;
+}
+
+function scrollActiveItemIntoView(root: HTMLElement | null): void {
+    if (!root) return;
+    const active = root.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!active || typeof active.scrollIntoView !== "function") return;
+    const container = findScrollContainer(active);
+    if (!isElementVisible(active, container)) {
+        active.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+}
 
 const PAGE_TREE_SLOTS = {
     root: "pf-docs-tree",
@@ -61,12 +122,14 @@ interface BuiltTree {
         readonly value: string;
         readonly url: string;
         readonly external?: boolean | undefined;
+        readonly ancestors: readonly string[];
     }[];
 }
 
 function buildPageTreeData(
     nodes: readonly PageTreeNode[],
     parentPath: readonly number[] = [],
+    ancestorValues: readonly string[] = [],
 ): BuiltTree {
     const treeItems: DocsTreeNode[] = [];
     const entries: BuiltEntry[] = [];
@@ -76,6 +139,7 @@ function buildPageTreeData(
         readonly value: string;
         readonly url: string;
         readonly external?: boolean | undefined;
+        readonly ancestors: readonly string[];
     }[] = [];
 
     let treeIdx = 0;
@@ -102,6 +166,7 @@ function buildPageTreeData(
                 value: treeNode.value,
                 url: node.url,
                 external: node.external,
+                ancestors: ancestorValues,
             });
             entries.push({
                 kind: "page",
@@ -112,9 +177,12 @@ function buildPageTreeData(
             continue;
         }
 
-        const childData = buildPageTreeData(node.children, indexPath);
         const value =
             node.index?.url ?? `folder:${indexPath.join(".")}:${node.name}`;
+        const childData = buildPageTreeData(node.children, indexPath, [
+            ...ancestorValues,
+            value,
+        ]);
         const treeNode: DocsTreeNode = {
             value,
             label: node.name,
@@ -127,6 +195,7 @@ function buildPageTreeData(
                 value,
                 url: node.index.url,
                 external: node.index.external,
+                ancestors: ancestorValues,
             });
         }
         urlNodes.push(...childData.urlNodes);
@@ -340,12 +409,33 @@ export function PageTree(props: PageTreeProps): JSX.Element {
     const slots = useDocsSlots("docsPageTree", PAGE_TREE_SLOTS);
 
     const built = createMemo(() => buildPageTreeData(props.nodes));
+    let rootRef: HTMLDivElement | undefined;
+    let pendingScroll = false;
+
+    const activeAncestors = createMemo(() => {
+        const current = pathname();
+        const ancestors = new Set<string>();
+        for (const entry of built().urlNodes) {
+            if (!entry.external && isActiveUrl(current, entry.url)) {
+                for (const ancestor of entry.ancestors) {
+                    ancestors.add(ancestor);
+                }
+            }
+        }
+        return [...ancestors];
+    });
+
     const [expandedValue, setExpandedValue] = createSignal<
         string[] | undefined
     >(undefined);
 
     const effectiveExpanded = createMemo(() => {
-        const base = expandedValue() ?? [...built().defaultExpanded];
+        const base = expandedValue() ?? [
+            ...new Set([
+                ...built().defaultExpanded,
+                ...untrack(activeAncestors),
+            ]),
+        ];
         const locked = built().lockedExpanded;
         if (locked.length === 0) return base;
         const merged = new Set(base);
@@ -354,6 +444,36 @@ export function PageTree(props: PageTreeProps): JSX.Element {
         }
         return [...merged];
     });
+
+    createEffect(
+        () => ({ path: pathname(), ancestors: activeAncestors() }),
+        ({ ancestors }) => {
+            pendingScroll = true;
+            if (ancestors.length === 0) return;
+            const current = effectiveExpanded();
+            const missing = ancestors.filter((id) => !current.includes(id));
+            if (missing.length > 0) {
+                setExpandedValue([...current, ...missing]);
+            }
+        },
+    );
+
+    createEffect(
+        () => ({
+            path: pathname(),
+            ancestors: activeAncestors(),
+            expanded: effectiveExpanded(),
+        }),
+        ({ ancestors, expanded }) => {
+            if (!pendingScroll) return;
+            const expandedSet = new Set(expanded);
+            if (ancestors.some((id) => !expandedSet.has(id))) {
+                return;
+            }
+            pendingScroll = false;
+            scrollActiveItemIntoView(rootRef ?? null);
+        },
+    );
 
     const toggleFolder = (value: string) => {
         const current = effectiveExpanded();
@@ -375,6 +495,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
 
     return (
         <Tree.Root
+            ref={rootRef}
             class={slots().root}
             items={built().treeItems}
             expandOnClick={false}
