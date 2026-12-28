@@ -1995,6 +1995,7 @@ describe("@pureform-docs/solid-web", () => {
 
             await waitFor(() => {
                 expect(scrollIntoViewMock).toHaveBeenCalledWith({
+                    behavior: "smooth",
                     block: "nearest",
                     inline: "nearest",
                 });
