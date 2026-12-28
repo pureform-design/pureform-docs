@@ -32,6 +32,43 @@ function findScrollContainer(element: HTMLElement): HTMLElement | null {
     return null;
 }
 
+interface SavedScrollPosition {
+    readonly container: HTMLElement | null;
+    readonly top: number;
+    readonly left: number;
+}
+
+function captureScrollPosition(element: HTMLElement): SavedScrollPosition {
+    const container = findScrollContainer(element);
+    if (container) {
+        return {
+            container,
+            top: container.scrollTop,
+            left: container.scrollLeft,
+        };
+    }
+    return {
+        container: null,
+        top: window.scrollY,
+        left: window.scrollX,
+    };
+}
+
+function restoreScrollPosition(saved: SavedScrollPosition): void {
+    const { container, top, left } = saved;
+    if (container) {
+        if (typeof container.scrollTo === "function") {
+            container.scrollTo({ top, left, behavior: "instant" });
+        }
+        container.scrollTop = top;
+        container.scrollLeft = left;
+        return;
+    }
+    if (window.scrollY !== top || window.scrollX !== left) {
+        window.scrollTo({ top, left, behavior: "instant" });
+    }
+}
+
 function isElementVisible(
     element: HTMLElement,
     container: HTMLElement | null,
@@ -287,6 +324,41 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
     }, [expandedValue, built.lockedExpanded]);
 
     const pendingScrollRef = useRef(true);
+    const pendingBranchScrollRef = useRef<SavedScrollPosition | null>(null);
+
+    // Pureform's tree-view focuses the outer branch treeitem without
+    // preventScroll on branch-control clicks, which scrolls expanded branches
+    // whose children extend past the sidebar viewport. Capture and restore the
+    // scroll position synchronously around the branch-control click.
+    useEffect(() => {
+        const root = treeRef.current;
+        if (!root) return;
+        const onClickCapture = (event: MouseEvent) => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            if (target.closest('[data-part="branch-indicator"]')) return;
+            const control = target.closest<HTMLElement>(
+                '[data-part="branch-control"]',
+            );
+            if (!control) return;
+            const saved = captureScrollPosition(control);
+            pendingBranchScrollRef.current = saved;
+            queueMicrotask(() => {
+                if (pendingBranchScrollRef.current === saved) {
+                    pendingBranchScrollRef.current = null;
+                }
+            });
+        };
+        root.addEventListener("click", onClickCapture, true);
+        return () => root.removeEventListener("click", onClickCapture, true);
+    }, []);
+
+    const restoreBranchScroll = () => {
+        const saved = pendingBranchScrollRef.current;
+        if (!saved) return;
+        pendingBranchScrollRef.current = null;
+        restoreScrollPosition(saved);
+    };
 
     useEffect(() => {
         pendingScrollRef.current = true;
@@ -398,7 +470,10 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                             as={Link}
                             className={slots.node}
                             aria-current={indexActive ? "page" : undefined}
-                            onClick={() => ctx.setSidebarOpen(false)}
+                            onClick={() => {
+                                restoreBranchScroll();
+                                ctx.setSidebarOpen(false);
+                            }}
                             {...branchLinkProps}
                         >
                             {icon ? <Tree.Leading>{icon}</Tree.Leading> : null}
@@ -422,6 +497,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                         <Tree.BranchControl
                             className={slots.node}
                             onClick={() => {
+                                restoreBranchScroll();
                                 if (collapsible) {
                                     toggleFolder(entry.treeNode.value);
                                 }
