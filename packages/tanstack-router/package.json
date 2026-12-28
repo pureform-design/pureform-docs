@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/tanstack-router",
-    "version": "0.1.0-rc.3",
+    "version": "0.1.0-rc.4",
     "description": "Framework-agnostic TanStack Router helpers for @pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
