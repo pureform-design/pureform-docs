@@ -1,3 +1,8 @@
+## [v0.1.0-rc.3] - 2026-12-28
+
+#### Features
+- (**tree**) auto-expand ancestors and scroll active item into view on navigate (#50) - (c8a18ab) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.2] - 2026-12-27
 
 ## [v0.1.0-rc.1] - 2026-12-27

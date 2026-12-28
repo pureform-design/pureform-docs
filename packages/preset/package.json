@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/preset",
-    "version": "0.1.0-rc.2",
+    "version": "0.1.0-rc.3",
     "description": "Target-agnostic Pureform custom component specs for @pureform-docs UI kits",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
