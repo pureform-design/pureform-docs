@@ -27,6 +27,7 @@ import {
     DocsProvider,
     resolveDocsRequest,
 } from "./index.js";
+import { resolveSolidRouterLinkPreload } from "./solid-router.js";
 
 if (
     typeof Element !== "undefined" &&
@@ -280,5 +281,17 @@ describe("@pureform-docs/solid-start", () => {
             }),
         });
         expect(await mcpRes?.text()).toBe("mcp-ok");
+    });
+
+    it("maps DocsLinkPrefetch values to @solidjs/router v2 preload attributes", () => {
+        expect(resolveSolidRouterLinkPreload(undefined)).toBeUndefined();
+        expect(resolveSolidRouterLinkPreload(undefined, "viewport")).toBe(
+            "viewport",
+        );
+        expect(resolveSolidRouterLinkPreload(false, "intent")).toBe("false");
+        expect(resolveSolidRouterLinkPreload(true)).toBe("intent");
+        expect(resolveSolidRouterLinkPreload("intent")).toBe("intent");
+        expect(resolveSolidRouterLinkPreload("viewport")).toBe("viewport");
+        expect(resolveSolidRouterLinkPreload("render")).toBe("eager");
     });
 });
