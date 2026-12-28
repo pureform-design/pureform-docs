@@ -67,11 +67,13 @@ import { source, tree } from "virtual:pureform-docs/source";
 export { source as docsSource, tree as docsTree };
 
 export const searchEngine = createBuiltinSearchEngine();
-void searchEngine.deserialize(serializedIndex as BuiltinSearchIndexData);
+if (typeof window === "undefined") {
+    void searchEngine.deserialize(serializedIndex as BuiltinSearchIndexData);
+}
 
 export const searchClient = createStaticSearchClient(
     () => serializedIndex as BuiltinSearchIndexData,
-    createBuiltinSearchEngine(),
+    searchEngine,
 );
 ```
 
@@ -108,17 +110,88 @@ import { DocsProvider } from "@pureform-docs/solid-start";
 import { createTanStackRouterAdapter } from "@pureform-docs/solid-start/tanstack-router";
 
 const adapter = createTanStackRouterAdapter();
-// Pass adapter={adapter} to <DocsProvider>
+// Pass adapter={adapter} (and optional prefetch="intent") to <DocsProvider>
 ```
 
 ### Branch B: `@solidjs/router`
 
-```tsx
-import { DocsProvider } from "@pureform-docs/solid-start";
-import { createSolidRouterAdapter } from "@pureform-docs/solid-start/solid-router";
+Pair `createSolidRouterAdapter()` with `createSolidRouterDocsPreload()` and `@solidjs/router` v2's `preloadLinks` so link hover/viewport preloads warm `DocsPageCache` ahead of clicks:
 
+```tsx
+import { createDocsPageCache } from "@pureform-docs/core";
+import {
+    DocsLayout,
+    DocsPage,
+    DocsPageSkeleton,
+    DocsProvider,
+} from "@pureform-docs/solid-start";
+import {
+    createSolidRouterAdapter,
+    createSolidRouterDocsPreload,
+} from "@pureform-docs/solid-start/solid-router";
+import {
+    createRouter,
+    defineRoute,
+    intentPreload,
+    viewportPreload,
+} from "@solidjs/router";
+import { dynamic, type JSX } from "@solidjs/web";
+import { Loading, Show } from "solid-js";
+
+import { docsSource, docsTree } from "./docs";
+
+interface MdxMod {
+    readonly default: () => JSX.Element;
+}
+
+const pageCache = createDocsPageCache<MdxMod>(docsSource);
 const adapter = createSolidRouterAdapter();
-// Pass adapter={adapter} to <DocsProvider>
+
+const docsRoute = defineRoute({
+    path: "/docs/*slug",
+    preload: createSolidRouterDocsPreload(docsSource, { cache: pageCache }),
+    component: (props) => {
+        const Content = dynamic(() => {
+            const slugs = props.data?.slugs;
+            if (!slugs) return undefined;
+            const resolved = pageCache.get(slugs);
+            if (resolved) return resolved.default;
+            return pageCache.preload(slugs).then((mod) => {
+                if (!mod) throw new Error("Page not found");
+                return mod.default;
+            });
+        });
+
+        return (
+            <DocsProvider adapter={adapter} tree={docsTree}>
+                <DocsLayout title="My Docs">
+                    <Show when={props.data}>
+                        {(loaded) => (
+                            <DocsPage
+                                title={loaded().page.data.title}
+                                description={loaded().page.data.description}
+                                toc={loaded().page.toc}
+                                url={loaded().url}
+                            >
+                                <Loading
+                                    fallback={<DocsPageSkeleton />}
+                                    on={loaded().url}
+                                >
+                                    <Content />
+                                </Loading>
+                            </DocsPage>
+                        )}
+                    </Show>
+                </DocsLayout>
+            </DocsProvider>
+        );
+    },
+});
+
+export const Router = createRouter({
+    routes: [docsRoute],
+    preloadLinks: [intentPreload(), viewportPreload({ data: true })],
+});
 ```
 
 ### Branch C: Any other router
@@ -133,9 +206,15 @@ const adapter = createSolidStartAdapter({
 });
 ```
 
-## 5. Resolve pages and head tags
+## 5. Resolve pages, preloading, and head tags
 
-In your catch-all docs route, use `resolveDocsRequest()` and `createDocsHeadTags()` (or `createDocsLoader()` / `createDocsHead()` when using TanStack Router) and render `<DocsLayout>` + `<DocsPage>`.
+In your catch-all docs route:
+
+- With **TanStack Router**, pass a `createDocsPageCache(docsSource)` instance to `createDocsLoader(docsSource, { cache: pageCache })` and build `<head>` tags with `createDocsHead()`.
+- With **`@solidjs/router`**, pass `createSolidRouterDocsPreload(docsSource, { cache: pageCache })` to `defineRoute({ preload })` as shown above.
+- With **custom routers**, use `resolveDocsRequest()` and `createDocsHeadTags()`.
+
+Inside `<DocsPage>`, render the MDX component with Solid 2's `dynamic()` wrapped in `<Loading fallback={<DocsPageSkeleton />} on={url}>`. Passing `on={url}` commits the new page shell (URL, active sidebar item, title, TOC) immediately with `<DocsPageSkeleton />` on uncached clicks while still awaiting the full body during build-time prerendering.
 
 ## 6. Verify
 

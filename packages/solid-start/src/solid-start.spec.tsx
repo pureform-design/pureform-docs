@@ -1,5 +1,6 @@
 import {
     createBuiltinSearchEngine,
+    createDocsPageCache,
     createDocsSource,
 } from "@pureform-docs/core";
 import { PureformProvider } from "@pureform/solid-web";
@@ -12,7 +13,7 @@ import {
     waitFor,
 } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
     createDocsApiHandlers,
@@ -27,7 +28,10 @@ import {
     DocsProvider,
     resolveDocsRequest,
 } from "./index.js";
-import { resolveSolidRouterLinkPreload } from "./solid-router.js";
+import {
+    createSolidRouterDocsPreload,
+    resolveSolidRouterLinkPreload,
+} from "./solid-router.js";
 
 if (
     typeof Element !== "undefined" &&
@@ -293,5 +297,58 @@ describe("@pureform-docs/solid-start", () => {
         expect(resolveSolidRouterLinkPreload("intent")).toBe("intent");
         expect(resolveSolidRouterLinkPreload("viewport")).toBe("viewport");
         expect(resolveSolidRouterLinkPreload("render")).toBe("eager");
+    });
+
+    it("warms DocsPageCache and resolves route data via createSolidRouterDocsPreload", async () => {
+        const mod = { default: () => null };
+        const load = vi.fn<() => Promise<unknown>>(async () => mod);
+        const source = createDocsSource({
+            baseUrl: "/docs",
+            pages: [
+                {
+                    filePath: "guides/routing.mdx",
+                    frontmatter: { title: "Routing" },
+                    toc: [],
+                    markdown: "# Routing",
+                    load,
+                },
+            ],
+        });
+        const cache = createDocsPageCache(source);
+        const preload = createSolidRouterDocsPreload(source, { cache });
+
+        const data = preload({
+            params: { slug: "guides/routing" },
+            location: {
+                pathname: "/docs/guides/routing",
+                search: "",
+                hash: "",
+                query: {},
+                state: null,
+                key: "1",
+            },
+            intent: "preload",
+        });
+
+        expect(data?.page.data.title).toBe("Routing");
+        expect(data?.slugs).toEqual(["guides", "routing"]);
+        expect(load).toHaveBeenCalledTimes(1);
+
+        await Promise.resolve();
+        expect(cache.get(["guides", "routing"])).toBe(mod);
+
+        const byPathname = preload({
+            params: {},
+            location: {
+                pathname: "/docs/guides/routing",
+                search: "",
+                hash: "",
+                query: {},
+                state: null,
+                key: "2",
+            },
+            intent: "navigate",
+        });
+        expect(byPathname?.url).toBe("/docs/guides/routing");
     });
 });

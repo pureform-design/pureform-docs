@@ -77,12 +77,14 @@ In `src/routes/__root.tsx`, wrap `<Outlet />` with `<PureformProvider registry={
 
 - For React 19, pass `adapter={createTanStackRouterReactAdapter()}` from `@pureform-docs/tanstack-router-react`.
 - For Solid 2, pass `adapter={createTanStackRouterSolidAdapter()}` from `@pureform-docs/tanstack-router-solid`.
+- Optionally configure link preloading globally via `prefetch="intent"` (or `"viewport"` / `"render"` / `false`) on `<DocsProvider>`, or `defaultPrefetch` on the router adapter. When unset, TanStack Router's `defaultPreload` applies and `DocsFooter` pagination cards default to `"viewport"`.
 
 ## 4. Create the catch-all route (`src/routes/docs/$.tsx`)
 
-Use `createDocsLoader()` and `createDocsHead()` so TanStack Start serializes page metadata across SSR and populates `<title>` and Open Graph tags:
+Use `createDocsPageCache()`, `createDocsLoader()`, and `createDocsHead()` so TanStack Start serializes page metadata across SSR, warms MDX chunks on hover/viewport preloads, and populates `<title>` and Open Graph tags:
 
 ```tsx
+import { createDocsPageCache } from "@pureform-docs/core";
 import {
     createDocsHead,
     createDocsLoader,
@@ -98,34 +100,20 @@ interface MdxMod {
     readonly default?: ComponentType;
 }
 
-const pagePromises = new Map<string, Promise<MdxMod>>();
-
-function getPagePromise(
-    slugs: readonly string[],
-): Promise<MdxMod> | undefined {
-    const key = slugs.join("/");
-    const cached = pagePromises.get(key);
-    if (cached) return cached;
-
-    const page = source.getPage(slugs);
-    if (!page) return undefined;
-
-    const promise = page.load() as Promise<MdxMod>;
-    pagePromises.set(key, promise);
-    return promise;
-}
+const pageCache = createDocsPageCache<MdxMod>(source);
 
 function DocsContent({
     promise,
 }: {
-    readonly promise: Promise<MdxMod>;
+    readonly promise: Promise<MdxMod | undefined>;
 }): ReactNode {
     const mod = use(promise);
-    const Content = mod.default;
+    const Content = mod?.default;
     return Content ? <Content /> : null;
 }
 
 const loadDocs = createDocsLoader(source, {
+    cache: pageCache,
     onNotFound: () => {
         throw notFound();
     },
@@ -142,7 +130,8 @@ export const Route = createFileRoute("/docs/$")({
 
 function DocsCatchAllPage(): ReactNode {
     const data = Route.useLoaderData();
-    const promise = getPagePromise(data.slugs);
+    const cached = pageCache.get(data.slugs);
+    const CachedContent = cached?.default;
 
     return (
         <DocsLayout title="My Docs">
@@ -151,11 +140,13 @@ function DocsCatchAllPage(): ReactNode {
                 description={data.page.data.description}
                 toc={data.page.toc}
             >
-                {promise ? (
+                {CachedContent ? (
+                    <CachedContent />
+                ) : (
                     <Suspense fallback={<DocsPageSkeleton />}>
-                        <DocsContent promise={promise} />
+                        <DocsContent promise={pageCache.preload(data.slugs)} />
                     </Suspense>
-                ) : null}
+                )}
             </DocsPage>
         </DocsLayout>
     );
