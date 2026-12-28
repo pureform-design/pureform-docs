@@ -165,6 +165,7 @@ export {
     normalizeUrl,
 } from "./nav.js";
 export { buildPageTree, type BuildPageTreeOptions } from "./page-tree.js";
+export { createDocsPageCache, type DocsPageCache } from "./page-cache.js";
 export {
     frontmatterSchema,
     humanizeSlug,
@@ -217,6 +218,7 @@ export {
     type CommandAction,
     type DocsConfig,
     type DocsFrontmatter,
+    type DocsLinkPrefetch,
     type DocsLinkProps,
     type DocsPage,
     type DocsRawMeta,

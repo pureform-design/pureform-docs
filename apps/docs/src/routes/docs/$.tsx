@@ -1,4 +1,9 @@
-import type { CommandAction, PageFeedbackPayload } from "@pureform-docs/core";
+import {
+    createDocsPageCache,
+    findNeighbour,
+    type CommandAction,
+    type PageFeedbackPayload,
+} from "@pureform-docs/core";
 import {
     DocsLayout,
     DocsPage,
@@ -9,18 +14,21 @@ import {
     createDocsLoader,
     DocsNotFoundError,
 } from "@pureform-docs/tanstack-router";
-import type { JSX } from "@solidjs/web";
+import { dynamic, type JSX } from "@solidjs/web";
 import { createFileRoute, notFound } from "@tanstack/solid-router";
-import { createMemo, lazy, Loading, Show } from "solid-js";
+import { createEffect, Loading, Show } from "solid-js";
 
 import { SiteAppBar, SiteBrand } from "../../components/SiteAppBar";
-import { docsSource, siteUrl } from "../../docs";
+import { docsSource, docsTree, siteUrl } from "../../docs";
 
 interface MdxMod {
     readonly default: () => JSX.Element;
 }
 
+const pageCache = createDocsPageCache<MdxMod>(docsSource);
+
 const docsLoader = createDocsLoader(docsSource, {
+    cache: pageCache,
     onNotFound: () => {
         throw notFound();
     },
@@ -87,29 +95,45 @@ function handlePageFeedback(payload: PageFeedbackPayload) {
     }
 }
 
-const lazyPages = new Map<string, () => JSX.Element>();
-
-function getLazyPage(
-    slugs: readonly string[],
-): (() => JSX.Element) | undefined {
-    const key = slugs.join("/");
-    const cached = lazyPages.get(key);
-    if (cached) return cached;
-
-    const page = docsSource.getPage(slugs);
-    if (!page) return undefined;
-
-    const Comp = lazy(() => page.load() as Promise<MdxMod>);
-    lazyPages.set(key, Comp);
-    return Comp;
+function scheduleIdle(task: () => void): () => void {
+    if (typeof window === "undefined") {
+        return () => {};
+    }
+    if ("requestIdleCallback" in window) {
+        const id = window.requestIdleCallback(task);
+        return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(task, 150);
+    return () => clearTimeout(timer);
 }
 
 function DocsCatchAllPage() {
     const data = Route.useLoaderData();
-    const Content = createMemo(() => {
+    const Content = dynamic(() => {
         const slugs = data()?.slugs;
-        return slugs ? getLazyPage(slugs) : undefined;
+        if (!slugs) return undefined;
+        const resolved = pageCache.get(slugs);
+        if (resolved) return resolved.default;
+        return pageCache.preload(slugs).then((mod) => {
+            if (!mod) {
+                throw new DocsNotFoundError(slugs);
+            }
+            return mod.default;
+        });
     });
+
+    createEffect(
+        () => data()?.page.url,
+        (url) => {
+            if (!url || typeof window === "undefined") return;
+            return scheduleIdle(() => {
+                const { previous, next } = findNeighbour(docsTree, url);
+                if (previous)
+                    void pageCache.preloadUrl(previous.url).catch(() => {});
+                if (next) void pageCache.preloadUrl(next.url).catch(() => {});
+            });
+        },
+    );
 
     return (
         <DocsLayout
@@ -137,10 +161,11 @@ function DocsCatchAllPage() {
                             markdown: loaded().page.raw,
                         }}
                     >
-                        <Loading fallback={<DocsPageSkeleton />}>
-                            <Show when={Content()} keyed>
-                                {(Comp) => <Comp />}
-                            </Show>
+                        <Loading
+                            fallback={<DocsPageSkeleton />}
+                            on={loaded().page.url}
+                        >
+                            <Content />
                         </Loading>
                     </DocsPage>
                 )}

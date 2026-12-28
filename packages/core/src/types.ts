@@ -243,12 +243,14 @@ export interface SearchClient {
     search(query: SearchQuery): Promise<readonly SearchHit[]>;
 }
 
+export type DocsLinkPrefetch = boolean | "intent" | "viewport" | "render";
+
 export interface DocsLinkProps {
     readonly href: string;
     readonly class?: string | undefined;
     readonly className?: string | undefined;
     readonly external?: boolean | undefined;
-    readonly prefetch?: boolean | undefined;
+    readonly prefetch?: DocsLinkPrefetch | undefined;
     readonly "aria-current"?:
         | "page"
         | "step"

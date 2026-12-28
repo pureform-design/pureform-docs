@@ -1,6 +1,6 @@
 "use client";
 
-import type { FrameworkAdapter } from "@pureform-docs/core";
+import type { DocsLinkPrefetch, FrameworkAdapter } from "@pureform-docs/core";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
@@ -11,6 +11,7 @@ export interface AdapterLinkProps extends Omit<
     readonly href: string;
     readonly children?: ReactNode;
     readonly external?: boolean | undefined;
+    readonly prefetch?: DocsLinkPrefetch | undefined;
 }
 
 export type ReactFrameworkAdapter = FrameworkAdapter<
@@ -22,7 +23,14 @@ function createLinkComponent(
     formatHref: (href: string) => string = (href) => href,
 ): (props: AdapterLinkProps) => ReactNode {
     return function AdapterLink(props: AdapterLinkProps) {
-        const { href, external, onClick, children, ...rest } = props;
+        const {
+            href,
+            external,
+            prefetch: _prefetch,
+            onClick,
+            children,
+            ...rest
+        } = props;
         const isExternal =
             external ||
             href.startsWith("http://") ||

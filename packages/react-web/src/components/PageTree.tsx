@@ -412,6 +412,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                 const linkProps = {
                     href: entry.page.url,
                     external: entry.page.external,
+                    ...(entry.page.external ? {} : { prefetch: ctx.prefetch }),
                 } as Record<string, unknown>;
 
                 return (
@@ -456,6 +457,7 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                 ? ({
                       href: indexNode.url,
                       external: indexNode.external,
+                      ...(indexNode.external ? {} : { prefetch: ctx.prefetch }),
                   } as Record<string, unknown>)
                 : undefined;
 

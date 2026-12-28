@@ -21,13 +21,13 @@ type DocsHybridIndexData = HybridSearchIndexData<
 export const searchEngine = createTransformersHybridSearchEngine({
     semanticMode: "non-blocking",
 });
-void searchEngine.deserialize(serializedIndex as DocsHybridIndexData);
+if (typeof window === "undefined") {
+    void searchEngine.deserialize(serializedIndex as DocsHybridIndexData);
+}
 
 export const searchClient = createStaticSearchClient(
     () => serializedIndex as DocsHybridIndexData,
-    createTransformersHybridSearchEngine({
-        semanticMode: "non-blocking",
-    }),
+    searchEngine,
 );
 
 const getPageMarkdown = (url: string) =>

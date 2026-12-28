@@ -1,7 +1,9 @@
+import type { DocsLinkPrefetch } from "@pureform-docs/core";
 import type {
     SolidDocsLink,
     SolidFrameworkAdapter,
 } from "@pureform-docs/solid-web";
+import { resolveTanStackLinkPreload } from "@pureform-docs/tanstack-router";
 import type { JSX } from "@solidjs/web";
 import {
     Link as TanStackLink,
@@ -20,6 +22,15 @@ export {
     type SolidDocsLink,
     type SolidFrameworkAdapter,
 } from "@pureform-docs/solid-web";
+
+export interface TanStackRouterSolidAdapterOptions {
+    /**
+     * Default preload strategy applied to internal docs links when an
+     * individual link does not specify `prefetch`. When omitted, TanStack
+     * Router's `defaultPreload` option applies.
+     */
+    readonly defaultPrefetch?: DocsLinkPrefetch | undefined;
+}
 
 const LINK_OWN_PROPS = [
     "href",
@@ -40,46 +51,57 @@ function isExternalHref(href: string): boolean {
     );
 }
 
-const TanStackSolidDocsLink: SolidDocsLink = (props) => {
-    const rest = omit(props, ...LINK_OWN_PROPS);
-    const ariaCurrent = () => {
-        const value = props["aria-current"];
-        if (typeof value === "boolean") {
-            return value ? "true" : "false";
-        }
-        return value;
-    };
+function createTanStackSolidDocsLink(
+    defaultPrefetch?: DocsLinkPrefetch,
+): SolidDocsLink {
+    return (props) => {
+        const rest = omit(props, ...LINK_OWN_PROPS);
+        const ariaCurrent = () => {
+            const value = props["aria-current"];
+            if (typeof value === "boolean") {
+                return value ? "true" : "false";
+            }
+            return value;
+        };
+        const preload = () =>
+            resolveTanStackLinkPreload(props.prefetch, defaultPrefetch);
 
-    return (
-        <Show
-            when={isExternalHref(props.href) || props.href.startsWith("#")}
-            fallback={
-                <TanStackLink
-                    {...(rest as Record<string, unknown>)}
-                    to={props.href}
-                    activeOptions={{ exact: true }}
+        return (
+            <Show
+                when={isExternalHref(props.href) || props.href.startsWith("#")}
+                fallback={
+                    <TanStackLink
+                        {...(rest as Record<string, unknown>)}
+                        to={props.href}
+                        {...(preload() !== undefined
+                            ? { preload: preload()! }
+                            : {})}
+                        activeOptions={{ exact: true }}
+                        class={props.class}
+                        aria-current={ariaCurrent()}
+                        onClick={props.onClick}
+                    >
+                        {props.children}
+                    </TanStackLink>
+                }
+            >
+                <a
+                    {...(rest as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
+                    href={props.href}
                     class={props.class}
                     aria-current={ariaCurrent()}
                     onClick={props.onClick}
                 >
                     {props.children}
-                </TanStackLink>
-            }
-        >
-            <a
-                {...(rest as JSX.AnchorHTMLAttributes<HTMLAnchorElement>)}
-                href={props.href}
-                class={props.class}
-                aria-current={ariaCurrent()}
-                onClick={props.onClick}
-            >
-                {props.children}
-            </a>
-        </Show>
-    );
-};
+                </a>
+            </Show>
+        );
+    };
+}
 
-export function createTanStackRouterSolidAdapter(): SolidFrameworkAdapter {
+export function createTanStackRouterSolidAdapter(
+    options: TanStackRouterSolidAdapterOptions = {},
+): SolidFrameworkAdapter {
     return {
         name: "tanstack-router-solid",
         usePathname() {
@@ -98,6 +120,6 @@ export function createTanStackRouterSolidAdapter(): SolidFrameworkAdapter {
                 void navigate({ to: url });
             };
         },
-        Link: TanStackSolidDocsLink,
+        Link: createTanStackSolidDocsLink(options.defaultPrefetch),
     };
 }

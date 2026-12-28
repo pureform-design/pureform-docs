@@ -22,15 +22,19 @@ Router-agnostic Solid 2 Start integration. Re-exports all UI components and adap
 
 ### Router subpaths
 
-- **`@pureform-docs/solid-start/tanstack-router`** — Exports `createTanStackRouterAdapter()` wired to `@tanstack/solid-router` v2 with `activeOptions={{ exact: true }}`.
-- **`@pureform-docs/solid-start/solid-router`** — Exports `createSolidRouterAdapter()` wired to `@solidjs/router` v2.
+- **`@pureform-docs/solid-start/tanstack-router`** — Exports `createTanStackRouterAdapter(options?)` wired to `@tanstack/solid-router` v2 with `activeOptions={{ exact: true }}` and link `prefetch` forwarding (`defaultPrefetch?: DocsLinkPrefetch`).
+- **`@pureform-docs/solid-start/solid-router`** — Exports:
+  - `createSolidRouterAdapter(options?)` — Wired to `@solidjs/router` v2, mapping `DocsLinkPrefetch` (`defaultPrefetch` / link `prefetch`) to `@solidjs/router`'s `preload` anchor attribute (`"intent" | "viewport" | "eager" | "false"`).
+  - `resolveSolidRouterLinkPreload(prefetch, defaultPrefetch?)` — Maps `DocsLinkPrefetch` to `@solidjs/router`'s `preload` attribute value (`"render"` → `"eager"`, `false` → `"false"`, `true` → `"intent"`).
+  - `createSolidRouterDocsPreload(source, options?)` — Returns a `@solidjs/router` v2 `RoutePreloadFunc` that resolves `{ page, slugs, url, breadcrumbs, neighbours }` and non-blockingly warms an optional `DocsPageCache` (`{ cache?, preload?, param?, language?, onNotFound? }`) when `intentPreload`, `viewportPreload`, `eagerPreload`, or `usePreloadRoute()` runs.
 
 ## `@pureform-docs/tanstack-router`
 
 Shared framework-agnostic TanStack Router helpers (re-exported by both `@pureform-docs/tanstack-router-react` and `@pureform-docs/tanstack-router-solid`). Works in standalone TanStack Router SPAs as well as TanStack Start and Solid Start apps.
 
 - **`parseSplatSlug(splat?)`** — Splits a TanStack Router `_splat` param into trimmed, non-empty slug segments.
-- **`createDocsLoader(source, options?)`** — Returns a TanStack Router loader returning `{ page, slugs, url, neighbours, breadcrumbs }` with `page.load` stripped for SSR serialization. Calls `options.onNotFound(slugs)` or throws `DocsNotFoundError` (`status: 404`) when missing.
+- **`resolveTanStackLinkPreload(prefetch, defaultPrefetch?)`** — Normalizes `DocsLinkPrefetch` into TanStack Router's `<Link preload>` prop (`"intent" | "viewport" | "render" | false | undefined`), returning `undefined` when unset so the router's `defaultPreload` applies.
+- **`createDocsLoader(source, options?)`** — Returns a TanStack Router loader returning `{ page, slugs, url, neighbours, breadcrumbs }` with `page.load` stripped for SSR serialization. Accepts `{ cache?, preload?, language?, onNotFound? }` — when `cache` (`DocsPageCache`) is provided, fires a non-blocking `cache.preload(slugs)` on client loader/preload runs. Calls `options.onNotFound(slugs)` or throws `DocsNotFoundError` (`status: 404`) when missing.
 - **`DocsNotFoundError`** — Error class with `status = 404` and `slugs: readonly string[]`.
 - **`createDocsHead(page, options?)`** — Returns `{ meta }` for TanStack Router `head()` (`title`, `og:title`, `description`, `og:description`, and `og:url` when `baseUrl` is set). Options: `{ siteTitle?, baseUrl? }`.
 
@@ -38,13 +42,13 @@ Shared framework-agnostic TanStack Router helpers (re-exported by both `@purefor
 
 Re-exports `@pureform-docs/tanstack-router` plus `DocsProvider`, `DocsLayout`, `DocsPage`, `DocsPageSkeleton`, `useDocsContext`, and adds:
 
-- **`createTanStackRouterReactAdapter()`** — Returns a `ReactFrameworkAdapter` wired to `@tanstack/react-router` (`useRouterState`, `useNavigate`, and `<Link activeOptions={{ exact: true }}>`).
+- **`createTanStackRouterReactAdapter(options?)`** — Returns a `ReactFrameworkAdapter` wired to `@tanstack/react-router` (`useRouterState`, `useNavigate`, and `<Link activeOptions={{ exact: true }}>`) with optional `{ defaultPrefetch?: DocsLinkPrefetch }`.
 
 ## `@pureform-docs/tanstack-router-solid`
 
 Re-exports `@pureform-docs/tanstack-router` plus `DocsProvider`, `DocsLayout`, `DocsPage`, `DocsPageSkeleton`, `useDocsContext`, and adds:
 
-- **`createTanStackRouterSolidAdapter()`** — Returns a `SolidFrameworkAdapter` wired to `@tanstack/solid-router` (`useLocation`, `useNavigate`, and `<Link activeOptions={{ exact: true }}>`).
+- **`createTanStackRouterSolidAdapter(options?)`** — Returns a `SolidFrameworkAdapter` wired to `@tanstack/solid-router` (`useLocation`, `useNavigate`, and `<Link activeOptions={{ exact: true }}>`) with optional `{ defaultPrefetch?: DocsLinkPrefetch }`.
 
 ## `@pureform-docs/tanstack-start`
 

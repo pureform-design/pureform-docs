@@ -19,18 +19,19 @@ Provides routing, page tree, search client, locale state, icon resolution, and `
 - **`locale`** (`string`, optional) — Active locale passed to `LocaleSelect` and search queries.
 - **`languages`** (`readonly string[]`, default `[]`) — Available locales; renders `LocaleSelect` when length > 1.
 - **`onLocaleChange`** (`(locale: string) => void`, optional) — Callback fired when the user selects another locale.
+- **`prefetch`** (`DocsLinkPrefetch`, optional) — Default link prefetch strategy (`boolean | "intent" | "viewport" | "render"`) forwarded to sidebar `PageTree`, MDX links, and `DocsFooter` pagination cards (`DocsFooterCard` defaults to `"viewport"` when unset).
 - **`mdxComponents`** (`MDXComponents`, optional) — Merged on top of `@pureform-mdx` default components.
 
 ### `useDocsContext()`
 
-Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResolver`, `locale`, `languages`, `onLocaleChange`, `searchOpen`, `setSearchOpen`, `sidebarOpen`, `setSidebarOpen`). Throws if called outside `<DocsProvider>`.
+Returns the current context value (`adapter`, `tree`, `searchClient`, `iconResolver`, `locale`, `languages`, `onLocaleChange`, `prefetch`, `searchOpen`, `setSearchOpen`, `sidebarOpen`, `setSidebarOpen`). Throws if called outside `<DocsProvider>`.
 
 ## Layout and navigation components
 
 - **`DocsLayout`** — Sticky `AppBar` with left-edge menu trigger, responsive desktop `Sidebar`, mobile `SideSheet` (`side="start"`), `ThemeToggle`, `LocaleSelect`, `VersionSelect`, `SearchDialog` (with optional `commandActions`), and `AskAiSheet`. Props: `title`, `homeUrl?: string` (default `"/"`), `headerExtra`, `sidebarHeader`, `sidebarFooter`, `commandActions?: readonly CommandAction[]`, `slots?: DocsLayoutSlots`, `children`.
 - **`DocsLayout` parts** — Re-exported building blocks that can be composed inside `slots` overrides or used standalone inside `<DocsProvider>`: `DocsLayoutHeader`, `DocsLayoutMenuTrigger`, `DocsLayoutBrand`, `DocsLayoutHeaderActions`, `DocsLayoutSearchTrigger`, `DocsLayoutAiTrigger`, `DocsLayoutMobileSidebar`, `DocsLayoutSidebar`, `DocsLayoutMain`, and `SidebarNav`.
 - **`DocsPage`** — Renders `Breadcrumbs`, page header (including optional `readingTime`), MDX prose container, optional `PageFeedback`, `DocsFooter` (with `editSource` / `editUrl` and `lastModified`), and right-hand `Toc`. Supports `slots?: DocsPageSlots` (`breadcrumbs`, `header`, `llmActions`, `separator`, `prose`, `feedback`, `footer`, `toc`) and re-exports `DocsPageHeader`, `DocsPageProse`.
-- **`DocsPageSkeleton`** — Shimmer skeleton placeholder for the document body while MDX content loads. Pass as a `<Loading fallback={<DocsPageSkeleton />}>` (Solid 2) or `<Suspense fallback={<DocsPageSkeleton />}>` / conditional fallback (React) inside `<DocsPage>`.
+- **`DocsPageSkeleton`** — Shimmer skeleton placeholder for the document body while MDX content loads. Pass as `<Loading fallback={<DocsPageSkeleton />} on={url}>` (Solid 2, passing `on={url}` so uncached navigations commit the page shell immediately instead of holding the previous page) or `<Suspense fallback={<DocsPageSkeleton />}>` / conditional fallback (React) inside `<DocsPage>`.
 - **`Sidebar` / `SidebarNav`** — Renders root section tabs (when 2+ `root: true` folders exist) and the page tree. Props: `header`, `footer`, `class?: string` (Solid) / `className?: string` (React), `slots?: SidebarSlots` (`header`, `tabs`, `tab`, `nav`, `footer`). Re-exports `SidebarNav`, `SidebarTabs`.
 - **`PageTree` (Solid) / `PageTreeView` (React)** — Recursive Pureform `Tree` rendering pages via `<Tree.Item as={Link}>`, collapsible folders, and separators. Props: `nodes: readonly PageTreeNode[]`.
 - **`Breadcrumbs`** — Ancestor trail computed with `findBreadcrumbs()`. Props: `url?: string`, `slots?: BreadcrumbsSlots` (`item`, `separator`). Re-exports `BreadcrumbsItem`, `BreadcrumbsSeparator`.

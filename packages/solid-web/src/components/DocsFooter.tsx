@@ -218,6 +218,7 @@ export function DocsFooterCard(props: DocsFooterCardProps): JSX.Element {
     return (
         <Link
             href={props.item.url}
+            prefetch={ctx.prefetch() ?? "viewport"}
             class={isNext() ? resolved().cardNext : resolved().card}
         >
             <Card.Root variant="outlined" interactive>

@@ -1,9 +1,11 @@
 "use client";
 
+import type { DocsLinkPrefetch } from "@pureform-docs/core";
 import type {
     AdapterLinkProps,
     ReactFrameworkAdapter,
 } from "@pureform-docs/react-web";
+import { resolveTanStackLinkPreload } from "@pureform-docs/tanstack-router";
 import {
     Link as TanStackLink,
     useNavigate,
@@ -22,6 +24,15 @@ export {
     type ReactFrameworkAdapter,
 } from "@pureform-docs/react-web";
 
+export interface TanStackRouterReactAdapterOptions {
+    /**
+     * Default preload strategy applied to internal docs links when an
+     * individual link does not specify `prefetch`. When omitted, TanStack
+     * Router's `defaultPreload` option applies.
+     */
+    readonly defaultPrefetch?: DocsLinkPrefetch | undefined;
+}
+
 function isExternalHref(href: string): boolean {
     return (
         /^(?:[a-z][a-z\d+\-.]*:)?\/\//i.test(href) ||
@@ -30,46 +41,54 @@ function isExternalHref(href: string): boolean {
     );
 }
 
-function TanStackReactDocsLink({
-    href,
-    external: _external,
-    children,
-    className,
-    onClick,
-    "aria-current": ariaCurrent,
-    ...rest
-}: AdapterLinkProps): ReactNode {
-    if (isExternalHref(href) || href.startsWith("#")) {
+function createTanStackReactDocsLink(defaultPrefetch?: DocsLinkPrefetch) {
+    return function TanStackReactDocsLink({
+        href,
+        external: _external,
+        prefetch,
+        children,
+        className,
+        onClick,
+        "aria-current": ariaCurrent,
+        ...rest
+    }: AdapterLinkProps): ReactNode {
+        if (isExternalHref(href) || href.startsWith("#")) {
+            return (
+                <a
+                    href={href}
+                    className={className}
+                    onClick={onClick}
+                    aria-current={ariaCurrent}
+                    {...rest}
+                >
+                    {children}
+                </a>
+            );
+        }
+
+        const preload = resolveTanStackLinkPreload(prefetch, defaultPrefetch);
+
         return (
-            <a
-                href={href}
-                className={className}
-                onClick={onClick}
-                aria-current={ariaCurrent}
-                {...rest}
+            <TanStackLink
+                {...(rest as Record<string, unknown>)}
+                to={href}
+                {...(preload !== undefined ? { preload } : {})}
+                activeOptions={{ exact: true }}
+                {...(className !== undefined ? { className } : {})}
+                {...(onClick !== undefined ? { onClick } : {})}
+                {...(ariaCurrent !== undefined
+                    ? { "aria-current": ariaCurrent }
+                    : {})}
             >
                 {children}
-            </a>
+            </TanStackLink>
         );
-    }
-
-    return (
-        <TanStackLink
-            {...(rest as Record<string, unknown>)}
-            to={href}
-            activeOptions={{ exact: true }}
-            {...(className !== undefined ? { className } : {})}
-            {...(onClick !== undefined ? { onClick } : {})}
-            {...(ariaCurrent !== undefined
-                ? { "aria-current": ariaCurrent }
-                : {})}
-        >
-            {children}
-        </TanStackLink>
-    );
+    };
 }
 
-export function createTanStackRouterReactAdapter(): ReactFrameworkAdapter {
+export function createTanStackRouterReactAdapter(
+    options: TanStackRouterReactAdapterOptions = {},
+): ReactFrameworkAdapter {
     return {
         name: "tanstack-router-react",
         usePathname() {
@@ -90,6 +109,6 @@ export function createTanStackRouterReactAdapter(): ReactFrameworkAdapter {
                 void navigate({ to: url });
             };
         },
-        Link: TanStackReactDocsLink,
+        Link: createTanStackReactDocsLink(options.defaultPrefetch),
     };
 }
