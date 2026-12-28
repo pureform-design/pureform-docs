@@ -2127,8 +2127,22 @@ describe("@pureform-docs/solid-web", () => {
             return origGetBCR.call(this);
         };
 
+        // Simulate real browser trusted-click dispatch where microtasks flush
+        // after each listener returns (between capture and delegated bubble).
+        const clickWithMicrotaskFlush = (target: Element) => {
+            const origQueueMicrotask = globalThis.queueMicrotask;
+            globalThis.queueMicrotask = (callback: VoidFunction) => {
+                callback();
+            };
+            try {
+                fireEvent.click(target);
+            } finally {
+                globalThis.queueMicrotask = origQueueMicrotask;
+            }
+        };
+
         try {
-            fireEvent.click(refLink);
+            clickWithMicrotaskFlush(refLink);
 
             await waitFor(() => {
                 expect(refLink.getAttribute("aria-current")).toBe("page");
@@ -2144,7 +2158,7 @@ describe("@pureform-docs/solid-web", () => {
             expect(guidesControl).toBeTruthy();
 
             aside.scrollTop = 120;
-            fireEvent.click(guidesControl);
+            clickWithMicrotaskFlush(guidesControl);
             expect(aside.scrollTop).toBe(120);
         } finally {
             HTMLElement.prototype.focus = origFocus;
