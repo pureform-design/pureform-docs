@@ -1907,6 +1907,7 @@ describe("@pureform-docs/react-web", () => {
 
             await waitFor(() => {
                 expect(scrollIntoViewMock).toHaveBeenCalledWith({
+                    behavior: "smooth",
                     block: "nearest",
                     inline: "nearest",
                 });

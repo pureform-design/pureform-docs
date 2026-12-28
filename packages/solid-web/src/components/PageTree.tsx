@@ -62,13 +62,25 @@ function isElementVisible(
     return rect.top >= 0 && rect.bottom <= viewportHeight;
 }
 
+function prefersReducedMotion(): boolean {
+    return (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
+
 function scrollActiveItemIntoView(root: HTMLElement | null): void {
     if (!root) return;
     const active = root.querySelector<HTMLElement>('[aria-current="page"]');
     if (!active || typeof active.scrollIntoView !== "function") return;
     const container = findScrollContainer(active);
     if (!isElementVisible(active, container)) {
-        active.scrollIntoView({ block: "nearest", inline: "nearest" });
+        active.scrollIntoView({
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+            block: "nearest",
+            inline: "nearest",
+        });
     }
 }
 
@@ -409,7 +421,7 @@ export function PageTree(props: PageTreeProps): JSX.Element {
     const slots = useDocsSlots("docsPageTree", PAGE_TREE_SLOTS);
 
     const built = createMemo(() => buildPageTreeData(props.nodes));
-    let rootRef: HTMLDivElement | undefined;
+    let rootRef: HTMLElement | undefined;
     let pendingScroll = false;
 
     const activeAncestors = createMemo(() => {
@@ -495,7 +507,9 @@ export function PageTree(props: PageTreeProps): JSX.Element {
 
     return (
         <Tree.Root
-            ref={rootRef}
+            ref={(el) => {
+                rootRef = el;
+            }}
             class={slots().root}
             items={built().treeItems}
             expandOnClick={false}

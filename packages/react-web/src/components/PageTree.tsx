@@ -56,13 +56,25 @@ function isElementVisible(
     return rect.top >= 0 && rect.bottom <= viewportHeight;
 }
 
+function prefersReducedMotion(): boolean {
+    return (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
+
 function scrollActiveItemIntoView(root: HTMLElement | null): void {
     if (!root) return;
     const active = root.querySelector<HTMLElement>('[aria-current="page"]');
     if (!active || typeof active.scrollIntoView !== "function") return;
     const container = findScrollContainer(active);
     if (!isElementVisible(active, container)) {
-        active.scrollIntoView({ block: "nearest", inline: "nearest" });
+        active.scrollIntoView({
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+            block: "nearest",
+            inline: "nearest",
+        });
     }
 }
 
