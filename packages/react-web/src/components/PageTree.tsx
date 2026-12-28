@@ -36,36 +36,38 @@ interface SavedScrollPosition {
     readonly container: HTMLElement | null;
     readonly top: number;
     readonly left: number;
+    readonly windowTop: number;
+    readonly windowLeft: number;
 }
 
 function captureScrollPosition(element: HTMLElement): SavedScrollPosition {
     const container = findScrollContainer(element);
-    if (container) {
-        return {
-            container,
-            top: container.scrollTop,
-            left: container.scrollLeft,
-        };
-    }
     return {
-        container: null,
-        top: window.scrollY,
-        left: window.scrollX,
+        container,
+        top: container ? container.scrollTop : 0,
+        left: container ? container.scrollLeft : 0,
+        windowTop: window.scrollY,
+        windowLeft: window.scrollX,
     };
 }
 
 function restoreScrollPosition(saved: SavedScrollPosition): void {
-    const { container, top, left } = saved;
+    const { container, top, left, windowTop, windowLeft } = saved;
     if (container) {
-        if (typeof container.scrollTo === "function") {
-            container.scrollTo({ top, left, behavior: "instant" });
+        if (container.scrollTop !== top || container.scrollLeft !== left) {
+            if (typeof container.scrollTo === "function") {
+                container.scrollTo({ top, left, behavior: "instant" });
+            }
+            container.scrollTop = top;
+            container.scrollLeft = left;
         }
-        container.scrollTop = top;
-        container.scrollLeft = left;
-        return;
     }
-    if (window.scrollY !== top || window.scrollX !== left) {
-        window.scrollTo({ top, left, behavior: "instant" });
+    if (window.scrollY !== windowTop || window.scrollX !== windowLeft) {
+        window.scrollTo({
+            top: windowTop,
+            left: windowLeft,
+            behavior: "instant",
+        });
     }
 }
 
@@ -325,11 +327,25 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
 
     const pendingScrollRef = useRef(true);
     const pendingBranchScrollRef = useRef<SavedScrollPosition | null>(null);
+    const pendingBranchScrollTimerRef = useRef<
+        ReturnType<typeof setTimeout> | undefined
+    >(undefined);
+
+    const clearPendingBranchScroll = () => {
+        pendingBranchScrollRef.current = null;
+        if (pendingBranchScrollTimerRef.current !== undefined) {
+            clearTimeout(pendingBranchScrollTimerRef.current);
+            pendingBranchScrollTimerRef.current = undefined;
+        }
+    };
 
     // Pureform's tree-view focuses the outer branch treeitem without
     // preventScroll on branch-control clicks, which scrolls expanded branches
     // whose children extend past the sidebar viewport. Capture and restore the
-    // scroll position synchronously around the branch-control click.
+    // scroll position around the branch-control click.
+    // Cleanup uses a macrotask (not queueMicrotask) because real browser clicks
+    // flush microtasks after each listener returns, which would clear the saved
+    // position between capture and React's delegated click handler.
     useEffect(() => {
         const root = treeRef.current;
         if (!root) return;
@@ -341,22 +357,27 @@ export function PageTreeView(props: PageTreeViewProps): ReactNode {
                 '[data-part="branch-control"]',
             );
             if (!control) return;
+            clearPendingBranchScroll();
             const saved = captureScrollPosition(control);
             pendingBranchScrollRef.current = saved;
-            queueMicrotask(() => {
+            pendingBranchScrollTimerRef.current = setTimeout(() => {
                 if (pendingBranchScrollRef.current === saved) {
                     pendingBranchScrollRef.current = null;
+                    pendingBranchScrollTimerRef.current = undefined;
                 }
-            });
+            }, 0);
         };
         root.addEventListener("click", onClickCapture, true);
-        return () => root.removeEventListener("click", onClickCapture, true);
+        return () => {
+            clearPendingBranchScroll();
+            root.removeEventListener("click", onClickCapture, true);
+        };
     }, []);
 
     const restoreBranchScroll = () => {
         const saved = pendingBranchScrollRef.current;
         if (!saved) return;
-        pendingBranchScrollRef.current = null;
+        clearPendingBranchScroll();
         restoreScrollPosition(saved);
     };
 
