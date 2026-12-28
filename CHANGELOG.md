@@ -1,3 +1,8 @@
+## [v0.1.0-rc.5] - 2026-12-28
+
+#### Bug Fixes
+- (**page-tree**) prevent sidebar scroll jump on branch control click (#54) - (a407ff0) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.4] - 2026-12-28
 
 #### Bug Fixes
