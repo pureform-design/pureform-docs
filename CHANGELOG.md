@@ -1,3 +1,8 @@
+## [v0.1.0-rc.7] - 2026-12-29
+
+#### Features
+- upgrade to pureform rc.15, pureform-mdx rc.14, emit usage manifests, and enable pruning (#61) - (49a242d) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.6] - 2026-12-29
 
 #### Bug Fixes
