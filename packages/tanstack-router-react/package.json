@@ -21,7 +21,8 @@
         ".": {
             "types": "./dist/index.d.ts",
             "import": "./dist/index.mjs"
-        }
+        },
+        "./pureform.usage.json": "./dist/pureform.usage.json"
     },
     "publishConfig": {
         "access": "public"
@@ -35,6 +36,7 @@
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
+        "@pureform/bundler": "catalog:",
         "@tanstack/react-router": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",

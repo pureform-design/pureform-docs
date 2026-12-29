@@ -22,7 +22,8 @@
             "types": "./dist/index.d.ts",
             "solid": "./dist/index.jsx",
             "import": "./dist/index.jsx"
-        }
+        },
+        "./pureform.usage.json": "./dist/pureform.usage.json"
     },
     "publishConfig": {
         "access": "public"
@@ -39,6 +40,7 @@
         "@pureform-docs/vitest-config": "workspace:^",
         "@pureform-mdx/solid": "catalog:",
         "@pureform-mdx/solid-web": "catalog:",
+        "@pureform/bundler": "catalog:",
         "@pureform/solid-web": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
