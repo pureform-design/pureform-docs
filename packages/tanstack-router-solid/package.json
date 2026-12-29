@@ -22,7 +22,8 @@
             "types": "./dist/index.d.ts",
             "solid": "./dist/index.jsx",
             "import": "./dist/index.jsx"
-        }
+        },
+        "./pureform.usage.json": "./dist/pureform.usage.json"
     },
     "publishConfig": {
         "access": "public"
@@ -36,6 +37,7 @@
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
+        "@pureform/bundler": "catalog:",
         "@solidjs/vite-plugin": "catalog:",
         "@solidjs/web": "catalog:",
         "@tanstack/solid-router": "catalog:",

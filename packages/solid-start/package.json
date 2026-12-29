@@ -32,7 +32,8 @@
             "types": "./dist/solid-router.d.ts",
             "solid": "./dist/solid-router.jsx",
             "import": "./dist/solid-router.jsx"
-        }
+        },
+        "./pureform.usage.json": "./dist/pureform.usage.json"
     },
     "publishConfig": {
         "access": "public"
@@ -47,6 +48,7 @@
         "@pureform-docs/vite-config": "workspace:^",
         "@pureform-docs/vitest-config": "workspace:^",
         "@pureform-mdx/solid-web": "catalog:",
+        "@pureform/bundler": "catalog:",
         "@pureform/solid-web": "catalog:",
         "@pureform/styling": "catalog:",
         "@pureform/styling-web": "catalog:",
