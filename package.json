@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/root",
-    "version": "0.1.0-rc.6",
+    "version": "0.1.0-rc.7",
     "private": true,
     "license": "MIT",
     "workspaces": [
