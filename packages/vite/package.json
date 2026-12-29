@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/vite",
-    "version": "0.1.0-rc.5",
+    "version": "0.1.0-rc.6",
     "description": "Vite plugin for pureform-docs content discovery, virtual modules, HMR, and static asset emission",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {

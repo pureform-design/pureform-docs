@@ -1,3 +1,12 @@
+## [v0.1.0-rc.6] - 2026-12-29
+
+#### Bug Fixes
+- (**page-tree**) preserve sidebar scroll across trusted branch clicks (#57) - (e3c9987) - Clarence Delmacio Manuel
+
+#### Features
+- add docs page cache, configurable link preload, and non-blocking skeleton transitions (#56) - (ec35d85) - Clarence Delmacio Manuel
+- (**ci**) configure cloudflare-pages publisher for docs site (#59) - (342f71d) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.5] - 2026-12-28
 
 #### Bug Fixes
