@@ -2,7 +2,7 @@
     "schemaVersion": 1,
     "source": "hatsu.config.ts",
     "env": {},
-    "configHash": "sha256-0b515c03fa27e9d6f74c7f4a8805d84030284f838e658de0da6853f0eebdc0e8",
+    "configHash": "sha256-13bcce60accfdad0fcb4aca93eda049f6df419cc9bfbbb7260576743425e1dc4",
     "config": {
         "schemaVersion": 1,
         "repository": {
@@ -27,6 +27,10 @@
                         "exact": true,
                         "tag": "next"
                     },
+                    "cloudflare-pages": {
+                        "exact": false,
+                        "tag": "next"
+                    },
                     "github-release": {
                         "exact": true
                     }
@@ -42,6 +46,10 @@
                 "targets": {
                     "npm": {
                         "exact": true,
+                        "tag": "latest"
+                    },
+                    "cloudflare-pages": {
+                        "exact": false,
                         "tag": "latest"
                     },
                     "github-release": {
@@ -266,6 +274,32 @@
                                 "dir": "packages/tanstack-start"
                             }
                         ]
+                    }
+                },
+                {
+                    "id": "cloudflare-pages",
+                    "adapter": "cloudflare-pages",
+                    "order": 50,
+                    "groups": ["core"],
+                    "build": ["bun", "tooling/build-docs.ts"],
+                    "options": {
+                        "projects": [
+                            {
+                                "name": "pureform-docs",
+                                "dir": "apps/docs/dist/client",
+                                "branchMap": {
+                                    "latest": "main"
+                                }
+                            }
+                        ],
+                        "credentials": {
+                            "apiToken": {
+                                "secret": "CLOUDFLARE_API_TOKEN"
+                            },
+                            "accountId": {
+                                "var": "CLOUDFLARE_ACCOUNT_ID"
+                            }
+                        }
                     }
                 },
                 {

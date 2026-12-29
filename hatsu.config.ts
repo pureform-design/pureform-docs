@@ -66,6 +66,7 @@ export default defineConfig(githubActions(), {
             supports: ["major", "minor", "patch"],
             targets: {
                 ...npmTargets("next"),
+                "cloudflare-pages": { exact: false, tag: "next" },
                 "github-release": { exact: true },
             },
         },
@@ -75,6 +76,7 @@ export default defineConfig(githubActions(), {
             supports: ["major", "minor", "patch"],
             targets: {
                 ...npmTargets("latest"),
+                "cloudflare-pages": { exact: false, tag: "latest" },
                 "github-release": { exact: true },
             },
         },
@@ -225,6 +227,28 @@ export default defineConfig(githubActions(), {
                     },
                 }),
             ),
+            {
+                id: "cloudflare-pages",
+                adapter: "cloudflare-pages",
+                order: 50,
+                groups: ["core"],
+                build: ["bun", "tooling/build-docs.ts"],
+                options: {
+                    projects: [
+                        {
+                            name: "pureform-docs",
+                            dir: "apps/docs/dist/client",
+                            branchMap: {
+                                latest: "main",
+                            },
+                        },
+                    ],
+                    credentials: {
+                        apiToken: { secret: "CLOUDFLARE_API_TOKEN" },
+                        accountId: { var: "CLOUDFLARE_ACCOUNT_ID" },
+                    },
+                },
+            },
             {
                 id: "github-release",
                 adapter: "github-release",
