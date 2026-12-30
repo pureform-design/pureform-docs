@@ -1,3 +1,8 @@
+## [v0.1.0-rc.8] - 2026-12-30
+
+#### Features
+- upgrade @pureform/* to 0.1.0-rc.16 and @pureform-mdx/* to 0.1.0-rc.15 (#63) - (1bb8734) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.7] - 2026-12-29
 
 #### Features
