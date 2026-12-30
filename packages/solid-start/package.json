@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/solid-start",
-    "version": "0.1.0-rc.7",
+    "version": "0.1.0-rc.8",
     "description": "Router-agnostic Solid 2 Start mode integration for pureform-docs with TanStack Router and Solid Router subpaths",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
