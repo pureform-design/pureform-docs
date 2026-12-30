@@ -19,6 +19,10 @@ const joinClasses = (...parts: ReadonlyArray<string | undefined>): string =>
 const extractClass = (value: SlotValue): string | undefined =>
     typeof value === "string" ? value : value?.class;
 
+/**
+ * @pureform-registry registry
+ * @pureform-component name
+ */
 function lookupStaticEntry(
     registry: AnyWebRegistry | undefined,
     name: string,
@@ -33,13 +37,16 @@ function lookupStaticEntry(
     return undefined;
 }
 
+/**
+ * @pureform-component name
+ */
 export function useDocsSlots<T extends Record<string, string>>(
     name: string,
     fallbacks: T,
 ): T {
     const { registry } = usePureform();
+    const entry = lookupStaticEntry(registry, name);
     return useMemo(() => {
-        const entry = lookupStaticEntry(registry, name);
         if (!entry) return fallbacks;
         const resolved = entry.factory({});
         if (typeof resolved !== "object" || resolved === null) {
@@ -50,13 +57,16 @@ export function useDocsSlots<T extends Record<string, string>>(
             merged[slot] = joinClasses(fallback, extractClass(resolved[slot]));
         }
         return merged as T;
-    }, [registry, name, fallbacks]);
+    }, [entry, fallbacks]);
 }
 
+/**
+ * @pureform-component name
+ */
 export function useDocsClass(name: string, fallback: string): string {
     const { registry } = usePureform();
+    const entry = lookupStaticEntry(registry, name);
     return useMemo(() => {
-        const entry = lookupStaticEntry(registry, name);
         if (!entry) return fallback;
         const resolved = entry.factory({});
         const cls =
@@ -66,5 +76,5 @@ export function useDocsClass(name: string, fallback: string): string {
                   ? extractClass(resolved.root)
                   : undefined;
         return joinClasses(fallback, cls);
-    }, [registry, name, fallback]);
+    }, [entry, fallback]);
 }

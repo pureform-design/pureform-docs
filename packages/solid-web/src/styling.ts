@@ -17,6 +17,10 @@ const joinClasses = (...parts: ReadonlyArray<string | undefined>): string =>
 const extractClass = (value: SlotValue): string | undefined =>
     typeof value === "string" ? value : value?.class;
 
+/**
+ * @pureform-registry registry
+ * @pureform-component name
+ */
 function lookupStaticEntry(
     registry: AnyWebRegistry | undefined,
     name: string,
@@ -31,6 +35,9 @@ function lookupStaticEntry(
     return undefined;
 }
 
+/**
+ * @pureform-component name
+ */
 export function useDocsSlots<T extends Record<string, string>>(
     name: string,
     fallbacks: T,
@@ -51,6 +58,9 @@ export function useDocsSlots<T extends Record<string, string>>(
     });
 }
 
+/**
+ * @pureform-component name
+ */
 export function useDocsClass(name: string, fallback: string): Accessor<string> {
     const state = usePureform();
     return createMemo(() => {

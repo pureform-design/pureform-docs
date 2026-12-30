@@ -3,32 +3,10 @@ import { pureformScanner } from "@pureform/bundler/vite";
 
 import packageJson from "./package.json" with { type: "json" };
 
-const DOCS_COMPONENTS = [
-    "docsLayout",
-    "docsSidebar",
-    "docsPageTree",
-    "docsPage",
-    "docsBreadcrumbs",
-    "docsToc",
-    "docsFooter",
-    "docsControl",
-    "docsSearchDialog",
-    "docsCodeTabs",
-    "docsFeedback",
-    "docsPageActions",
-    "docsAskAi",
-    "docsTypeTable",
-] as const;
-
 export default createConfig({
     package: packageJson,
     overrides: {
-        plugins: [
-            pureformScanner({
-                exclude: ["src/styling.ts"],
-                keep: DOCS_COMPONENTS,
-            }),
-        ],
+        plugins: [pureformScanner()],
         build: {
             rolldownOptions: {
                 onLog(level, log, handler) {
