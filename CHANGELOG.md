@@ -1,3 +1,8 @@
+## [v0.1.0-rc.9] - 2026-12-30
+
+#### Bug Fixes
+- (**solid-web,react-web**) keep custom docs preset components in pureformScanner (#65) - (6950287) - Clarence Delmacio Manuel
+
 ## [v0.1.0-rc.8] - 2026-12-30
 
 #### Features
