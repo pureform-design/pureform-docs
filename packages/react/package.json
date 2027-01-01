@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/react",
-    "version": "0.1.0-rc.10",
+    "version": "0.1.0-rc.11",
     "description": "Platform-agnostic React 19 primitives for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
