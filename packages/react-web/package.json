@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/react-web",
-    "version": "0.1.0-rc.12",
+    "version": "0.1.0-rc.13",
     "description": "React 19 Web documentation UI kit and router-agnostic adapters for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {

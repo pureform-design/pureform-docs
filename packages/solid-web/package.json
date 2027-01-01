@@ -1,6 +1,6 @@
 {
     "name": "@pureform-docs/solid-web",
-    "version": "0.1.0-rc.12",
+    "version": "0.1.0-rc.13",
     "description": "Solid 2 Web UI kit and standalone adapters for pureform-docs",
     "homepage": "https://github.com/pureform-design/pureform-docs#readme",
     "bugs": {
