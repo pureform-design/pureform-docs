@@ -160,7 +160,7 @@
     },
     "packages/ai": {
       "name": "@pureform-docs/ai",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@modelcontextprotocol/sdk": "catalog:",
         "@pureform-docs/core": "workspace:^",
@@ -188,7 +188,7 @@
     },
     "packages/core": {
       "name": "@pureform-docs/core",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-mdx/core": "catalog:",
         "marked": "catalog:",
@@ -222,7 +222,7 @@
     },
     "packages/preset": {
       "name": "@pureform-docs/preset",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "devDependencies": {
         "@pureform-docs/tsconfig": "workspace:^",
         "@pureform-docs/vite-config": "workspace:^",
@@ -244,7 +244,7 @@
     },
     "packages/react": {
       "name": "@pureform-docs/react",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -267,7 +267,7 @@
     },
     "packages/react-web": {
       "name": "@pureform-docs/react-web",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
         "@pureform-docs/react": "workspace:^",
@@ -310,7 +310,7 @@
     },
     "packages/search-minisearch": {
       "name": "@pureform-docs/search-minisearch",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -329,7 +329,7 @@
     },
     "packages/search-orama": {
       "name": "@pureform-docs/search-orama",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -348,7 +348,7 @@
     },
     "packages/search-transformers": {
       "name": "@pureform-docs/search-transformers",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -368,7 +368,7 @@
     },
     "packages/solid": {
       "name": "@pureform-docs/solid",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -389,7 +389,7 @@
     },
     "packages/solid-start": {
       "name": "@pureform-docs/solid-start",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
         "@pureform-docs/solid-web": "workspace:^",
@@ -430,7 +430,7 @@
     },
     "packages/solid-web": {
       "name": "@pureform-docs/solid-web",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
         "@pureform-docs/solid": "workspace:^",
@@ -469,7 +469,7 @@
     },
     "packages/tanstack-router": {
       "name": "@pureform-docs/tanstack-router",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -484,7 +484,7 @@
     },
     "packages/tanstack-router-react": {
       "name": "@pureform-docs/tanstack-router-react",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
         "@pureform-docs/react-web": "workspace:^",
@@ -514,7 +514,7 @@
     },
     "packages/tanstack-router-solid": {
       "name": "@pureform-docs/tanstack-router-solid",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
         "@pureform-docs/solid-web": "workspace:^",
@@ -542,7 +542,7 @@
     },
     "packages/tanstack-start": {
       "name": "@pureform-docs/tanstack-start",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -570,7 +570,7 @@
     },
     "packages/typescript": {
       "name": "@pureform-docs/typescript",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@pureform-docs/core": "workspace:^",
       },
@@ -589,7 +589,7 @@
     },
     "packages/vite": {
       "name": "@pureform-docs/vite",
-      "version": "0.1.0-rc.11",
+      "version": "0.1.0-rc.12",
       "dependencies": {
         "@fontsource/inter": "catalog:",
         "@pureform-docs/core": "workspace:^",
